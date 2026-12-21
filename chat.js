@@ -95,13 +95,27 @@ function mine(){return items().filter(held).sort(function(a,b){return since(a)-s
 function waited(it){var x=since(it);if(!x)return "";var a=new Date(x),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);var d=Math.round((b-a)/864e5);return d<=0?"오늘":d+"일째"}
 function heldWord(it){return it.decide||it.state==="wait"?"결정":"직접 할 일"}
 function clean(s){return String(s||"").replace(/\bctx_[0-9a-f]+\b/g,"").replace(/\b[0-9a-f]{7,40}\b/g,"").replace(/[ \t]{2,}/g," ").trim()}
+// a question with listed choices becomes a picker: one button per choice (추천 picked first) and 미결정, then 보내기;
+// a choice with its own page (options href) has 보기. A decide with a second question after its choices keeps the
+// talk open (the answer is sent as plain words, so the card's question stays until the lead rewrites it).
+var PICK={};
+function pickerHtml(it){var c=window.BoardKinds&&BoardKinds.choices?BoardKinds.choices(it):null;if(!c)return "";
+  var cur=PICK[it.no+"|"+it.decide];if(cur==null){var r=c.opts.filter(function(o){return o.rec})[0];cur=r?r.v:""}
+  var all=c.opts.concat([{v:"미결정",label:"아직 못 고름 · 더 보고 싶음",und:true}]);
+  return '<div class="pk" role="group" aria-label="'+e(c.title||"정할 것")+' 고르기">'+all.map(function(o){var on=o.v===cur;
+      return '<div class="po'+(o.und?" und":"")+'"><button type="button" class="pb" aria-pressed="'+on+'" data-pick="'+e(o.v)+'" data-no="'+it.no+'"><b>'+(o.und?"미결정":(/^\d+$/.test(o.v)||/^[A-Z]$/.test(o.v)?"안 ":"")+e(o.v))+(o.rec?' <span class="rec">추천</span>':'')+'</b>'+(o.label?'<span>'+e(o.label)+'</span>':'')+'</button>'+
+        (o.href?'<a class="cb ghost sm" href="'+e(o.href)+'" target="_blank" rel="noopener" data-view>보기</a>':'')+'</div>'}).join("")+'</div>'+
+    (c.more?'<div class="pm">그리고: '+e(c.more)+'</div>':'')+
+    '<div class="acts"><button type="button" class="cb pri sm" data-picksend="'+it.no+'"'+(cur?'':' disabled')+'>'+(cur==="미결정"?"미결정으로 보내기":cur?"안 "+e(cur)+" 보내기":"골라 주세요")+'</button><button type="button" class="cb ghost sm" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="cb ghost sm" data-talk="'+it.no+'">다르게 말하기</button></div>'}
+function decideHtml(it){var c=window.BoardKinds&&BoardKinds.choices?BoardKinds.choices(it):null;
+  return c?'<b>정할 것</b>'+(c.title?' '+e(c.title):'')+pickerHtml(it):'<b>정할 것</b> '+e(clean(it.decide))+actsHtml(it)}
 function actsHtml(it){return it.decide?'<div class="acts"><button type="button" class="cb pri sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 해</button><button type="button" class="cb ghost sm" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="cb ghost sm" data-talk="'+it.no+'">다르게 말하기</button></div>':""}
 function drawMine(){var m=mine(),s=$("chMine");
   s.hidden=!m.length||MODE==="mine";if(m.length)s.innerHTML='<span class="bdg warn">내 차례 '+m.length+'</span><span class="t">'+e(m[0].no+" "+m[0].title)+'</span><span class="w">'+e(waited(m[0]))+'</span>'+ICON.right;
   s.setAttribute("aria-label","내 차례 "+m.length+"건 보기");
   if(MODE!=="mine")return m.length;
   var h=m.length?m.map(function(it){return '<div class="mrow"><button type="button" class="mt" data-conv="'+it.no+'"><span class="n">'+it.no+'</span><span class="tt">'+e(it.title)+'</span><span class="w">'+e(waited(it))+'</span></button>'+
-    '<div class="mq"><span class="bdg warn">'+heldWord(it)+'</span>'+e(clean(it.decide||it.short||""))+'</div>'+actsHtml(it)+'</div>'}).join(""):'<div class="chat-empty">지금 정하거나 직접 할 일이 없습니다.</div>';
+    (it.decide&&window.BoardKinds&&BoardKinds.choices(it)?'<div class="mq"><span class="bdg warn">'+heldWord(it)+'</span>'+e(BoardKinds.choices(it).title||"정할 것")+'</div>'+pickerHtml(it):'<div class="mq"><span class="bdg warn">'+heldWord(it)+'</span>'+e(clean(it.decide||it.short||""))+'</div>'+actsHtml(it))+'</div>'}).join(""):'<div class="chat-empty">지금 정하거나 직접 할 일이 없습니다.</div>';
   var L=$("chMineList");if(L.innerHTML!==h)L.innerHTML=h;return m.length}
 window.boardOpenMine=function(){if(!OPEN)setOpen(true);setMode("mine");var b=$("chMineList").querySelector("button");if(b)b.focus()};
 window.boardMine=function(){draw()};
@@ -144,7 +158,7 @@ function drawCard(){var c=$("chCard"),it=MODE==="conv"&&CONV&&!topicNo(CONV)?ite
     progHtml(it,L)+agentsHtml(L)+
     (other?'<div class="cw">'+e(ow)+'는 지금 <button type="button" class="lnk" data-goto="'+other.no+'">'+other.no+'번 「'+e(clean(other.title))+'」</button>을 하는 중입니다. 이 카드는 그다음입니다.</div>':'')+
     (l.length?'<div class="cl">'+l.map(function(x){return '<a class="cb out sm" href="'+e(x.href)+'" target="_blank" rel="noopener" data-view>'+e(x.label)+'</a>'}).join("")+'</div>':'')+
-    (it.decide?'<div class="cd"><b>정할 것</b> '+e(clean(it.decide))+actsHtml(it)+'</div>':it.decided?'<div class="cd done">정할 것에 답했습니다: '+e(clean(it.answer))+(it.answerAt?' · '+e(it.answerAt.slice(11,16)):'')+'. 팀장이 반영하면 카드가 바뀝니다.</div>':'')+
+    (it.decide?'<div class="cd">'+decideHtml(it)+'</div>':it.decided?'<div class="cd done">정할 것에 답했습니다: '+e(clean(it.answer))+(it.answerAt?' · '+e(it.answerAt.slice(11,16)):'')+'. 팀장이 반영하면 카드가 바뀝니다.</div>':'')+
     // a finished card can be put away from here too (index.html setAway; the card stays in status.json)
     (it.state==="done"&&!away&&typeof window.setAway==="function"?'<div class="cl"><button type="button" class="cb ghost sm" data-cchide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button></div>':'')+
     (INFO?'<dl class="cx">'+(it.short?'<dt>지금</dt><dd>'+e(clean(it.short))+'</dd>':'')+(it.stage?'<dt>메모</dt><dd>'+e(clean(it.stage))+'</dd>':'')+(it.who?'<dt>맡은 쪽</dt><dd>'+e(clean(it.who))+'</dd>':'')+(it.asked?'<dt>맡기신 말</dt><dd>'+e(it.asked)+'</dd>':'')+'</dl>':'');
@@ -466,4 +480,12 @@ GRIP.addEventListener("dblclick",function(){setW(null,true)});
 GRIP.addEventListener("keydown",function(e){var cur=P.getBoundingClientRect().width;if(e.key==="ArrowLeft"){e.preventDefault();setW(cur+20,true)}else if(e.key==="ArrowRight"){e.preventDefault();setW(cur-20,true)}});
 
 setOpen(OPEN);setMode(MODE==="list"||MODE==="mine"?MODE:"conv");if(window.boardSelect)window.boardSelect(CONV);if(DEMO&&window.last)draw();
+// the picker: choose, then send the choice to whoever the card room talks to (the same way as the other buttons)
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-pick],[data-picksend]");if(!b)return;ev.stopPropagation();ev.preventDefault();
+  var no=+b.dataset.no||+b.dataset.picksend,it=item(no);if(!it||!it.decide)return;var key=no+"|"+it.decide;
+  if(b.dataset.pick!=null){PICK[key]=b.dataset.pick;drawCard();drawMine();return}
+  var c=BoardKinds.choices(it),v=PICK[key];if(v==null){var r=c.opts.filter(function(o){return o.rec})[0];v=r?r.v:""}if(!v)return;
+  var o=c.opts.filter(function(x){return x.v===v})[0],words=v==="미결정"?"미결정(아직 못 고름)":"안 "+v+(o&&o.label?"("+o.label+")":"")+(o&&o.rec?" · 추천대로":"");
+  b.disabled=true;send({cid:cid(),no:no,text:"정할 것"+(c.title?" · "+c.title:"")+": "+words,act:c.more?"":(v==="미결정"?"미결정":"안 "+v),answer:!c.more,imgs:[]})},true);
+
 })();

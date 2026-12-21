@@ -12,10 +12,23 @@ function load(){return Promise.all([J("kinds.json"),J("live.json"),J("people"),a
 function settle(items,feed){(items||[]).forEach(function(it){if(!it.decide)return;
   var a=((feed||{})[String(it.no)]||[]).filter(function(x){return x.decide===it.decide&&!x.fail}).pop();
   if(!a)return;it.decided=it.decide;it.answer=a.act||a.subject||"";it.answerAt=a.at;delete it.decide;it.answered=true})}
+// the choices of a card's question: status.json "options" ([{v, label, href, rec}]) when the lead wrote them, else
+// read from the decide text when it lists them like 「안 A(…) / 안 B(…)? 추천: B」 or 「제목: A …(추천) / B …」;
+// null when it does not (the board then shows the text as it is). {title, opts:[{v,label,href,rec}], more}
+function choices(it){var d=String((it&&(it.decide||it.decided))||"").trim();if(!d)return null;
+  if(Array.isArray(it.options)&&it.options.length>1)return {title:d,opts:it.options.map(function(o){return {v:String(o.v||""),label:String(o.label||""),href:o.href||"",rec:!!o.rec}}),more:""};
+  var q=d.indexOf("?"),head=q<0?d:d.slice(0,q),tail=q<0?"":d.slice(q+1).trim(),title="",m=/^([^:/()]{1,30}):\s*/.exec(head);
+  if(m){title=m[1].trim();head=head.slice(m[0].length)}
+  var parts=head.split(/\s+\/\s+/);if(parts.length<2)return null;
+  var opts=[];for(var i=0;i<parts.length;i++){var x=/^(?:안\s*)?([A-Z]|\d{1,2})(?=[\s(]|$)\s*(.*)$/.exec(parts[i].trim());if(!x)return null;
+    var lab=x[2].trim(),rec=/추천/.test(lab);lab=lab.replace(/[,·]?\s*추천\s*/,"").replace(/\(\s*\)/,"").trim();
+    var p=/^\((.*)\)$/.exec(lab);if(p)lab=p[1].trim();opts.push({v:x[1],label:lab,href:"",rec:rec})}
+  var r=/추천\s*[:：]\s*(?:안\s*)?([A-Z]|\d{1,2})\b/.exec(tail);if(r){opts.forEach(function(o){o.rec=o.v===r[1]});tail=tail.replace(r[0],"").replace(/^[\s.,·]+|[\s.,·]+$/g,"")}
+  return {title:title,opts:opts,more:tail}}
 // where a card stands as steps: the worker's own plan when its session has one (TodoWrite / TaskCreate, server
 // /worker-live "plan"), else the card's kind steps. {steps:[{text,status}], i (1-based, the step being done), n, now, own}
 function progress(it,live){var p=live&&live.plan,own=!!(p&&p.length);
-  if(!own){var ks=of(it).steps,cur=stageOf(it),k=Math.max(0,ks.indexOf(cur)),fin=it.state==="done";
+  if(!own){var ks=of(it).steps,ph=it.phase||it.step,cur=(it.state==="wait"||it.state==="user")&&ks.indexOf(ph)>0?ph:stageOf(it),k=Math.max(0,ks.indexOf(cur)),fin=it.state==="done";
     p=ks.map(function(t,j){return {text:t,status:fin||j<k?"completed":j===k?"in_progress":"pending"}})}
   var at=-1;p.forEach(function(s,j){if(at<0&&s.status==="in_progress")at=j});
   if(at<0){at=p.filter(function(s){return s.status==="completed"}).length;if(at>=p.length)at=p.length-1}
@@ -61,7 +74,7 @@ function link(h){h=String(h||"");var m=/^file:\/\/(?:localhost)?(\/.*)$/i.exec(h
 function safeDec(x){try{return decodeURIComponent(x)}catch(e){return x}}
 // a topic card (kinds.json "topic"): a long-lived chat room only, never on the kanban · office · graph
 function topic(it){return !!(it&&it.kind&&K[it.kind]&&K[it.kind].topic)}
-return {progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
+return {choices:choices,progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
 // any link on a board page that names a file on this Mac (cards, the 서류함, links inside the talk) is pointed at the
 // board's /file/ before the click goes on, and opens in a new tab (the browser refuses file:// from an http page
 // without a word); the page's own click handling (read marks) still runs

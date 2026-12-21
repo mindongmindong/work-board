@@ -68,6 +68,11 @@ redraws within a second. Shape:
   step (code 고치기, screen 시안, local 만들기, research 조사, deploy DB). Worker reports set it too.
 - `decide`: non-empty when the person must choose something; write the question and your recommendation. Clear it once decided.
   Cards with `decide` show in the person's 「내 차례」 list.
+- `options` (optional, with `decide`): the choices as `[{"v": "B", "label": "브랜드 파랑 기준 새로", "href": "/f/…", "rec": true}]`
+  (`href` and `rec` optional). The board shows them as a picker (추천 picked first, 미결정 added) and sends the person's pick
+  to you as 「정할 것: 안 B(…)」. Without `options` the board reads the choices from `decide` when it is written as
+  「안 A(…) / 안 B(…)? 추천: B」 or 「제목: A …(추천) / B …」, and shows plain text otherwise. An answered question
+  (추천대로 해, a pick, 다르게 말하기) leaves the board until you write a new `decide`; clear it once you have acted.
 - `workers` (plain): the names of the workers on this card. A worker's first `board.sh` report adds its name by itself.
 - `dispatch` (orca): the Orca dispatch ids of the workers on this card. Put them in when you start a worker.
 - `pr`: PR numbers (only when `config.json` names a Bitbucket `repo`). The server writes a merge at the front of `short`

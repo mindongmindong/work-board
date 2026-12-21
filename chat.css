@@ -311,3 +311,18 @@ body.chat-resizing iframe{pointer-events:none}
 .av.pg{background:var(--ds-color-bg-base) center/contain no-repeat;border:1px solid var(--ds-color-border-base)}
 .to-wk{display:inline-flex;align-items:center;gap:4px;margin-right:6px}
 .to-wk i{width:18px;height:18px;flex:none;background:center/contain no-repeat}
+
+/* 정할 것 picker: choices as outline buttons, the picked one with a strong border; 미결정 dashed */
+.pk{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.pk .po{display:flex;align-items:stretch;gap:6px}
+.pk .pb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);background:var(--ds-color-bg-base);font:inherit;text-align:left;cursor:pointer}
+.pk .pb:hover{border-color:var(--ds-color-border-strong)}
+.pk .pb:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
+.pk .pb[aria-pressed=true]{border-color:var(--ds-color-fill-strong);box-shadow:inset 0 0 0 1px var(--ds-color-fill-strong)}
+.pk .pb b{font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
+.pk .pb b .rec{font-size:12px;font-weight:500;color:var(--ds-color-text-brand)}
+.pk .pb span{font-size:13px;line-height:18px;font-weight:400;color:var(--ds-color-text-subtle)}
+.pk .po.und .pb{border-style:dashed}
+.pk .po.und .pb[aria-pressed=true]{border-style:solid}
+.pk .po>.cb{align-self:center}
+.pm{margin-top:6px;font-size:13px;line-height:20px;color:var(--ds-color-text-subtle)}
