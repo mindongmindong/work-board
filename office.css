@@ -26,6 +26,9 @@ h1{margin:0;font-size:22px}
 
 /* a desk is a button: Tab moves between desks, Enter opens the panel */
 .desk{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;background:none;border:0;padding:6px 6px 10px;border-radius:14px;cursor:pointer;font:inherit;color:inherit;text-align:center}
+.dwrap{position:relative;display:flex;justify-content:center;justify-self:center}
+.dx{position:absolute;top:2px;right:2px;width:26px;height:26px;border-radius:50%;border:1px solid #D5D8DE;background:#fff;color:#4B5563;font:600 16px/1 inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;opacity:.75}
+.dx:hover,.dx:focus-visible{opacity:1;color:#B91C1C;border-color:#B91C1C}
 .desk:hover{background:rgba(37,99,235,.05)}
 .desk:focus-visible{outline:2.5px solid #1E4FD8;outline-offset:2px}
 .desk[aria-pressed="true"]{background:rgba(37,99,235,.08);box-shadow:inset 0 0 0 2px #93B4F8}

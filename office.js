@@ -25,7 +25,7 @@ function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){retu
   var bad=prs.some(function(p){return p.s==="bad"});
   var step=it.state==="todo"?"":BoardKinds.stageOf(it); // the step names of the card's kind (kinds.json)
   // waiting for the user: the member's last working step stays on the monitor; finished today: 끝남 until the day ends
-  var KS=BoardKinds.of(it).steps;if(it.state==="user"||it.state==="wait")step=KS[KS.length-2];var over=it.state==="done";
+  var KS=BoardKinds.of(it).steps;if((it.state==="user"||it.state==="wait")&&KS.indexOf(it.step)<0)step=KS[KS.length-2];var over=it.state==="done";
   if(it.kind==="deploy"&&(step==="DB"||step==="앱"))step+=" 배포"; // 「앱」 alone on a monitor says nothing
   // red and a raised hand only when the user must decide; a failed check is the member's to fix (orange)
   var kind=it.state==="todo"?"empty":it.decide?"hand":(it.state==="ready"||it.state==="user"||it.state==="wait"||over||shipped(it)||idle||BoardKinds.isWait(it,step))?"rest":"work";
@@ -164,8 +164,11 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   var h="";ds.forEach(function(d){var id=d.no||d.key;
     var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
     var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.calm?d.step+" · 할 일 없음":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
-    h+='<button type="button" class="desk '+d.kind+'" data-desk="'+esc(id)+'" aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
-      '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span>'+(d.why?'<span class="why'+(d.bad?" bad":d.calm?" calm":"")+'">'+esc(d.why)+'</span>':'')+'</button>'});
+    // a finished desk gets an × beside its button (a button cannot hold another one): it puts the card away like 「치우기」
+    var over=d.no&&(d.it||{}).state==="done";
+    h+='<div class="dwrap"><button type="button" class="desk '+d.kind+'" data-desk="'+esc(id)+'" aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
+      '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span>'+(d.why?'<span class="why'+(d.bad?" bad":d.calm?" calm":"")+'">'+esc(d.why)+'</span>':'')+'</button>'+
+      (over?'<button type="button" class="dx" data-dx="'+d.no+'" aria-label="'+d.no+'번 카드 치우기" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">×</button>':'')+'</div>'});
   $("team").innerHTML=h;
   // the user's last word floats over the 사장 seat like the 팀장's answer does over the lead desk
   $("entry").innerHTML='<button type="button" class="desk boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 내 차례 '+my.length+'건">'+
@@ -281,6 +284,7 @@ function setHidden(no,hide,undo){var it=((D&&D.items)||[]).filter(function(x){re
 function toast(text,undo){var T=$("otoast");T.querySelector("span").textContent=text;T.querySelector("button").hidden=!undo;T.hidden=false;
   T.onclick=function(e){if(!undo||!e.target.closest("button"))return;T.hidden=true;clearTimeout(TOASTT);undo()};clearTimeout(TOASTT);TOASTT=setTimeout(function(){T.hidden=true},6000)}
 $("pbody").addEventListener("click",function(e){var h=e.target.closest("[data-ohide]");if(h)setHidden(+h.dataset.ohide,true)});
+$("team").addEventListener("click",function(e){var x=e.target.closest("[data-dx]");if(x){e.stopPropagation();setHidden(+x.dataset.dx,true)}});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&PANEL)closePanel()});
 function send(){var v=$("ptext").value.trim(),m=$("pmsg"),btn=$("psend");if(!v||!PANEL)return;var no=PANEL.t==="desk"?+PANEL.id:0;
   if(DEMO){m.className="pmsg";m.textContent="시험 화면이라 보내지 않았습니다.";return}
