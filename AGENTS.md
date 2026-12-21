@@ -160,6 +160,18 @@ Answer on the board:
 If the mirror hook is installed (install.sh does it), your final answer of each turn is also copied to the board by
 itself; `reply.sh` is for extra answers, for example when you finish something later.
 
+Card rooms talk to the card's worker (orca mode): words typed in a card room whose card has a live worker (a dispatch in
+its `"dispatch"` list that is not finished) go straight to that worker, the newest one when there are several, as Orca
+mail from `board_<port>`; you, the lead, are not mailed, the talk stays in `feed.json`. The mail ends with how to answer,
+so a worker needs nothing else:
+
+```sh
+<board>/reply.sh <card number> "<answer>" --as "<N>번 팀원"   # shows as that worker (its penguin), not 팀장
+```
+
+Staging or production deploys, the production DB and merging to main are not settled in that room: the mail tells the
+worker to pass them to you as an orca question. A card without a live worker, topic rooms and 전체 still come to you.
+
 Words sent to 전체 (no card) often are about one card or topic. When it is clear which, start your answer's first line
 with a mark: `[[93]]`, `[[93,96]]` or `[[현황판]]` (a topic name). The board strips the mark, puts the answer in those
 rooms and moves the person's unanswered words from 전체 along with it; 전체 keeps one line that opens the room. No mark
