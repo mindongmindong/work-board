@@ -310,6 +310,7 @@ if(DEMO){var T=["주문 목록 정렬 고침","상품 표 열 구성 시안","�
 /* 패널 폭 조절: 왼쪽 가장자리를 끌기 · 화살표 키 · 두 번 눌러 원래 폭 */
 var GRIP=document.createElement("div");GRIP.className="chat-grip";GRIP.tabIndex=0;GRIP.setAttribute("role","separator");GRIP.setAttribute("aria-orientation","vertical");
 GRIP.setAttribute("aria-label","대화 패널 폭");GRIP.title="끌어서 폭 조절 · 두 번 누르면 원래 폭";P.appendChild(GRIP);
+GRIP.addEventListener("pointermove",function(e){GRIP.style.setProperty("--edge-y",Math.round(e.clientY-GRIP.getBoundingClientRect().top)+"px")});
 function wmax(){return Math.max(320,Math.min(1000,innerWidth-480))}
 function setW(w,save){if(w==null){document.documentElement.style.removeProperty("--chatw");if(save)SV("chatW",null)}
   else{w=Math.round(Math.max(320,Math.min(wmax(),w)));document.documentElement.style.setProperty("--chatw",w+"px");GRIP.setAttribute("aria-valuenow",w);if(save)SV("chatW",w)}

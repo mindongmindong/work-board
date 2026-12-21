@@ -217,7 +217,7 @@ bash <이 폴더>/uninstall.sh
 | 파일 | 하는 일 |
 | --- | --- |
 | `server.py` | 서버. 카드 · 대화 · 팀원 목록 · PR 을 읽고 씁니다 |
-| `index.html` · `graph.*` · `office.*` · `chat.*` · `kinds.js` | 화면(그래프 · 칸반 · 사무실 · 채팅) |
+| `index.html` · `graph.*` · `office.*` · `chat.*` · `kinds.js` · `tip.js` | 화면(사무실 · 칸반 · 그래프 · 채팅 · 도움말 상자) |
 | `kinds.json` | 일 종류와 단계 목록 |
 | `board.sh` | 팀원이 현황판에 알리는 명령(plain) |
 | `reply.sh` | 팀장이 카드에 답을 붙이는 명령 |
