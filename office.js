@@ -28,10 +28,12 @@ function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){retu
   var KS=BoardKinds.of(it).steps;if((it.state==="user"||it.state==="wait")&&KS.indexOf(it.step)<0)step=KS[KS.length-2];var over=it.state==="done";
   if(it.kind==="deploy"&&(step==="DB"||step==="앱"))step+=" 배포"; // 「앱」 alone on a monitor says nothing
   // red and a raised hand only when the user must decide; a failed check is the member's to fix (orange)
-  var kind=it.state==="todo"?"empty":it.decide?"hand":(it.state==="ready"||it.state==="user"||it.state==="wait"||over||shipped(it)||idle||BoardKinds.isWait(it,step))?"rest":"work";
+  // waiting with no worker yet (a start condition, no dispatch): an empty desk, not a member at rest
+  var nobody=it.state==="wait"&&!(it.dispatch&&[].concat(it.dispatch).length)&&!it.who;
+  var kind=(it.state==="todo"||nobody)?"empty":it.decide?"hand":(it.state==="ready"||it.state==="user"||it.state==="wait"||over||shipped(it)||idle||BoardKinds.isWait(it,step))?"rest":"work";
   // merged but not shipped: nothing for anyone to do until the next release is put together, and the lead asks then
   var calm=!it.decide&&!bad&&(shipped(it)||over);
-  var why=it.decide?clean(it.decide):bad?"검사 실패 · 팀원이 고치는 중":over?"오늘 끝남 · 결과물은 서류함에":calm?((/(\S+) 합침/.exec(it.short||"")||[])[1]?(/(\S+) 합침/.exec(it.short)[1]+"에 들어감 · "):"")+"할 일 없음 · 다음 배포 고를 때 팀장이 물음":"";
+  var why=nobody&&!it.decide?"아직 팀원 없음 · 시작 조건 기다림":it.decide?clean(it.decide):bad?"검사 실패 · 팀원이 고치는 중":over?"오늘 끝남 · 결과물은 서류함에":calm?((/(\S+) 합침/.exec(it.short||"")||[])[1]?(/(\S+) 합침/.exec(it.short)[1]+"에 들어감 · "):"")+"할 일 없음 · 다음 배포 고를 때 팀장이 물음":"";
   return {no:it.no,title:it.title,kind:kind,step:step,prs:it.state==="todo"?[]:prs,why:why,bad:bad&&!it.decide,calm:calm,it:it}}
 
 /* ---------- drawing ---------- */
