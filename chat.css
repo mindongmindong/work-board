@@ -280,3 +280,7 @@ body.chat-resizing iframe{pointer-events:none}
 .grp.me .pfa{display:none}
 .chat-filt .pfi{width:20px;height:20px;margin-left:-6px}
 .chat-filt .cc:has(.pfi){padding:0 8px 0 4px;gap:4px}
+/* a card room's worker: its penguin as the avatar of its answers and in 「보낼 곳」 */
+.av.pg{background:var(--ds-color-bg-base) center/contain no-repeat;border:1px solid var(--ds-color-border-base)}
+.to-wk{display:inline-flex;align-items:center;gap:4px;margin-right:6px}
+.to-wk i{width:18px;height:18px;flex:none;background:center/contain no-repeat}

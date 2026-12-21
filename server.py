@@ -488,6 +488,8 @@ def sync_mail():
                     payload = json.loads(payload)
                 except Exception:
                     payload = {}
+            if frm.startswith("board_"):
+                continue  # the board's own mail (a card room's word to its worker) is on the feed already
             worker = frm.startswith("structworker_") or frm.startswith("dispatch:")
             mine = not worker
             disp = (frm[9:] if frm.startswith("dispatch:") else None) or (to[9:] if to.startswith("dispatch:") else None) or payload.get("dispatchId") or term.get(frm)
@@ -1249,6 +1251,44 @@ def say_to_lead(no, title, text, act, full="", pics=()):
     return to_lead(no, subj, body)
 
 
+# A card room whose card has a live worker talks to that worker, not the lead (orca mode): the words go to the newest
+# live dispatch of the card's "dispatch" list, and the worker answers on the room with reply.sh … --as <name>. The lead
+# is not woken; the talk stays in feed.json. A card without a live worker, a topic room and 전체 still go to the lead.
+WORKER_RULE = ("현황판 카드 방에서 사용자가 이 카드 팀원에게 직접 보낸 말입니다. 사용자 지시로 받습니다. "
+               "단 스테이징 · 운영 배포, 운영 DB, main 합치기 이야기는 팀장 창에서 다시 확인 — 팀장에게 orca question 으로 넘기세요.")
+
+
+def card_worker(no):
+    """(dispatch id, name) of the card's newest live worker, or None. Orca mode and work cards only."""
+    if PLAIN or no <= 0:
+        return None
+    with LOCK:
+        data = json.load(open(STATUS))
+    it = next((x for x in data["items"] if x.get("no") == no), None)
+    if not it or it.get("kind") == "topic":
+        return None
+    ds = it.get("dispatch") or []
+    ds = [ds] if isinstance(ds, str) else ds
+    if not ds:
+        return None
+    ws = sh_json(ORCA, "orchestration", "worker-list", "--run", RUN, "--json")
+    if ws is None:
+        return None
+    live = {w.get("dispatchId") for w in ws.get("result", {}).get("workers", []) if w.get("liveness") == "live"}
+    d = next((x for x in reversed(ds) if x in live), None)
+    return (d, f"{no}번 팀원") if d else None
+
+
+def say_to_worker(no, title, text, act, full, pics, disp, name):
+    said = full if full and "\n" in full else text
+    how = f"답은 {os.path.join(HERE, 'reply.sh')} {no} \"<답>\" --as \"{name}\" 로 이 카드 방에(사용자에게 {name} 이름으로 보임)."
+    body = (f"현황판에서 사용자가 보냄 · {no}번 「{title}」 방 → {name}\n" + (f"단추: {act}\n" if act else "") + f"말: {said}\n"
+            + "".join(f"그림: {os.path.join(HERE, p)}\n" for p in pics) + "\n" + WORKER_RULE + " " + how)
+    r = subprocess.run([ORCA, "orchestration", "send", "--from", f"board_{PORT}", "--to", f"dispatch:{disp}", "--type", "handoff",
+                        "--subject", f"[현황판] {no}번: {text}"[:90], "--body", body, "--json"], capture_output=True, text=True, timeout=30)
+    return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
+
+
 SELF_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 
 
@@ -1435,7 +1475,10 @@ class Handler(SimpleHTTPRequestHandler):
                 if not first:
                     self.send_error(400)
                     return
-                entry = {"id": "reply-" + (key or stamp), "at": stamp, "dir": "팀장 → 사용자", "kind": "답", "subject": first[:160], "body": full}
+                who = " ".join(str(body.get("as") or "").split())[:40]
+                entry = {"id": "reply-" + (key or stamp + "-" + os.urandom(2).hex()), "at": stamp, "dir": "팀원 → 사용자" if who else "팀장 → 사용자", "kind": "답", "subject": first[:160], "body": full}
+                if who:
+                    entry["who"] = who
                 with LOCK:
                     route_reply(no, entry, targets)
                 self.send_response(204)
@@ -1450,11 +1493,17 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_response(204)
                 self.end_headers()
                 return
-            ok = say_to_lead(no, title, words, act, full, pics)
+            wk = card_worker(no)
+            if wk:
+                ok = say_to_worker(no, title, words, act, full, pics, wk[0], wk[1])
+            else:
+                ok = say_to_lead(no, title, words, act, full, pics)
             if ok:  # only a delivered message blocks a repeat; a failed one may be sent again at once
                 RECENT[key] = time.time()
-            entry = {"id": "say-" + stamp + ("-" + cid if cid else ""), "at": stamp, "dir": "사용자 → 팀장", "kind": "결정" if act else "지시",
-                     "subject": words + ("" if ok else " (팀장 창에 못 보냄)")}
+            entry = {"id": "say-" + stamp + ("-" + cid if cid else ""), "at": stamp, "dir": "사용자 → 팀원" if wk else "사용자 → 팀장", "kind": "결정" if act else "지시",
+                     "subject": words + ("" if ok else " (팀원에게 못 보냄)" if wk else " (팀장 창에 못 보냄)")}
+            if wk:
+                entry["disp"], entry["who"] = wk
             if cid:
                 entry["cid"] = cid
             if full and full != words:
