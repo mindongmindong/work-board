@@ -24,16 +24,38 @@ button{font-family:inherit}
 .usew[hidden]{display:none}
 .use{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 8px;border:0;background:none;border-radius:var(--ds-shape-radius-100);font:inherit;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);cursor:pointer;white-space:nowrap}
 .use:hover{background:var(--ds-color-fill-subtle-hover)}
-.use b{font-weight:600;color:var(--ds-color-text-strong)}
-.use .bd{height:20px;padding:0 6px;font-size:12px}
-.usepop{position:absolute;top:40px;right:0;z-index:30;min-width:520px;padding:12px 16px 16px;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-150);box-shadow:var(--ds-effect-shadow-md)}
+.use .ul{font-weight:600;color:var(--ds-color-text-strong)}
+.use .ui{display:inline-flex;align-items:center;gap:6px}
+.use .ur{color:var(--ds-color-text-subtlest)}
+/* DS Progress: round bar on a track of its own colour 18% over the base; brand, warning from 80% */
+.pg{--bar:var(--ds-color-fill-brand);display:inline-block;position:relative;flex:none;width:40px;height:4px;border-radius:var(--ds-shape-radius-round);background:color-mix(in srgb,var(--bar) 18%,var(--ds-color-bg-base));overflow:hidden}
+.pg.md{width:200px;height:6px}
+.pg.hot{--bar:var(--ds-color-warning-500)}
+.pg i{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:var(--bar)}
+.pv{font-weight:600;color:var(--ds-color-text-strong);font-variant-numeric:tabular-nums}
+.pv.hot{color:var(--ds-color-text-warning)}
+.usepop{position:absolute;top:40px;right:0;z-index:30;width:536px;padding:16px 24px 16px;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-150);box-shadow:var(--ds-effect-shadow-md);display:flex;flex-direction:column;gap:16px}
 .usepop[hidden]{display:none}
-.usepop h2{margin:0 0 8px;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
-.usepop table{width:100%;border-collapse:collapse;font-size:13px;line-height:18px}
-.usepop th{text-align:left;font-weight:500;color:var(--ds-color-text-subtle);padding:6px 12px 6px 0;border-bottom:1px solid var(--ds-color-border-subtle);white-space:nowrap}
-.usepop td{padding:8px 12px 8px 0;border-bottom:1px solid var(--ds-color-border-subtlest);color:var(--ds-color-text-base);white-space:nowrap}
-.usepop td.n{font-variant-numeric:tabular-nums}
-.usepop p{margin:8px 0 0;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
+.usepop h2{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
+.usepop h3{margin:0 0 4px;font-size:13px;line-height:18px;font-weight:600;color:var(--ds-color-text-base)}
+.urow{display:grid;grid-template-columns:72px 200px 40px 1fr;align-items:center;gap:12px;height:28px;font-size:13px;line-height:18px;color:var(--ds-color-text-base)}
+.urow .uw{width:72px;color:var(--ds-color-text-subtle)}
+.urow .pv{width:40px;text-align:right}
+.urow .ux{color:var(--ds-color-text-subtlest);white-space:nowrap}
+.uacc+.uacc,.uchart{border-top:1px solid var(--ds-color-border-subtlest);padding-top:12px}
+.uc{position:relative}
+.uc svg{display:block;max-width:100%;height:auto;overflow:visible}
+.uc .gr{stroke:var(--ds-color-border-subtlest);stroke-width:1}
+.uc .ax{stroke:var(--ds-color-border-subtle);stroke-width:1}
+.uc .tk{font-size:11px;fill:var(--ds-color-text-subtlest);font-variant-numeric:tabular-nums}
+.uc .ln{fill:none;stroke:var(--ds-color-fill-brand);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.uc .dot,.uc .hd{fill:var(--ds-color-fill-brand);stroke:var(--ds-color-bg-base);stroke-width:2}
+.uc .lbl{font-size:12px;font-weight:600;fill:var(--ds-color-text-strong)}
+.uc .xh{stroke:var(--ds-color-border-strong);stroke-width:1}
+.uc .hit{fill:transparent;cursor:crosshair}
+.uc .utip{position:absolute;pointer-events:none;padding:4px 8px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-inverse);color:var(--ds-color-text-inverse);font-size:12px;line-height:16px;white-space:nowrap}
+.uempty{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);padding:8px 0}
+.usepop p{margin:0;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
 .ib{width:32px;height:32px;border:0;background:none;border-radius:var(--ds-shape-radius-100);color:var(--ds-color-text-subtle);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
 .ib:hover{background:var(--ds-color-fill-subtle-hover)}
 .tabrow{height:40px;flex:none;display:flex;align-items:stretch;gap:16px;padding:0 20px;border-bottom:1px solid var(--ds-color-border-subtle)}
@@ -235,24 +257,48 @@ function render(d){
   var lu=Object.keys(FEED).reduce(function(m,k){var f=FEED[k];var x=f.length?Date.parse(f[f.length-1].at)||0:0;return x>m?x:m},0);lu=Object.keys(TOUCH).reduce(function(m,k){var x=Date.parse(TOUCH[k].at)||0;return x>m?x:m},Math.max(lu,Date.parse(d.updated||"")||0));
   document.getElementById("upd").textContent=lu?hm(lu)+" 갱신":"";
   drawKanban(d);drawUse();showView();if(window.boardMine)window.boardMine()}
-// Claude usage: the busiest Claude account's 5-hour and weekly use in the bar; the table lists every account · tool
-var USEWIN={session:"5시간",weekly:"주간",fableWeekly:"Fable 주간"},USETOOL={claude:"Claude",codex:"Codex"};
+// Claude usage: the busiest Claude account's 5-hour and weekly use as two small DS progress bars in the top bar; the
+// popover has every account's bars with reset times and a line of today's 5-hour use (usage-history.json, kept by server.py)
+var USEWIN={session:"5시간",weekly:"주간",fableWeekly:"Fable 주간"},USETOOL={claude:"Claude",codex:"Codex"},USEHIST=null,USETOP=null;
 function resetAt(sec){var d=new Date(sec*1000),n=new Date(),t=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
   return d.toDateString()===n.toDateString()?t:(d.getMonth()+1)+"월 "+d.getDate()+"일("+"일월화수목금토"[d.getDay()]+") "+t}
-function usePct(p){return p>=80?'<span class="bd warning">'+p+'%</span>':'<b>'+p+'%</b>'}
+function bar(p,size){var hot=p>=80;return '<span class="pg '+(size||"sm")+(hot?" hot":"")+'" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'"><i style="width:'+Math.max(0,Math.min(100,p))+'%"></i></span>'}
+function pctText(p){return '<span class="pv'+(p>=80?" hot":"")+'">'+p+'%</span>'}
 function drawUse(){var U=(LIVE&&LIVE.usage)||[],w=document.getElementById("usew");if(!U.length){w.hidden=true;return}w.hidden=false;
   var acc={},order=[];U.forEach(function(u){var k=u.tool+"|"+u.acct;if(!acc[k]){acc[k]={tool:u.tool,acct:u.acct,w:{}};order.push(k)}acc[k].w[u.win]=u});
   var cl=order.map(function(k){return acc[k]}).filter(function(a){return a.tool==="claude"});
-  var top=cl.sort(function(a,b){return ((b.w.session||{}).pct||0)-((a.w.session||{}).pct||0)})[0],b=document.getElementById("use");
-  if(top){var se=top.w.session,wk=top.w.weekly;b.innerHTML='Claude'+(se?' 5시간 '+usePct(se.pct):'')+(wk?' · 주간 '+usePct(wk.pct):'')+(se&&se.reset?' · '+resetAt(se.reset)+' 다시 참':'')}
+  var top=cl.slice().sort(function(a,b){return ((b.w.session||{}).pct||0)-((a.w.session||{}).pct||0)})[0],b=document.getElementById("use");USETOP=top;
+  if(top){var se=top.w.session,wk=top.w.weekly;b.innerHTML='<span class="ul">Claude</span>'+(se?'<span class="ui">5시간'+bar(se.pct)+pctText(se.pct)+'</span>':'')+(wk?'<span class="ui">주간'+bar(wk.pct)+pctText(wk.pct)+'</span>':'')+(se&&se.reset?'<span class="ur">'+resetAt(se.reset)+' 다시 참</span>':'');
+    b.setAttribute("aria-label","Claude 사용량: 5시간 "+(se?se.pct:"-")+"%, 주간 "+(wk?wk.pct:"-")+"%")}
   else b.textContent="사용량";
-  var n=0,names={};order.forEach(function(k){var a=acc[k];if(!names[a.tool])names[a.tool]=0;a.name=USETOOL[a.tool]||a.tool;if(order.filter(function(x){return acc[x].tool===a.tool}).length>1)a.name+=" 계정 "+(++names[a.tool])});
-  var wins=["session","weekly","fableWeekly"],rows=order.map(function(k){var a=acc[k];return '<tr><td title="'+esc(a.acct)+'">'+esc(a.name)+'</td>'+wins.map(function(x){var u=a.w[x];return '<td class="n">'+(u?usePct(u.pct)+(u.reset?' <span class="sub">'+esc(resetAt(u.reset))+' 다시 참</span>':''):'<span class="sub">없음</span>')+'</td>'}).join("")+'</tr>'}).join("");
+  var names={};order.forEach(function(k){var a=acc[k];a.name=USETOOL[a.tool]||a.tool;if(order.filter(function(x){return acc[x].tool===a.tool}).length>1){names[a.tool]=(names[a.tool]||0)+1;a.name+=" 계정 "+names[a.tool]}});
+  var wins=["session","weekly","fableWeekly"],blocks=order.map(function(k){var a=acc[k],rows=wins.filter(function(x){return a.w[x]}).map(function(x){var u=a.w[x];
+      return '<div class="urow"><span class="uw">'+USEWIN[x]+'</span>'+bar(u.pct,"md")+pctText(u.pct)+'<span class="ux">'+(u.reset?esc(resetAt(u.reset))+' 다시 참':'')+'</span></div>'}).join("");
+    return '<section class="uacc"><h3 title="'+esc(a.acct)+'">'+esc(a.name)+'</h3>'+rows+'</section>'}).join("");
   var seen=U.reduce(function(m,u){return Math.max(m,u.seen||0)},0);
-  document.getElementById("usepop").innerHTML='<h2>사용량</h2><table><thead><tr><th>계정</th><th>5시간</th><th>주간</th><th>Fable 주간</th></tr></thead><tbody>'+rows+'</tbody></table><p>'+(seen?hm(seen*1000)+'에 읽음. ':'')+'Orca 창에서 Claude를 쓸 때마다 새로 읽습니다. 80%를 넘으면 노란 배지로 보입니다.</p>'}
+  document.getElementById("usepop").innerHTML='<h2>사용량</h2>'+blocks+'<section class="uchart"><h3>오늘 Claude 5시간 사용률</h3><div id="useChart" class="uc"></div></section>'+
+    '<p>'+(seen?hm(seen*1000)+'에 읽음. ':'')+'Orca 창에서 Claude를 쓸 때마다 새로 읽습니다. 80%를 넘으면 노란 막대로 보입니다.</p>';
+  if(!document.getElementById("usepop").hidden)loadUseChart()}
+function loadUseChart(){getJSON("usage-history.json").then(function(h){USEHIST=h||{};drawUseChart()})}
+// one series, one axis: 0–100% up, today's hours across; a reset shows as a drop. Hover: a crosshair and the value.
+function drawUseChart(){var el=document.getElementById("useChart");if(!el)return;var k=USETOP?"claude|"+USETOP.acct+"|session":"",pts=((USEHIST||{})[k]||[]).filter(function(p){return p[0]*1000>=Date.now()-864e5});
+  if(pts.length<2){el.innerHTML='<div class="uempty">아직 그릴 값이 적습니다. 하루 동안 쌓이면 선으로 보입니다.</div>';return}
+  var W=488,H=148,L=36,R=40,T=10,B=24,t1=Date.now()/1000,t0=t1-86400,x=function(t){return L+(t-t0)/(t1-t0)*(W-L-R)},y=function(v){return T+(1-v/100)*(H-T-B)};
+  var g="";[0,50,100].forEach(function(v){g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'" class="'+(v?"gr":"ax")+'"/><text x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end" class="tk">'+v+'%</text>'});
+  for(var hh=0;hh<=24;hh+=6){var tt=t0+hh*3600,d=new Date(tt*1000);g+='<text x="'+x(tt)+'" y="'+(H-6)+'" text-anchor="'+(hh===0?"start":hh===24?"end":"middle")+'" class="tk">'+(hh===24?"지금":("0"+d.getHours()).slice(-2)+":00")+'</text>'}
+  // a drop of more than 5 points is the window resetting: the line breaks there instead of falling
+  var path=pts.map(function(p,i){return (i&&p[1]>=pts[i-1][1]-5?"L":"M")+x(p[0]).toFixed(1)+" "+y(p[1]).toFixed(1)}).join(""),last=pts[pts.length-1];
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="오늘 Claude 5시간 사용률, 지금 '+last[1]+'%">'+g+
+    '<path d="'+path+'" class="ln"/><circle cx="'+x(last[0])+'" cy="'+y(last[1])+'" r="4" class="dot"/><text x="'+(x(last[0])+8)+'" y="'+(y(last[1])+4)+'" text-anchor="start" class="lbl">'+last[1]+'%</text>'+
+    '<line class="xh" y1="'+T+'" y2="'+(H-B)+'" style="display:none"/><circle class="hd" r="4" style="display:none"/><rect class="hit" x="'+L+'" y="'+T+'" width="'+(W-L-R)+'" height="'+(H-T-B)+'"/></svg><div class="utip" hidden></div>';
+  var sv=el.querySelector("svg"),xh=sv.querySelector(".xh"),hd=sv.querySelector(".hd"),tip=el.querySelector(".utip");
+  sv.querySelector(".hit").addEventListener("pointermove",function(ev){var r=sv.getBoundingClientRect(),px=(ev.clientX-r.left)*W/r.width,best=pts[0];pts.forEach(function(p){if(Math.abs(x(p[0])-px)<Math.abs(x(best[0])-px))best=p});
+    var bx=x(best[0]),by=y(best[1]);xh.setAttribute("x1",bx);xh.setAttribute("x2",bx);xh.style.display=hd.style.display="";tip.hidden=false;hd.setAttribute("cx",bx);hd.setAttribute("cy",by);
+    tip.textContent=hm(best[0]*1000)+" · "+best[1]+"%";tip.style.left=Math.min(W-90,Math.max(0,bx-40))+"px";tip.style.top=Math.max(0,by-34)+"px"});
+  sv.querySelector(".hit").addEventListener("pointerleave",function(){xh.style.display=hd.style.display="none";tip.hidden=true})}
 (function(){var b=document.getElementById("use"),p=document.getElementById("usepop");
   function shut(){p.hidden=true;b.setAttribute("aria-expanded","false")}
-  b.addEventListener("click",function(e){e.stopPropagation();p.hidden=!p.hidden;b.setAttribute("aria-expanded",String(!p.hidden))});
+  b.addEventListener("click",function(e){e.stopPropagation();p.hidden=!p.hidden;b.setAttribute("aria-expanded",String(!p.hidden));if(!p.hidden)loadUseChart()});
   document.addEventListener("click",function(e){if(!p.hidden&&!p.contains(e.target))shut()});
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!p.hidden){shut();b.focus()}})})();
 // tabs: 사무실 (first) · 칸반 · 그래프; the last one picked is remembered. 내 차례 lives in the chat panel (chat.js)

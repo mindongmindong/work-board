@@ -345,6 +345,34 @@ def sync_chat_names(chats):
                                capture_output=True, text=True, timeout=30, env=ENV)
 
 
+USAGE_HISTORY = os.path.join(HERE, "usage-history.json")
+
+
+def keep_usage_history(series):
+    """Keep one day of readings per tool|account|window in usage-history.json (for the board's line chart):
+    {"<tool>|<acct>|<win>": [[epoch, pct], ...]}, merged with what Orca's file still holds, older than 24 h dropped."""
+    try:
+        hist = json.load(open(USAGE_HISTORY))
+    except Exception:
+        hist = {}
+    cut, changed = time.time() - 86400, False
+    for key, v in series.items():
+        parts = key.split("|")
+        if len(parts) != 4:
+            continue
+        k = "|".join(parts[1:])
+        have = {p[0]: p[1] for p in hist.get(k, [])}
+        for p in (v or {}).get("points") or []:
+            if len(p) >= 2 and isinstance(p[1], (int, float)) and p[0] >= cut and have.get(p[0]) != p[1]:
+                have[p[0]], changed = p[1], True
+        pts = sorted([t, have[t]] for t in have if t >= cut)
+        if len(pts) != len(hist.get(k, [])):
+            changed = True
+        hist[k] = pts
+    if changed:
+        write_json(USAGE_HISTORY, hist, indent=None)
+
+
 def usage():
     """Latest use per tool · account · window from Orca's readings: [{tool, acct, win, minutes, pct, reset, seen}].
     A window whose reset time has passed is left out (its percent is no longer true)."""
@@ -352,6 +380,10 @@ def usage():
         series = json.load(open(CFG["usage"])).get("series") or {}
     except Exception:
         return []
+    try:
+        keep_usage_history(series)
+    except Exception:
+        pass
     out, now = [], time.time()
     for key, v in series.items():
         parts = key.split("|")
