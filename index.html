@@ -207,8 +207,8 @@ function kcard(it,k){var mine=k==="wait",q=quiet(it),tc=lastAt(it),f=lastFeed(it
 function drawKanban(d){var E=BoardKinds.envs(),go=E.filter(function(e){return !e.waits})[0],wt=E.filter(function(e){return e.waits})[0];
   document.getElementById("cols").innerHTML=GROUPS.map(function(g){var k=g[0],its=d.items.filter(function(it){return groupOf(it)===k}).sort(k==="wait"?SORT_OLD:SORT_ADDED),au=k==="run"||k==="ready"?autoItems(k):[];
     var name=k==="ship"?(go?go.name+" 반영":"반영됨")+(wt?" · "+wt.name+" 기다림":""):g[1];
-    var head='<div class="colh">'+esc(name)+'<span>'+(its.length+au.length)+'</span>'+(k==="done"&&!shutDone?'<button type="button" class="b ghost sm" data-fold="1">접기</button>':"")+'</div>';
-    if(k==="done"&&shutDone)return '<div class="col shut" data-zone="done" data-state="done">'+head+'<button type="button" class="b out sm" data-fold="0">펼치기</button></div>';
+    var head='<div class="colh">'+esc(name)+'<span>'+(its.length+au.length)+'</span>'+(k==="done"&&!shutDone&&its.length?'<button type="button" class="b ghost sm" data-fold="1">접기</button>':"")+'</div>';
+    if(k==="done"&&shutDone)return '<div class="col shut" data-zone="done" data-state="done">'+head+(its.length?'<button type="button" class="b out sm" data-fold="0">펼치기</button>':'<div class="empty">없음</div>')+'</div>';
     var body=au.map(function(x){return '<div class="card auto" title="서버가 1분마다 직접 읽어 옴"><div class="ct"><span class="tt">'+esc(x[1])+'</span></div><div class="ln one">자동 · '+esc(x[0])+(x[2]?' · '+esc(x[2]):'')+'</div></div>'}).join("")+its.map(function(it){return kcard(it,k)}).join("");
     return '<div class="col" data-zone="'+k+'" data-state="'+(k==="ship"?"run":k)+'">'+head+(body||'<div class="empty">없음</div>')+'</div>'}).join("")}
 function render(d){
