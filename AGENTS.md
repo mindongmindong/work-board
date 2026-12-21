@@ -69,7 +69,8 @@ redraws within a second. Shape:
   (「develop 합침(#N)」) and finds a worker's PR from its worktree's branch.
 - `links`: buttons on the card. `/f/...` serves files from the features folder set in `config.json`; a `.md` link opens
   in the document viewer (`doc.html`), `?raw=1` gives the plain text.
-  Links are also the card's outputs in the office view's 서류함 (cabinet). Optional per link: `"by"` — who made it
+  Links are also the card's outputs in the office view's 서류함 (cabinet), which holds only what the user reads: a link
+  labelled `지시서…` (a worker brief) or marked `"team": true` (lead/worker working notes) stays on the card but not in it. Optional per link: `"by"` — who made it
   (`"팀장"` or the worker's name; default the card's worker, else 팀장) — and `"at"` — when it was made (else the time the
   server first saw the href, kept in `outputs.json`). Give each new output its own href so it shows as new.
 - `env` (optional): an environment name from `config.json` `envs` for deploy cards; they show in the 배포 환경 column.

@@ -132,7 +132,9 @@ function outKind(l){var h=bare(l.href),lab=l.label||"";
   if(/\.md$/i.test(h)||/보고서|문서|지시서/.test(lab))return "doc";
   if(/^\/f\/.*\.html?$/i.test(h)||/시안/.test(lab))return "mock";
   return "link"}
-function outs(){var list=[],O=OUT||{};items().forEach(function(it){(it.links||[]).forEach(function(l){if(!l||!l.href)return;var o=O[l.href]||{};
+// the cabinet holds what the user reads; worker briefs and lead/worker working notes ("team": true) stay off it
+function forUser(l){return !l.team&&!/^지시서/.test(l.label||"")}
+function outs(){var list=[],O=OUT||{};items().forEach(function(it){(it.links||[]).forEach(function(l){if(!l||!l.href||!forUser(l))return;var o=O[l.href]||{};
     var mem=memberOf(it);list.push({href:l.href,label:l.label||l.href,no:it.no,title:it.title,done:it.state==="done",at:l.at||o.first||it.since||it.added||"",kind:outKind(l),mem:mem,by:l.by||mem||"팀장"})})});
   return list.sort(function(a,b){return a.at<b.at?1:a.at>b.at?-1:b.no-a.no})}
 // who made a card's outputs: the card's member (its 「who」, its plain-mode worker name, else the worker its dispatch
