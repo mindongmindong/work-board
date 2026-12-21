@@ -467,7 +467,8 @@ def sync_cards(live):
                 e = env_of(dest)
                 head = f"{dest.split('/')[0]} 합침(#{n}) · {e['name']} 전" if e and e.get("waits") else f"{dest} 합침(#{n})"
                 it["short"] = head + " · " + (it.get("short") or "")
-                it["state"] = "run"
+                # a kind without 합침 (tool: developer-only, nothing to deploy) is finished once its PR merges
+                it["state"] = "run" if "합침" in kind_of(it, ks)["steps"] else "done"
                 it["since"] = stamp
                 moved = True
         if moved:
@@ -547,7 +548,7 @@ def stage_of(it, ks=None):
     if st == "ready":
         return "병합 대기" if "병합 대기" in s else s[-2]
     if shipped(it, k):
-        return "합침"
+        return "합침" if "합침" in s else s[-1]  # a kind without 합침 ends at its merge
     if st == "run":
         return it["phase"] if phase_ok(k, it.get("phase")) else k["run"]
     return s[0]

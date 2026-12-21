@@ -17,7 +17,7 @@ function shipped(it){return it.state==="run"&&of(it).pr&&shipRe().test(it.short|
 function stageOf(it){var k=of(it),s=k.steps,last=s[s.length-1];
   if(it.state==="done")return last;
   if(it.state==="ready")return s.indexOf("병합 대기")>=0?"병합 대기":s[s.length-2];
-  if(shipped(it))return "합침";
+  if(shipped(it))return s.indexOf("합침")>=0?"합침":last; // a kind without 합침 ends at its merge
   if(it.state==="run")return (s.indexOf(it.phase)>0&&it.phase!==last&&it.phase!=="병합 대기"&&it.phase!=="합침")?it.phase:k.run;
   return s[0]}
 // the steps the graph draws on a card's line: a PR kind stops at 병합 대기 (합침 goes on to the PR column), done cards are not drawn

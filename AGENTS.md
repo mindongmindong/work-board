@@ -50,12 +50,15 @@ redraws within a second. Shape:
   | --- | --- | --- |
   | `code` | a code fix through a PR | 접수 → 조사 → 고치기 → 검사 → 병합 대기 → 합침 → 끝남 |
   | `screen` | a new screen (mock first) | 접수 → 시안 → 허락 → 고치기 → 검사 → 병합 대기 → 합침 → 끝남 |
+  | `tool` | a PR that never deploys (developer tools, scripts, docs, tests) | 접수 → 조사 → 고치기 → 검사 → 병합 대기 → 끝남 |
   | `local` | work outside the repository (no PR) | 접수 → 조사 → 만들기 → 확인 → 끝남 |
   | `research` | investigation only | 접수 → 조사 → 보고 → 끝남 |
   | `deploy` | a deploy | 준비 → DB → 앱 → 확인 → 끝남 |
 
   The first step is the card before `run`; `done` is 끝남. `ready` is 병합 대기 (a kind without it: the step before 끝남).
-  Only `code` and `screen` follow their PR (a running or passed check puts the card on 검사, a merge on 합침).
+  Only `code`, `screen` and `tool` follow their PR (a running or passed check puts the card on 검사, a merge on 합침).
+  `tool` has no 합침: its merge is the end, so the server sets the card `done` when the PR merges. Choose `tool` when the
+  change reaches no environment a person uses (only developers run it); choose `code` when it waits for a deploy.
 - `phase` (only while `run`): one of the card's kind's middle steps. Without it a `run` card sits on its kind's working
   step (code 고치기, screen 시안, local 만들기, research 조사, deploy DB). Worker reports set it too.
 - `decide`: non-empty when the person must choose something; write the question and your recommendation. Clear it once decided.
@@ -92,7 +95,7 @@ Report to the work board with <board>/board.sh (run it from your worktree):
   <board>/board.sh done <card> "<result>"              once, when finished
 ```
 
-The `[step]` tag is a step name of the card's kind: `code` [조사] · [고치기] · [검사], `screen` also [시안] · [허락],
+The `[step]` tag is a step name of the card's kind: `code` · `tool` [조사] · [고치기] · [검사], `screen` also [시안] · [허락],
 `local` [조사] · [만들기] · [확인], `research` [조사] · [보고], `deploy` [DB] · [앱] · [확인]. A tag the card's kind does
 not have is ignored, so give the worker the list for its card.
 
