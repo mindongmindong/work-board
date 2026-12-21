@@ -65,7 +65,7 @@ function papers(label){var s="";for(var i=4;i>=0;i--)s+='<path d="M'+(124+i*1.5)
 var SELNO=0;
 addEventListener("message",function(e){if(e.origin!==location.origin||!e.data||e.data.board!=="sel")return;SELNO=+e.data.no||0;
   [].forEach.call(document.querySelectorAll(".desk[data-desk]"),function(b){var on=SELNO&&b.dataset.desk===String(SELNO);b.classList.toggle("sel",!!on);if(on)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")})});
-function deskSvg(o){var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">';
+function deskSvg(o){if(ART)return artDesk(o);var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">';
   s+='<ellipse cx="100" cy="134" rx="94" ry="9" fill="'+(k==="hand"?"rgba(220,38,38,.16)":"rgba(0,0,0,.06)")+'"/>';
   if(k==="empty")return s+'<g transform="translate(14 6)">'+chair()+'</g>'+deskTop()+monitor("","none")+papers("시작 전")+'</svg>';
   if(k==="rest")s+='<g class="lean" style="transform-origin:110px 104px">'+chair()+person(o,false,true)+'</g>';
@@ -77,7 +77,7 @@ function deskSvg(o){var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true
   if(k==="hand")s+=arms(o).split('<g class="hr">')[0].replace('class="hl"','');
   if(k==="hand")s+='<g class="mark"><circle cx="164" cy="22" r="11" fill="#DC2626"/><text x="164" y="27" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">!</text></g>';
   return s+'</svg>'}
-function leadSvg(busy){var o={no:3},s='<svg viewBox="-20 0 240 160" aria-hidden="true"><ellipse cx="100" cy="136" rx="112" ry="10" fill="rgba(0,0,0,.06)"/>';
+function leadSvg(busy){if(ART)return artLead(busy);var o={no:3},s='<svg viewBox="-20 0 240 160" aria-hidden="true"><ellipse cx="100" cy="136" rx="112" ry="10" fill="rgba(0,0,0,.06)"/>';
   s+=busy?chair()+person(o,false,false):'<g class="lean" style="transform-origin:110px 104px">'+chair()+person(o,false,true)+'</g>';
   s+='<path d="M8 84 L192 84 L210 110 L-10 110 Z" fill="#E3D3B6" stroke="#CDB894"/><rect x="-10" y="110" width="220" height="12" fill="#CFBA95"/>';
   s+=monitor("","lead")+keyboard()+(busy?arms(o):mug());
@@ -91,7 +91,7 @@ function traySvg(n){var s='<svg viewBox="0 0 92 80" aria-hidden="true"><ellipse 
   return s+'</svg>'}
 // the user's own seat: a dark suit and tie behind a wide desk with a
 // 「사장」 name plate; the 내 차례 papers sit in the tray on the desk, a red flag when there is something to answer
-function bossSvg(n){var sk="#F1D1B5",su="#2B3140",s='<svg viewBox="-20 0 240 160" aria-hidden="true"><ellipse cx="100" cy="136" rx="112" ry="10" fill="rgba(0,0,0,.06)"/>';
+function bossSvg(n){if(ART)return artBoss(n);var sk="#F1D1B5",su="#2B3140",s='<svg viewBox="-20 0 240 160" aria-hidden="true"><ellipse cx="100" cy="136" rx="112" ry="10" fill="rgba(0,0,0,.06)"/>';
   s+='<rect x="80" y="14" width="60" height="72" rx="13" fill="#6B3F2A"/><rect x="85" y="19" width="50" height="62" rx="10" fill="#7E4B33"/>';
   s+='<path d="M89 96 Q89 60 110 58 Q131 60 131 96 Z" fill="'+su+'"/><path d="M103 59 L110 74 L117 59 Z" fill="#fff"/><path d="M108.5 62 L111.5 62 L113 80 L110 85 L107 80 Z" fill="#C0262D"/>'+
     '<circle cx="110" cy="41" r="12.5" fill="'+sk+'"/><path d="M97.5 40 Q98 26 110 26 Q123 26 122.5 40 Q118 31 110 32 Q102 31 97.5 40 Z" fill="#3A3A3A"/>';
@@ -102,6 +102,45 @@ function bossSvg(n){var sk="#F1D1B5",su="#2B3140",s='<svg viewBox="-20 0 240 160
   for(var i=0;i<Math.min(n,5);i++)s+='<path d="M'+(20+i)+' '+(84-i*3)+' l32 0 l-2 3 l-32 0 Z" fill="#fff" stroke="#C9CDD5" stroke-width=".8"/>';
   if(n)s+='<path d="M48 '+(80-Math.min(n,5)*3)+' l0 -16 l12 4.5 l-12 4.5" fill="#DC2626" stroke="#B91C1C" stroke-width="1"/>';
   s+='<rect x="150" y="70" width="34" height="16" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/><path d="M167 70 L167 86" stroke="#CBD5E1"/>';
+  return s+'</svg>'}
+/* ---------- picture characters (art/local) ----------
+   When art/local/manifest.json exists, desks are plain front-view plates and the people
+   are pictures from that folder (never committed). Missing manifest: the drawings above.
+   {"workers":["e/p1",...], "boss":"e/boss", "lead":"e/lead"} names file stems:
+   <worker>-work|rest|hand|check, <boss>-idle|wait, <lead>-work|rest, each .gif (moving)
+   and .png (first frame, used when motion is reduced). */
+var ART=null;
+function artImg(stem,state,cx){return '<image href="art/local/'+esc(stem)+'-'+state+(RM.matches?".png":".gif")+'" x="'+(cx-59)+'" y="-10" width="118" height="118"/>'}
+function flatDesk(x,w,stroke){return '<rect x="'+x+'" y="100" width="'+w+'" height="20" rx="6" fill="#E7DCC8" stroke="'+(stroke||"#D6C6AA")+'" stroke-width="'+(stroke?2:1)+'"/>'}
+function flatMonitor(x,text,mode){var on=!!mode&&mode!=="none",color={on:"#1E3A8A",off:"#E2E6EC",done:"#16A34A",bad:"#D97706",lead:"#1E3A8A"}[mode]||"#CBD2DC",ink=mode==="off"?"#3F4451":"#fff",cx=x+32;
+  if(mode==="done")text="✓ "+text;
+  return '<rect x="'+(cx-4)+'" y="92" width="8" height="7" fill="#9CA3AF"/><rect x="'+(cx-12)+'" y="97" width="24" height="3" rx="1.5" fill="#9CA3AF"/>'+
+  '<rect x="'+x+'" y="50" width="64" height="42" rx="5" fill="#3B4250"/><rect x="'+(x+3)+'" y="53" width="58" height="36" rx="3" fill="'+(on?color:"#CBD2DC")+'"/>'+
+  (on&&text?'<text x="'+cx+'" y="75.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+ink+'">'+esc(text)+'</text>':'')+
+  (mode==="lead"?'<rect x="'+(x+10)+'" y="61" width="36" height="3" rx="1.5" fill="#93B4F8"/><rect x="'+(x+10)+'" y="68" width="26" height="3" rx="1.5" fill="#93B4F8"/><rect x="'+(x+10)+'" y="75" width="32" height="3" rx="1.5" fill="#93B4F8"/>':'')}
+function flatMug(x){return '<g><rect x="'+x+'" y="86" width="13" height="14" rx="3" fill="#fff" stroke="#9CA3AF"/><path d="M'+(x+13)+' 89 q5 0 5 4 q0 4 -5 4" fill="none" stroke="#9CA3AF" stroke-width="1.6"/>'+
+  '<g class="steam" stroke="#B9C0CB" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M'+(x+4)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M'+(x+9)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>'}
+function flatPapers(x,n,label){var s="";for(var i=0;i<n;i++)s+='<rect x="'+x+'" y="'+(97-i*3)+'" width="36" height="3" rx="1" fill="'+(i%2?"#F3F4F6":"#fff")+'" stroke="#C9CDD5" stroke-width=".8"/>';
+  return s+(label?'<text x="'+(x+18)+'" y="'+(88-n*3)+'" text-anchor="middle" font-size="10" font-weight="600" fill="#3F4451">'+esc(label)+'</text>':'')}
+function artDesk(o){var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">',w=ART.workers||[],stem=w.length?w[o.no%w.length]:"";
+  if(k!=="empty"&&stem)s+=artImg(stem,k==="work"&&o.step==="검사"?"check":k,110);
+  s+=flatDesk(4,192,k==="hand"?"#DC2626":"")+flatMonitor(8,k==="empty"?"":o.step,k==="empty"?"none":o.bad?"bad":k==="rest"?(o.step==="합침"?"done":"off"):"on");
+  if(k==="empty")s+=flatPapers(150,5,"시작 전");
+  if(k==="rest")s+=flatMug(164);
+  if(k==="hand")s+='<g class="mark"><circle cx="176" cy="24" r="11" fill="#DC2626"/><text x="176" y="29" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">!</text></g>';
+  return s+'</svg>'}
+// 사장 and 팀장 use the same frame: same picture size and desk line, a wider plate
+function artLead(busy){var s='<svg viewBox="-20 0 240 160" aria-hidden="true">';
+  if(ART.lead)s+=artImg(ART.lead,busy?"work":"rest",110);
+  s+=flatDesk(-10,220)+flatMonitor(-4,"","lead")+(busy?"":flatMug(160));
+  s+='<rect x="184" y="82" width="16" height="18" rx="3" fill="#B8865B"/><circle cx="186" cy="76" r="9" fill="#5FA36E"/><circle cx="198" cy="72" r="8" fill="#4E9260"/><circle cx="192" cy="64" r="8" fill="#6DB37C"/>';
+  return s+'</svg>'}
+function artBoss(n){var s='<svg viewBox="-20 0 240 160" aria-hidden="true">';
+  if(ART.boss)s+=artImg(ART.boss,n?"wait":"idle",100);
+  s+=flatDesk(-10,220)+'<rect x="80" y="104" width="40" height="12" rx="2" fill="#E9D8A6" stroke="#B89A55"/><text x="100" y="113.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#3F2E12">사장</text>';
+  s+=flatPapers(2,Math.min(n,5),"");
+  if(n)s+='<path d="M34 '+(97-Math.min(n,5)*3)+' l0 -16 l12 4.5 l-12 4.5" fill="#DC2626" stroke="#B91C1C" stroke-width="1"/>';
+  s+='<rect x="160" y="86" width="30" height="14" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/><path d="M175 86 L175 100" stroke="#CBD5E1"/>';
   return s+'</svg>'}
 function plane(){return '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M2 11 L22 3 L15 21 L11 13 Z" fill="#fff" stroke="#1E4FD8" stroke-width="1.4" stroke-linejoin="round"/><path d="M11 13 L22 3" stroke="#1E4FD8" stroke-width="1.2"/></svg>'}
 
@@ -220,7 +259,9 @@ RM.addEventListener&&RM.addEventListener("change",render);
 
 /* ---------- data ---------- */
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
-function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load()]).then(function(x){if(!x[0])return;D=x[0];LV=x[1]||{};FD=x[2]||{};render();checkMail()})}
+// read once; ?art=0 shows the drawings even when pictures are there
+var ARTP=/[?&]art=0\b/.test(location.search)?Promise.resolve():getJSON("art/local/manifest.json").then(function(m){ART=m&&(m.workers||m.boss||m.lead)?m:null});
+function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load(),ARTP]).then(function(x){if(!x[0])return;D=x[0];LV=x[1]||{};FD=x[2]||{};render();checkMail()})}
 function demo(kind){var T=Date.now(),iso=function(m){var d=new Date(T-m*6e4);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19)};
   if(kind==="empty"){D={items:[]};LV={workers:[],prs:[]};FD={};render();checkMail();return}
   var titles=["주문 표: 열 고정 단추","분류 트리: 끌어 놓기로 옮기기","상품 일괄 등록 엑셀 받기","영수증 미리보기 글꼴","장바구니 저장 오류","쿠폰 날짜 검사","배송지 자동 채우기","주문 이력 검색 속도","요금제 비교 화면","회원 목록 정렬","등급 코드 이름 바꾸기","검색: 추천어 채우기","권한 없는 화면 안내","비밀번호 바뀜 알림 메일","송장 인쇄 쪽 나눔"];
@@ -234,7 +275,7 @@ function demo(kind){var T=Date.now(),iso=function(m){var d=new Date(T-m*6e4);ret
   FD={};it.slice(0,13).forEach(function(x,i){FD[x.no]=[{id:"m"+x.no+"a",at:iso(90-i*5),dir:"팀장 → 팀원",kind:"지시",subject:x.title+" 시작하세요"},{id:"m"+x.no+"b",at:iso(40-i*2),dir:"팀원 → 팀장",kind:"소식",subject:"원인을 찾았습니다. 고치는 중입니다"}]});
   render();checkMail();
   var n=0;setInterval(function(){var x=it[n%13],up=n%2===0;n++;FD[x.no].push({id:"live"+n,at:iso(0),dir:up?"팀원 → 팀장":"팀장 → 팀원",kind:"소식",subject:up?"검사 통과했습니다":"다음 단계로 넘어가세요"});render();checkMail()},4000)}
-if(DEMO)BoardKinds.load().then(function(){demo(DEMO)});
+if(DEMO)Promise.all([BoardKinds.load(),ARTP]).then(function(){demo(DEMO)});
 else{load();setInterval(load,30000);try{new EventSource("events").onmessage=load}catch(e){}}
 })();
 
