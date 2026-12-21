@@ -214,15 +214,19 @@ function convList(){var list=CONV?entries(CONV):allEntries(),by={};list.forEach(
 // 전체: its own words in full; a run of talk in card rooms (moved there by the lead's mark, or said there) is one line
 // 「N번 방에서 이어짐」; a run of worker mail folds into 「팀원 소식 N개」 (opens in place)
 var MFX={};
-function overview(list){var out=[],ptr=null,fold=null;
+// The newest run's last exchange (my last word and what answered it) stays open under its line until a word is said
+// in 전체 again, so an answer the lead moved to a room is still read where it was asked.
+function overview(list){var out=[],ptr=null,fold=null,tail=null;
   list.forEach(function(x){var w=who(x),no=x._no||0;
     if(/@-?\d+$/.test(String(x.id||""))){if(ptr&&ptr.nos.indexOf(no)<0)ptr.nos.push(no);return} // the same word copied into a second room
     if(ptr&&day(ptr.at)!==day(x.at))ptr=null;if(fold&&day(fold.at)!==day(x.at))fold=null;
     // a word said in a card room: one line per run (worker mail between does not split it)
-    if(w!=="mail"&&no){if(ptr){if(ptr.nos.indexOf(no)<0)ptr.nos.push(no);ptr.n++;return}
-      ptr={_t:"ptr",id:"ptr-"+(x.cid||x.id),at:x.at,nos:[no],n:1};fold=null;out.push(ptr);return}
+    if(w!=="mail"&&no){if(ptr){if(ptr.nos.indexOf(no)<0)ptr.nos.push(no);ptr.n++;ptr.items.push(x);return}
+      ptr=tail={_t:"ptr",id:"ptr-"+(x.cid||x.id),at:x.at,nos:[no],n:1,items:[x]};fold=null;out.push(ptr);return}
     if(w==="mail"){if(!fold){fold={_t:"fold",id:"mf-"+(x.cid||x.id),at:x.at,n:0};out.push(fold)}fold.n++;fold.end=x.at;if(MFX[fold.id])out.push(x);return}
-    ptr=fold=null;out.push(x)});
+    ptr=fold=tail=null;out.push(x)});
+  if(tail){var it=tail.items,k=it.length-1;while(k>0&&who(it[k])!=="me")k--; // from my last word on: that word and its answer
+    out.splice.apply(out,[out.indexOf(tail)+1,0].concat(it.slice(k)))}
   return out}
 function nearBottom(){return LOG.scrollHeight-LOG.scrollTop-LOG.clientHeight<48}
 function toBottom(now){var b=LOG.style.scrollBehavior;if(now)LOG.style.scrollBehavior="auto";LOG.scrollTop=LOG.scrollHeight;LOG.style.scrollBehavior=b;$("chNew").hidden=true}
