@@ -131,7 +131,7 @@ function bossSvg(n){if(ART)return artBoss(n);var sk="#F1D1B5",su="#2B3140",s='<s
    and .png (first frame, used when motion is reduced). */
 var ART=null;
 // the penguin's size on a desk; its feet stay on the desk top (y 108) whatever the size
-var PENG=118;
+var PENG=88;
 function artImg(stem,state,cx){return '<image href="'+esc(ART.base||"art/local/")+esc(stem)+'-'+state+(RM.matches?".png":".gif")+'" x="'+(cx-PENG/2)+'" y="'+(108-PENG)+'" width="'+PENG+'" height="'+PENG+'"/>'}
 function flatDesk(x,w,stroke){return '<rect x="'+x+'" y="100" width="'+w+'" height="20" rx="6" fill="#E7DCC8" stroke="'+(stroke||"#D6C6AA")+'" stroke-width="'+(stroke?2:1)+'"/>'}
 function flatMonitor(x,text,mode){var on=!!mode&&mode!=="none",color=SCREEN[mode]||"#CBD2DC",ink=INK[mode]||"#fff",cx=x+32;
