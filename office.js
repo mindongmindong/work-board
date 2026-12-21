@@ -24,12 +24,14 @@ function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){retu
   var idle=ws.length>0&&ws.every(function(w){return w.idle});
   var bad=prs.some(function(p){return p.s==="bad"});
   var step=it.state==="todo"?"":BoardKinds.stageOf(it); // the step names of the card's kind (kinds.json)
+  // waiting for the user: the member's last working step stays on the monitor; finished today: 끝남 until the day ends
+  var KS=BoardKinds.of(it).steps;if(it.state==="user"||it.state==="wait")step=KS[KS.length-2];var over=it.state==="done";
   if(it.kind==="deploy"&&(step==="DB"||step==="앱"))step+=" 배포"; // 「앱」 alone on a monitor says nothing
   // red and a raised hand only when the user must decide; a failed check is the member's to fix (orange)
-  var kind=it.state==="todo"?"empty":it.decide?"hand":(it.state==="ready"||shipped(it)||idle||BoardKinds.isWait(it,step))?"rest":"work";
+  var kind=it.state==="todo"?"empty":it.decide?"hand":(it.state==="ready"||it.state==="user"||it.state==="wait"||over||shipped(it)||idle||BoardKinds.isWait(it,step))?"rest":"work";
   // merged but not shipped: nothing for anyone to do until the next release is put together, and the lead asks then
-  var calm=!it.decide&&!bad&&shipped(it);
-  var why=it.decide?clean(it.decide):bad?"검사 실패 · 팀원이 고치는 중":calm?((/(\S+) 합침/.exec(it.short||"")||[])[1]?(/(\S+) 합침/.exec(it.short)[1]+"에 들어감 · "):"")+"할 일 없음 · 다음 배포 고를 때 팀장이 물음":"";
+  var calm=!it.decide&&!bad&&(shipped(it)||over);
+  var why=it.decide?clean(it.decide):bad?"검사 실패 · 팀원이 고치는 중":over?"오늘 끝남 · 결과물은 서류함에":calm?((/(\S+) 합침/.exec(it.short||"")||[])[1]?(/(\S+) 합침/.exec(it.short)[1]+"에 들어감 · "):"")+"할 일 없음 · 다음 배포 고를 때 팀장이 물음":"";
   return {no:it.no,title:it.title,kind:kind,step:step,prs:it.state==="todo"?[]:prs,why:why,bad:bad&&!it.decide,calm:calm,it:it}}
 
 /* ---------- drawing ---------- */
@@ -63,7 +65,7 @@ function deskSvg(o){var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true
   if(k==="empty")return s+'<g transform="translate(14 6)">'+chair()+'</g>'+deskTop()+monitor("","none")+papers("시작 전")+'</svg>';
   if(k==="rest")s+='<g class="lean" style="transform-origin:110px 104px">'+chair()+person(o,false,true)+'</g>';
   else s+=chair()+person(o,k==="hand",false);
-  s+=deskTop(k==="hand"?"#DC2626":"")+monitor(o.step,o.bad?"bad":k==="rest"?(o.step==="합침"?"done":"off"):"on")+keyboard();
+  s+=deskTop(k==="hand"?"#DC2626":"")+monitor(o.step,o.bad?"bad":k==="rest"?(o.step==="합침"||o.step==="끝남"?"done":"off"):"on")+keyboard();
   if(k==="rest")s+=mug();
   // hands on the keyboard come after the desk so they sit on top of it
   if(k==="work")s+=arms(o);
@@ -112,7 +114,7 @@ function plane(){return '<svg viewBox="0 0 24 24" width="26" height="26"><path d
 
 /* ---------- page ---------- */
 function items(){return (D&&D.items)||[]}
-function desks(){var all=items(),act=all.filter(function(it){return it.state==="run"||it.state==="ready"}).sort(function(a,b){return (!!b.decide-!!a.decide)||a.no-b.no});
+function desks(){var all=items(),today=new Date().toDateString(),act=all.filter(function(it){return it.state==="run"||it.state==="ready"||it.state==="user"||it.state==="wait"||(it.state==="done"&&it.since&&new Date(it.since).toDateString()===today)}).sort(function(a,b){return ((a.state==="done")-(b.state==="done"))||(!!b.decide-!!a.decide)||a.no-b.no});
   var out=act.map(deskOf),used={};all.forEach(function(it){BoardKinds.workersOf(it).forEach(function(x){used[x]=1})});
   // a worker no card names still gets a desk, so nobody working is missing
   ((LV&&LV.workers)||[]).forEach(function(w,i){if(!used[w.dispatch])out.push({no:0,key:"w"+i,title:w.title,kind:w.idle?"rest":"work",step:"",prs:[],why:"",it:null})});
