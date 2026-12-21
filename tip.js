@@ -1,7 +1,10 @@
 /* The board's tooltip, in the inAX DS Tooltip look (packages/ui primitives/tooltip.tsx, tone "inverse"): dark inverse
    fill, inverse text, 13px, radius 8, a small arrow, 300ms delay, above the element (below when there is no room).
    Any element with a title gets it: the title moves to data-tip on first hover so the browser's own grey box never
-   shows, and titles added later work the same way. */
+   shows, and titles added later work the same way. Not for frames (an iframe's title names the frame for screen
+   readers, and the pointer inside it never comes back to this page) nor when the title only repeats the visible text.
+   Shown on hover and on keyboard focus (focus-visible) only; any press, scroll, wheel, drag, leaving the window or
+   switching tabs hides it at once. */
 (function(){
   var css=document.createElement("style");
   css.textContent=".ds-tip{position:fixed;z-index:1000;max-width:240px;width:max-content;padding:8px 12px;border-radius:var(--ds-shape-radius-100,8px);"+
@@ -12,10 +15,12 @@
     "@media (prefers-reduced-motion:reduce){.ds-tip{transition:none}}";
   document.head.appendChild(css);
   var tip=null,timer=0,cur=null,GAP=6,py=0;
-  function target(n){while(n&&n.nodeType===1){if(n.hasAttribute("title")&&n.getAttribute("title")){n.setAttribute("data-tip",n.getAttribute("title"));if(!n.hasAttribute("aria-label")&&!n.textContent.trim())n.setAttribute("aria-label",n.getAttribute("title"));n.removeAttribute("title")}
+  function same(n,t){return String(n.textContent||"").replace(/\s+/g," ").trim()===String(t).replace(/\s+/g," ").trim()}
+  function target(n){while(n&&n.nodeType===1){if(n.tagName==="IFRAME"||n.tagName==="FRAME")return null;
+    if(n.hasAttribute("title")&&n.getAttribute("title")&&same(n,n.getAttribute("title"))){n.removeAttribute("title")}if(n.hasAttribute("title")&&n.getAttribute("title")){n.setAttribute("data-tip",n.getAttribute("title"));if(!n.hasAttribute("aria-label")&&!n.textContent.trim())n.setAttribute("aria-label",n.getAttribute("title"));n.removeAttribute("title")}
     if(n.hasAttribute("data-tip"))return n;n=n.parentNode}return null}
   function hide(){clearTimeout(timer);cur=null;if(tip){tip.remove();tip=null}}
-  function show(el){hide();cur=el;timer=setTimeout(function(){if(cur!==el||!el.isConnected)return;var text=el.getAttribute("data-tip");if(!text)return;
+  function show(el){hide();cur=el;timer=setTimeout(function(){if(cur!==el||!el.isConnected||!el.getClientRects().length)return;var text=el.getAttribute("data-tip");if(!text)return;
     tip=document.createElement("div");tip.className="ds-tip";tip.setAttribute("role","tooltip");tip.textContent=text;tip.appendChild(document.createElement("i"));document.body.appendChild(tip);
     var r=el.getBoundingClientRect(),t=tip.getBoundingClientRect(),dir=r.top-t.height-GAP<0?"bottom":"top";
     /* a tall edge (the chat panel's drag handle): beside the pointer, on its left */
@@ -30,5 +35,9 @@
   document.addEventListener("focusout",hide);
   document.addEventListener("pointerdown",hide,true);
   document.addEventListener("keydown",function(e){if(e.key==="Escape")hide()});
-  addEventListener("scroll",hide,true);addEventListener("blur",hide);
+  addEventListener("scroll",hide,true);addEventListener("blur",hide);addEventListener("wheel",hide,{capture:true,passive:true});
+  document.addEventListener("dragstart",hide,true);document.addEventListener("click",hide,true);
+  document.addEventListener("visibilitychange",hide);
+  // the pointer left the page (out of the window, or into a frame): nothing under it here any more
+  document.addEventListener("mouseout",function(e){if(!e.relatedTarget||e.relatedTarget.tagName==="IFRAME")hide()});
 })();

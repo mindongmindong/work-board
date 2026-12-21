@@ -67,7 +67,9 @@ function papers(label){var s="";for(var i=4;i>=0;i--)s+='<path d="M'+(124+i*1.5)
 // the card the board's chat panel is on: its desk is marked (the board posts {board:"sel",no})
 var SELNO=0;
 addEventListener("message",function(e){if(e.origin!==location.origin||!e.data||e.data.board!=="sel")return;SELNO=+e.data.no||0;
-  [].forEach.call(document.querySelectorAll(".desk[data-desk]"),function(b){var on=SELNO&&b.dataset.desk===String(SELNO);b.classList.toggle("sel",!!on);if(on)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")})});
+  [].forEach.call(document.querySelectorAll(".desk[data-desk],.desk[data-lead]"),function(b){var on=b.dataset.lead?leadSel():SELNO&&b.dataset.desk===String(SELNO);b.classList.toggle("sel",!!on);if(on)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")})});
+// inside the board with the chat on 「전체」 (no card): the talk is with the lead, so the lead's card is the selected one
+function leadSel(){return parent!==window&&!SELNO}
 function deskSvg(o){if(ART)return artDesk(o);var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">';
   s+='<ellipse cx="100" cy="134" rx="94" ry="9" fill="'+(k==="hand"?"rgba(220,38,38,.16)":"rgba(0,0,0,.06)")+'"/>';
   if(k==="empty")return s+'<g transform="translate(14 6)">'+chair()+'</g>'+deskTop()+monitor("","none")+papers("시작 전")+'</svg>';
@@ -223,9 +225,11 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   // 팀장: the last answer beside the seat (fading after 10 minutes, gone after an hour), or 「답 쓰는 중」
   var lb=wait?bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>사장 말을 읽고 답을 쓰는 중',cls:"typing",keep:true}):
     lm&&now-Date.parse(lm.m.at)<BUB_GONE?bubble({who:"팀장",at:lm.m.at,no:lm.no,html:esc(clean(lm.m.subject))}):"";
-  $("leadzone").innerHTML='<div class="dwrap">'+lb+'<button type="button" class="desk seat lead" data-lead="1" aria-label="팀장 자리">'+
+  $("leadzone").innerHTML='<div class="dwrap">'+lb+'<button type="button" class="desk seat lead'+(leadSel()?" sel":"")+'" data-lead="1"'+(leadSel()?' aria-current="true"':'')+' aria-label="팀장 자리">'+
     leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button></div>';
-  var h="";ds.forEach(function(d){var id=d.no||d.key,it=d.it||{};
+  // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
+  var live=ds.filter(function(d){return !d.over}),over=ds.filter(function(d){return d.over});
+  var h="";live.concat(over).forEach(function(d,i){var id=d.no||d.key,it=d.it||{},row2=over.length&&d===over[0]&&live.length;
     var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
     var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.over?"오늘 끝남":d.calm?d.step+" · 할 일 없음":d.held?"직접 할 일 기다림":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
     var who=(d.no&&memberOf(it))||(d.no?"":clean(d.title)),
@@ -239,10 +243,10 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
     // above the card: the member's question (stays), else its last word to the lead (fades, then goes)
     var wm=d.no&&!it.decide&&!d.over?lastFrom(d.no):null,bub=it.decide?bubble({who:who||"팀장",note:"정할 것",html:esc(clean(it.decide)),desk:id,keep:true,cls:"ask",label:d.no+"번 정할 것: "+clean(it.decide)}):
       wm?bubble({who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:id,fade:WFADE,label:d.no+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):"";
-    var on=d.no&&d.no===SELNO;h+='<div class="dwrap">'+bub+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
+    var on=d.no&&d.no===SELNO;h+='<div class="dwrap"'+(row2?' style="grid-column-start:1"':'')+'>'+bub+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
       '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span><span class="line">'+line+'</span></button>'+
       (d.over&&d.no?'<button type="button" class="dx" data-dx="'+d.no+'" aria-label="'+d.no+'번 카드 치우기" title="화면에서 치웁니다. 카드는 지워지지 않습니다."><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>':'')+'</div>'});
-  $("team").innerHTML=h;$("team").style.setProperty("--cols",cols(ds.length));
+  $("team").innerHTML=h;$("team").style.setProperty("--cols",Math.max(live.length,over.length,1));
   // the user's last word floats beside the 사장 seat like the 팀장's answer does beside the lead desk
   var ub=um&&!wait&&now-Date.parse(um.m.at)<BUB_GONE?bubble({who:"사장",at:um.m.at,no:um.no,html:esc(clean(um.m.subject))}):"";
   $("entry").innerHTML='<div class="dwrap">'+ub+'<button type="button" class="desk seat boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 내 차례 '+my.length+'건">'+bossSvg(my.length)+
@@ -270,8 +274,6 @@ function bubble(o){var age=o.at?Date.now()-Date.parse(o.at):0,tag=o.desk!=null?"
     '<span class="s">'+o.html+'</span></'+tag+'>'}
 // a member's last word to the lead on its card, while it is fresh
 function lastFrom(no){var l=(FD[no]||[]).filter(function(m){return /^팀원 → 팀장/.test(m.dir)}).pop();return l&&Date.now()-Date.parse(l.at)<WGONE?l:null}
-// team rows: a wide room keeps a tidy tree (4 · 5 · 6 across)
-function cols(n){return n<=4?Math.max(n,1):n<=8?4:n<=15?5:6}
 
 /* ---------- org chart lines: 사장 → 팀장 → a bar over the first row of desks, one drop to each ----------
    Measured in the drawing's own units (offsets inside #floor), so the canvas zoom does not move them. */
@@ -400,7 +402,7 @@ $("ptext").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKe
 RM.addEventListener&&RM.addEventListener("change",render);
 
 /* ---------- the canvas (canvas.js, the same as the 그래프): drag to move, pinch or ctrl/⌘ + wheel to zoom, 화면에 맞추기 ---------- */
-var OC=BoardCanvas({cv:$("ocv"),zs:$("ozs"),bar:document.querySelector(".ocvw .zb"),mm:$("omm"),key:"officeView",parts:".seat",skip:".seat,.bub,.dx,button,a"});
+var OC=BoardCanvas({cv:$("ocv"),zs:$("ozs"),bar:document.querySelector(".ocvw .zb"),mm:$("omm"),key:"officeView",parts:".seat",skip:"input,textarea,select",home:"#leadzone .seat"});
 
 /* ---------- data ---------- */
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}

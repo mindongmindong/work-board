@@ -172,7 +172,7 @@ body{padding-bottom:150px}
       <div class="glegend"><span><i class="o d"></i>지난 단계</span><span><i class="o c"></i>지금 단계</span><span><i class="o"></i>남은 단계</span><span><span class="bd warning">내 차례</span>내가 정하거나 할 일</span></div>
       <div class="gwrap" id="gview"><svg class="gedges"></svg><div class="ggrid"></div></div>
     </div></div>
-    <div class="zb" role="group" aria-label="확대"><button type="button" data-z="-" aria-label="작게">−</button><button type="button" data-z="1" id="zpct" title="100% 로">100%</button><button type="button" data-z="+" aria-label="크게">+</button><i></i><button type="button" data-z="fit">화면에 맞추기</button></div>
+    <div class="zb" role="group" aria-label="확대"><button type="button" data-z="-" aria-label="작게">−</button><button type="button" data-z="1" id="zpct" aria-label="100%로 보기">100%</button><button type="button" data-z="+" aria-label="크게">+</button><i></i><button type="button" data-z="fit">화면에 맞추기</button></div>
     <div class="mm" id="mm" aria-hidden="true"></div>
   </div>
   <div class="view" id="cols-w" data-v="kanban" hidden><div class="cols" id="cols"></div></div>
@@ -326,7 +326,7 @@ document.querySelector(".tabrow").addEventListener("click",function(e){var b=e.t
 document.querySelector(".tabrow").addEventListener("keydown",function(e){if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;var i=TABS.indexOf(VIEW)+(e.key==="ArrowRight"?1:-1);VIEW=TABS[(i+TABS.length)%TABS.length];localStorage.setItem("boardTab",VIEW);showView();document.querySelector('.tabrow [data-view="'+VIEW+'"]').focus()});
 /* 그래프 on the canvas (canvas.js): drawn at 100%, then scaled; the zoom bar, the minimap and dragging move the view */
 var GC=BoardCanvas({cv:document.getElementById("gcv"),zs:document.getElementById("gzs"),bar:document.querySelector("#gbox .zb"),mm:document.getElementById("mm"),
-  key:"boardGraphView",legacy:"boardZoom",parts:".task,.sp2,.n",skip:".task,.n,a,button"});
+  key:"boardGraphView",legacy:"boardZoom",parts:".task,.sp2,.n",skip:"input,textarea,select"});
 function paintGraph(){if(!last)return;drawGraph(document.getElementById("gview"),last,LIVE,STG);GC.paint()}
 addEventListener("resize",function(){if(VIEW==="graph")paintGraph()});
 function readOne(no){var it=last&&last.items.filter(function(x){return x.no===no})[0];if(!it||!mark(it))return;seen[it.no]=snap(it);saveSeen();render(last)}
