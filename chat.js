@@ -218,8 +218,12 @@ function tags(){var f=feed(),ks=convs().filter(function(no){return no&&(f[String
 function drawFilt(){var b=$("chFilt"),on=MODE==="conv"&&!CONV;b.hidden=!on;if(!on)return;
   var t=function(v,inner,lb){var cur=String(FILT)===String(v);return '<button type="button" class="cc'+(v===""?" all":"")+'" data-filt="'+v+'" aria-pressed="'+cur+'"'+(lb?' title="'+e(lb)+'"':'')+'>'+inner+'</button>'};
   var h=t("","<span>모두</span>","모든 말 (팀원 소식 빼고)")+t("mail","<span>팀원 소식</span>","팀원이 보낸 메일만")+'<span class="sep" aria-hidden="true"></span>'+
-    tags().map(function(no){return t(no,(topicNo(no)?'':'<b>'+no+'</b>')+'<span>'+e(title(no))+'</span>',topicNo(no)?title(no)+" 주제 말만":no+"번 카드 말만")}).join("");
-  if(b.innerHTML!==h){b.innerHTML=h;var c=b.querySelector('[aria-pressed="true"]');if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest",inline:"nearest"})}}
+    (function(ks){var all=FMORE||ks.length<=FSHOW+1,vis=all?ks:ks.slice(0,FSHOW);if(!all&&FILT&&FILT!=="mail"&&vis.indexOf(+FILT)<0)vis=vis.concat([+FILT]);
+      return vis.map(function(no){return t(no,(topicNo(no)?'':'<b>'+no+'</b>')+'<span>'+e(title(no))+'</span>',topicNo(no)?title(no)+" 주제 말만":no+"번 카드 말만")}).join("")+
+        (ks.length>FSHOW+1?'<button type="button" class="cc more" data-fmore aria-expanded="'+all+'">'+(all?"접기":"+"+(ks.length-FSHOW))+'</button>':"")})(tags());
+  if(b.innerHTML!==h)b.innerHTML=h}
+// the bar wraps instead of scrolling sideways: the newest rooms show, the rest open under 「+N」 (a picked tag is always among the first)
+var FSHOW=5,FMORE=false;
 function setFilt(v){FILT=v==null?"":String(v);SV("chatFilt",FILT);lastSig="";drawFilt();drawConv(true);toBottom(true)}
 function nearBottom(){return LOG.scrollHeight-LOG.scrollTop-LOG.clientHeight<48}
 function toBottom(now){var b=LOG.style.scrollBehavior;if(now)LOG.style.scrollBehavior="auto";LOG.scrollTop=LOG.scrollHeight;LOG.style.scrollBehavior=b;$("chNew").hidden=true}
@@ -339,7 +343,7 @@ $("chPanel").addEventListener("click",function(ev){var a=ev.target.closest("a[da
 $("chCompose").addEventListener("click",function(ev){var u=ev.target.closest("[data-unpic]");if(u){PICS.splice(+u.dataset.unpic,1);drawPics();TA.focus();return}
   if(ev.target.closest("#chToX")){pick(0,true);return}
   var c=ev.target.closest("[data-conv]");if(c){ev.preventDefault()}});
-$("chFilt").addEventListener("click",function(ev){var b=ev.target.closest("[data-filt]");if(b)setFilt(b.dataset.filt)});
+$("chFilt").addEventListener("click",function(ev){if(ev.target.closest("[data-fmore]")){FMORE=!FMORE;drawFilt();return}var b=ev.target.closest("[data-filt]");if(b)setFilt(b.dataset.filt)});
 $("chFilt").addEventListener("keydown",function(ev){var bs=[].slice.call(this.querySelectorAll("button")),i=bs.indexOf(document.activeElement);if(i<0)return;
   var j=ev.key==="ArrowRight"?i+1:ev.key==="ArrowLeft"?i-1:ev.key==="Home"?0:ev.key==="End"?bs.length-1:-9;if(j===-9)return;ev.preventDefault();bs[Math.max(0,Math.min(bs.length-1,j))].focus()});
 $("chSend").addEventListener("click",sendNow);

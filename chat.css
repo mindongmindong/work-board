@@ -255,8 +255,10 @@ body.chat-resizing iframe{pointer-events:none}
 @media (prefers-reduced-motion:reduce){.lv-now .spin{animation:none}}
 /* 전체: a run of talk in a card room is one line that opens the room; a run of worker mail folds to one line */
 /* 「전체」 꼬리표 줄: 하나를 고르면 그 꼬리표 말만 (넘치면 가로로 밀어 봄) */
-.chat-filt{flex:none;display:flex;align-items:center;gap:6px;padding:8px 20px;border-bottom:1px solid var(--ds-color-border-subtlest);overflow-x:auto;scrollbar-width:thin}
-.chat-filt .cc{flex:none;height:26px;padding:0 8px}
+.chat-filt{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 20px;border-bottom:1px solid var(--ds-color-border-subtlest);max-height:40vh;overflow-y:auto}
+.chat-filt .cc{flex:none;height:26px;padding:0 8px;max-width:180px}
+.chat-filt .cc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-filt .cc.more{color:var(--ds-color-text-subtle)}
 .chat-filt .cc.all{cursor:pointer}
 .chat-filt .cc[aria-pressed=true]{background:var(--ds-color-fill-strong);border-color:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse)}
 .chat-filt .cc[aria-pressed=true] b{color:var(--ds-color-text-inverse)}
