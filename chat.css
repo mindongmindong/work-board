@@ -101,6 +101,15 @@ body.chat-open .chat-panel{display:flex}
 .av.me{background:var(--ds-color-bg-neutral-subtle);color:var(--ds-color-text-base)}
 .av.wk{background:var(--ds-color-bg-base);color:var(--ds-color-text-base);border:1px solid var(--ds-color-border-base)}
 .grp>.msg.lead,.grp>.wl,.grp>.fin,.grp>.shim{margin-left:32px}
+/* the lead's answer to my word: no line above it, so the two read as one pair; mail that came between is one folded line */
+.grp.reply,.grp.mid{border-top:0;padding-top:0;margin-top:-8px}
+.grp.mid{gap:4px}
+.grp.mid>.wl{margin-left:32px}
+.midb{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;height:28px;margin-left:26px;padding:0 6px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);cursor:pointer}
+.midb:hover{background:var(--ds-color-fill-subtle-hover);color:var(--ds-color-text-strong)}
+.midb .ar{display:inline-flex;color:var(--ds-color-text-subtlest);transition:transform var(--ds-motion-duration-fast)}
+.midb[aria-expanded=true] .ar{transform:rotate(90deg)}
+.midb time{font-size:12px;color:var(--ds-color-text-subtlest)}
 /* card chip: number + short title, opens that card's talk; no colour per card */
 .chat .cc{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 6px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-base);font:inherit;font-size:12px;line-height:16px;color:var(--ds-color-text-base);cursor:pointer;white-space:nowrap;max-width:200px;min-width:0}
 .chat .cc b{font-weight:600;color:var(--ds-color-text-strong)}

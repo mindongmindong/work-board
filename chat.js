@@ -7,7 +7,7 @@ var K=DEMO?"demo-":"";
 var LS=function(k,d){try{var v=JSON.parse(localStorage.getItem(K+k));return v==null?d:v}catch(e){return d}};
 var SV=function(k,v){try{localStorage.setItem(K+k,JSON.stringify(v))}catch(e){}};
 var OPEN=LS("chatOpen",true),CONV=LS("chatConv",0),MODE=LS("chatMode","conv"),SEEN=LS("chatSeen",null),DONE=LS("chatChips",{});
-var PEND=[],PICS=[],EXP={},MAILX={},DRAFT={},lastSig="",lastCount={},demoFeed=null;
+var PEND=[],PICS=[],EXP={},MAILX={},MIDX={},DRAFT={},lastSig="",lastCount={},demoFeed=null;
 function $(id){return document.getElementById(id)}
 function e(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function pad(n){return ("0"+n).slice(-2)}
@@ -150,16 +150,37 @@ function chip(no){return no?'<button type="button" class="cc" data-conv="'+no+'"
 function stepTag(s){var m=/^\[([^\]]{1,8})\]\s*/.exec(s||"");return m?[m[1],s.slice(m[0].length)]:["",s||""]}
 // a small avatar says who speaks: 팀장 dark, 나 grey, a worker outlined with its first letter
 function avatar(w,sd){var t=w==="lead"?"팀":w==="me"?"나":String(sd||"팀원").replace(/^팀원\s*/,"").charAt(0)||"원";return '<span class="av '+(w==="lead"?"lead":w==="me"?"me":"wk")+'" aria-hidden="true">'+e(t.toUpperCase())+'</span>'}
-function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false,lastChip=null;TYPING="";
+// the lead's answer to my word sits right under it: the mail that came between folds into one line (MID),
+// and the answer is marked as that word's reply (no line between the pair)
+function pairs(list){var mid={},reply={},n={},pend=-1,cand=[];
+  list.forEach(function(x,i){var w=who(x);
+    if(w==="me"){pend=i;cand=[];return}
+    if(w==="mail"){if(pend>=0)cand.push(i);return}
+    // the lead's first answer after my word is shown as its answer (the feed keeps no link, and time order stays)
+    if(pend<0)return;
+    reply[i]=true;if(cand.length){var k=list[cand[0]].cid||list[cand[0]].id;n[k]=cand.length;cand.forEach(function(c){mid[c]=k})}
+    pend=-1;cand=[]});
+  return {mid:mid,reply:reply,n:n}}
+function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false,lastChip=null,P=pairs(list);TYPING="";
   function close(){if(open){h+="</div>";open=false}}
   list.forEach(function(x,i){var w=who(x),id=x.cid||x.id,no=x._no==null?CONV:x._no,sd=sender(x,no);
+    var mk=P.mid[i];
+    if(mk){if(h.slice(-14)==="<!--wl-open-->")h+="</div>";var ox=!!MIDX[mk],first=P.mid[i-1]!==mk,last=P.mid[i+1]!==mk;
+      if(first){close();var tl=list.filter(function(y,j){return P.mid[j]===mk});
+        h+='<div class="grp mid"><button type="button" class="midb msgf" tabindex="-1" data-mid="'+e(mk)+'" aria-expanded="'+ox+'"><span class="ar">'+ICON.right+'</span><span>그 사이 오간 메일 '+P.n[mk]+'개</span><time>'+e(hhmm(tl[0].at))+(tl.length>1&&hhmm(tl[tl.length-1].at)!==hhmm(tl[0].at)?"–"+e(hhmm(tl[tl.length-1].at)):"")+'</time></button>'+(ox?'<div class="wl">':'');open=true}
+      if(ox){var o=!!MAILX[id],st=stepTag(x.subject);
+        h+='<button type="button" class="wr msgf" data-mail="'+e(id)+'" aria-expanded="'+o+'" tabindex="-1"><span class="ar">'+ICON.right+'</span><span class="s"><b>'+e(sd+" "+mailTo(x))+'</b>'+e(clean(st[1]))+'</span><time>'+e(hhmm(x.at))+'</time></button>'+
+          (o?'<div class="wb">'+e(clean(st[1]))+(x.body&&x.body!==x.subject?'<br>'+e(x.body):'')+'</div>':'')}
+      if(last){if(ox)h+='</div>';close()}
+      prev=x;return}
     var newDay=!prev||day(prev.at)!==day(x.at);
-    var same=!newDay&&prev&&(prev._no==null?CONV:prev._no)===no&&sender(prev,no)===sd&&Date.parse(x.at)-Date.parse(prev.at)<30*60e3;
+    // every word of mine and every answer of the lead is its own group (own time, a line between); worker mail runs stay one list
+    var same=w==="mail"&&!P.mid[i-1]&&!newDay&&prev&&(prev._no==null?CONV:prev._no)===no&&sender(prev,no)===sd&&Date.parse(x.at)-Date.parse(prev.at)<30*60e3;
     var mailRun=same&&w==="mail"&&who(prev)==="mail";
     if(!mailRun&&h.slice(-14)==="<!--wl-open-->")h+="</div>";
     if(newDay){close();lastChip=null;h+='<div class="chat-day" role="separator">'+e(dayName(x.at))+"</div>"}
     if(!same){close();var showChip=all&&no!==lastChip;lastChip=no;
-      h+='<div class="grp'+(w==="me"?" me":"")+(newDay?" first":"")+'"><div class="src">'+avatar(w,sd)+(w==="me"?'<span class="sr">나</span>':'<span class="who">'+e(sd)+'</span>')+(w==="mail"&&mailTo(x)?'<span class="to">'+e(mailTo(x))+'</span>':'')+(showChip?chip(no):"")+'<time>'+e(hhmm(x.at))+'</time></div>';open=true}
+      h+='<div class="grp'+(w==="me"?" me":"")+(P.reply[i]&&!newDay?" reply":"")+(newDay?" first":"")+'"><div class="src">'+avatar(w,sd)+(w==="me"?'<span class="sr">나</span>':'<span class="who">'+e(sd)+'</span>')+(w==="mail"&&mailTo(x)?'<span class="to">'+e(mailTo(x))+'</span>':'')+(showChip?chip(no):"")+'<time>'+e(hhmm(x.at))+'</time></div>';open=true}
     prev=x;
     if(w==="mail"){var o=!!MAILX[id],st=stepTag(x.subject),done=x.kind==="끝냄";
       if(done){h+='<button type="button" class="fin msgf" data-mail="'+e(id)+'" aria-expanded="'+o+'" tabindex="-1">'+ICON.ok+'<span class="s'+(o?" all":"")+'">'+e(clean(x.subject))+'</span></button>'+(o&&x.body?'<div class="wb solo">'+e(x.body)+'</div>':'');return}
@@ -190,15 +211,15 @@ function convList(){var list=CONV?entries(CONV):allEntries(),by={};list.forEach(
   PEND.forEach(function(p){if(CONV&&p.no!==CONV)return;var f=by[p.cid];if(!CONV)p._no=p.no;if(f)list[list.indexOf(f)]=p;else list.push(p)});return list}
 function nearBottom(){return LOG.scrollHeight-LOG.scrollTop-LOG.clientHeight<48}
 function toBottom(now){var b=LOG.style.scrollBehavior;if(now)LOG.style.scrollBehavior="auto";LOG.scrollTop=LOG.scrollHeight;LOG.style.scrollBehavior=b;$("chNew").hidden=true}
-function drawConv(force){var list=convList(),sig=CONV+"|"+JSON.stringify(list.map(function(x){return [x.cid||x.id,x.state||"",x.fail?1:0,(x.body||x.subject||"").length]}))+"|"+JSON.stringify(EXP)+JSON.stringify(MAILX)+JSON.stringify(DONE)+"|"+items().length;
+function drawConv(force){var list=convList(),sig=CONV+"|"+JSON.stringify(list.map(function(x){return [x.cid||x.id,x.state||"",x.fail?1:0,(x.body||x.subject||"").length]}))+"|"+JSON.stringify(EXP)+JSON.stringify(MAILX)+JSON.stringify(MIDX)+JSON.stringify(DONE)+"|"+items().length;
   if(sig===lastSig&&!force)return;var grew=lastSig&&sig.split("|")[0]===lastSig.split("|")[0]&&list.length>(lastCount[CONV]||0);
   var newFromOthers=grew&&list.slice(lastCount[CONV]||0).some(function(x){return who(x)!=="me"});lastSig=sig;
-  var stick=nearBottom(),top=LOG.scrollTop,fid=document.activeElement&&LOG.contains(document.activeElement)?(document.activeElement.dataset.id||document.activeElement.dataset.more||document.activeElement.dataset.mail||document.activeElement.dataset.chip):null;
+  var stick=nearBottom(),top=LOG.scrollTop,fid=document.activeElement&&LOG.contains(document.activeElement)?(document.activeElement.dataset.id||document.activeElement.dataset.more||document.activeElement.dataset.mail||document.activeElement.dataset.mid||document.activeElement.dataset.chip):null;
   LOG.innerHTML=list.length?msgHtml(list):'<div class="chat-empty">'+(CONV?"이 카드에 주고받은 말이 아직 없습니다.<br>아래에 쓰면 팀장에게 이 카드 이야기로 갑니다.":"팀장과 주고받은 말이 여기에 모입니다.")+"</div>";
   lastCount[CONV]=list.length;
   // a fold button only where the 4-line clip actually hides something (or the word is open)
   [].forEach.call(LOG.querySelectorAll(".msg.me .fold"),function(b){var t=b.previousElementSibling;b.hidden=!(EXP[b.dataset.fold]||t.scrollHeight>t.clientHeight+2)});
-  if(fid!=null){var el=LOG.querySelector('[data-id="'+fid+'"],[data-more="'+fid+'"],[data-mail="'+fid+'"]');if(el)el.focus({preventScroll:true})}
+  if(fid!=null){var el=LOG.querySelector('[data-id="'+fid+'"],[data-more="'+fid+'"],[data-mail="'+fid+'"],[data-mid="'+fid+'"]');if(el)el.focus({preventScroll:true})}
   if(stick||!grew)stick?toBottom(true):(LOG.scrollTop=top);else{LOG.scrollTop=top;if(newFromOthers)$("chNew").hidden=false}}
 function drawHead(tot){var no=CONV,list=MODE==="list",mn=MODE==="mine",it=item(no);
   $("chTitle").innerHTML=list?"대화 목록":mn?"내 차례":no?'<span class="n">'+no+'</span><span class="nm">'+e(title(no))+'</span>'+(it?'<span class="bdg'+(held(it)?" warn":"")+'">'+(held(it)?heldWord(it):STATE[it.state]||"")+'</span>':''):"전체 대화";
@@ -267,6 +288,7 @@ $("chNew").addEventListener("click",function(){toBottom();LOG.focus()});
 LOG.addEventListener("click",function(ev){var t=ev.target,b;
   if(b=t.closest("[data-conv]")){pick(+b.dataset.conv,false);return}
   if(b=t.closest("[data-fold]")){EXP[b.dataset.fold]=!EXP[b.dataset.fold];drawConv(true);return}
+  if(b=t.closest("[data-mid]")){MIDX[b.dataset.mid]=!MIDX[b.dataset.mid];drawConv(true);return}
   if(b=t.closest("[data-mail]")){MAILX[b.dataset.mail]=!MAILX[b.dataset.mail];drawConv(true);return}
   if(b=t.closest("[data-retry]")){var no=+b.dataset.no||0,p=PEND.filter(function(q){return q.cid===b.dataset.retry})[0];
     if(!p){var x=entries(no).filter(function(y){return (y.cid||y.id)===b.dataset.retry})[0];if(x)p={cid:x.cid||cid(),no:no,text:(x.body||x.subject||"").replace(/ \(팀장 창에 못 보냄\)$/,""),act:x.act||(x.kind==="결정"&&!x.body?x.subject.replace(/ \(팀장 창에 못 보냄\)$/,""):""),imgs:x.imgs||[],at:x.at}}
