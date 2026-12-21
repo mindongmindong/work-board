@@ -338,8 +338,11 @@ var P=document.querySelector(".page");
 var V=document.getElementById("viewer"),VF=document.getElementById("vframe");
 // a link (시안 · 비교 페이지) opens over the board; outside pages refuse to show inside another page, so they get a new window
 window.boardView=function(href,label,title){if(/^https?:/.test(href)){window.open(href,"_blank","noopener");return}
-  VF.src=href;document.getElementById("vtitle").textContent=label+(title?" — "+title:"");document.getElementById("vnew").href=href;V.classList.add("on");document.getElementById("vclose").focus()};
-function unview(){V.classList.remove("on");VF.src="about:blank"}
+  // a picture fits the window (an image shown alone inside a frame keeps its full size)
+  if(/\.(png|jpe?g|gif|webp)(\?|#|$)/i.test(href)){VF.removeAttribute("src");VF.srcdoc='<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f4f5"><img src="'+new URL(href,location.href).href.replace(/"/g,"&quot;")+'" style="max-width:100%;max-height:100%;object-fit:contain"></body>'}
+  else{VF.removeAttribute("srcdoc");VF.src=href}
+  document.getElementById("vtitle").textContent=label+(title?" — "+title:"");document.getElementById("vnew").href=href;V.classList.add("on");document.getElementById("vclose").focus()};
+function unview(){V.classList.remove("on");VF.removeAttribute("srcdoc");VF.src="about:blank"}
 document.getElementById("vclose").addEventListener("click",unview);
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&V.classList.contains("on"))unview()});
 P.addEventListener("click",function(e){

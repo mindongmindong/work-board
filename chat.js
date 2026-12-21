@@ -197,7 +197,7 @@ function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false
           // with the lead's transcript readable (server GET /lead-live) the row shows what the lead is actually doing
           (liveOn()?'<div class="lv" id="chLiveBody" role="status" aria-label="팀장이 하는 일"></div>':'<div class="shim" role="status">팀장이 읽고 답을 쓰는 중</div>')+'</div>'}
       h+='<div class="msg me msgf'+cls+'" tabindex="-1" data-id="'+e(id)+'" aria-label="'+e("내 말 "+hhmm(x.at))+'">'+
-        (pics.length?'<div class="pics">'+pics.map(function(p){return '<a href="'+e(p)+'" target="_blank" rel="noopener"><img src="'+e(p)+'" alt="보낸 그림"></a>'}).join("")+"</div>":"")+
+        (pics.length?'<div class="pics">'+pics.map(function(p){return '<a href="'+e(p)+'" target="_blank" rel="noopener" data-view><img src="'+e(p)+'" alt="보낸 그림"></a>'}).join("")+"</div>":"")+
         (text?'<div class="bub"><div class="bt'+(EXP[id]?"":" clip")+'">'+(x.act&&text.indexOf(x.act)<0?'<span class="act">'+e(x.act)+"</span>":"")+e(text)+'</div><button type="button" class="fold msgf" tabindex="-1" data-fold="'+e(id)+'" aria-expanded="'+!!EXP[id]+'" hidden>'+(EXP[id]?"내 말 접기":"내 말 펼치기")+"</button></div>":"")+stt+"</div>";return}
     var src0=x.body||x.subject||"",n=decisions(src0),k=n?src0.search(/^.*정할 것/m):-1,src=k>0?src0.slice(0,k).replace(/\s+$/,""):k===0?"":src0,dec=k>=0?src0.slice(k):"",op=!!EXP[id];
     var answered=list.slice(i+1).some(function(y){var v=who(y);return v!=="mail"&&v!=="sys"})||Object.keys(feed()).some(function(kk){return (feed()[kk]||[]).some(function(y){return /사용자 → 팀장/.test(y.dir||"")&&(y.at||"")>(x.at||"")})}); // any later word from the user, in any thread, answers it
@@ -256,7 +256,7 @@ function liveHtml(L,src,tid){var st=L.start||"",pre=src+"|"+st;
       (s.run?'<span class="nw">'+e(s.now||"")+'</span>':'<span class="ok" aria-hidden="true">✓</span>')+'<span class="c" aria-hidden="true">'+(o?"▾":"▸")+'</span></button>'+
       (o?'<ul class="lv-items">'+s.items.map(function(t){return "<li>"+e(t)+"</li>"}).join("")+'</ul>':"")+
       ((s.imgs||[]).length?'<div class="lv-imgs">'+s.imgs.map(function(n,j){var u=src.replace(/(\?|$)/,"/img$1")+(src.indexOf("?")<0?"?":"&")+"i="+n+"&s="+encodeURIComponent(st),nm=(s.imgn||[])[j]||"그림";
-        return '<a href="'+e(u)+'" target="_blank" rel="noopener" title="'+e(nm)+'"><img src="'+e(u)+'" alt="'+e(nm)+'" loading="lazy" data-try="0"><span class="nf">'+e(nm)+'</span></a>'}).join("")+'</div>':"")+'</div>'}).join("")+
+        return '<a href="'+e(u)+'" target="_blank" rel="noopener" data-view title="'+e(nm)+'"><img src="'+e(u)+'" alt="'+e(nm)+'" loading="lazy" data-try="0"><span class="nf">'+e(nm)+'</span></a>'}).join("")+'</div>':"")+'</div>'}).join("")+
     '<div class="lv-now"><span class="spin" aria-hidden="true"></span><span>'+e(L.now||"작업 중…")+'</span></div>'}
 // a picture the session is still writing (or one gone since) fails to load: try again a few times, then show its
 // file name in a plain tile instead of the browser's broken-image icon
@@ -335,8 +335,9 @@ $("chMineList").addEventListener("click",convClick);
 $("chList").addEventListener("keydown",function(ev){var bs=[].slice.call(this.querySelectorAll("button")),i=bs.indexOf(document.activeElement);if(i<0)return;
   var j=ev.key==="ArrowDown"?i+1:ev.key==="ArrowUp"?i-1:ev.key==="Home"?0:ev.key==="End"?bs.length-1:-9;if(j===-9)return;ev.preventDefault();(bs[Math.max(0,Math.min(bs.length-1,j))]).focus()});
 $("chCard").addEventListener("click",function(ev){var b=ev.target.closest("[data-info]");if(b){INFO=!INFO;SV("chatInfo",INFO);drawCard();return}
-  if(b=ev.target.closest("[data-cchide]")){window.setAway([+b.dataset.cchide],true);return}
-  var a=ev.target.closest("a[data-view]");if(a&&window.boardView&&!(ev.metaKey||ev.ctrlKey)){ev.preventDefault();window.boardView(a.getAttribute("href"),a.textContent,CONV+"번")}});
+  if(b=ev.target.closest("[data-cchide]")){window.setAway([+b.dataset.cchide],true);return}});
+// a card's link or a picture in the talk opens over the board (닫기 · Esc), not in a new tab; ⌘/ctrl-click still opens a tab
+$("chPanel").addEventListener("click",function(ev){var a=ev.target.closest("a[data-view]");if(a&&window.boardView&&!(ev.metaKey||ev.ctrlKey)){ev.preventDefault();window.boardView(a.getAttribute("href"),a.textContent.trim()||"그림",CONV?CONV+"번":"전체")}});
 $("chCompose").addEventListener("click",function(ev){var u=ev.target.closest("[data-unpic]");if(u){PICS.splice(+u.dataset.unpic,1);drawPics();TA.focus();return}
   if(ev.target.closest("#chToX")){pick(0,true);return}
   var c=ev.target.closest("[data-conv]");if(c){ev.preventDefault()}});
