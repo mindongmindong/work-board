@@ -28,4 +28,16 @@ function workersOf(it){return ids(it.dispatch).concat(ids(it.workers))}
 function isWait(it,step){return of(it).wait.indexOf(step)>=0}
 // a finished card the user put out of sight (status.json "hidden"); a card that is not done again shows despite it
 function away(it){return it.state==="done"&&!!it.hidden}
-return {envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,all:function(){return K}}})();
+// a card link that names a file on this Mac (file:///Users/… or /Users/… · ~/…) cannot open from an http page:
+// it goes through the board's /file/<absolute path> (server.py file_ok decides which files); others stay as they are
+function link(h){h=String(h||"");var m=/^file:\/\/(?:localhost)?(\/.*)$/i.exec(h);
+  if(m)return "/file"+m[1].replace(/[^\/]+/g,function(x){return encodeURIComponent(safeDec(x))});
+  if(/^\/(Users|Volumes|private|tmp)\//.test(h))return "/file"+h.replace(/[^\/?#]+/g,function(x){return encodeURIComponent(safeDec(x))});
+  return h}
+function safeDec(x){try{return decodeURIComponent(x)}catch(e){return x}}
+return {link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,all:function(){return K}}})();
+// any link on a board page that names a file on this Mac (cards, the 서류함, links inside the talk) is pointed at the
+// board's /file/ before the click goes on, and opens in a new tab (the browser refuses file:// from an http page
+// without a word); the page's own click handling (read marks) still runs
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href"),u=BoardKinds.link(h);
+  if(u===h&&h.indexOf("/file/")!==0)return;a.setAttribute("href",u);a.target="_blank";a.rel="noopener";a.removeAttribute("data-view")},true);

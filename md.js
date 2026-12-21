@@ -5,8 +5,8 @@ var BoardMd=(function(){var DOC=false;
 function e(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 /* 작은 마크다운 변환기: 글은 먼저 escape, 그다음 굵게 · 목록 · 번호 목록 · 표 · 코드 · 링크 · 인용 · 제목 */
 function inline(s){return e(s).split(/(`[^`]+`)/).map(function(p,i){if(i%2)return "<code>"+p.slice(1,-1)+"</code>";
-  var links=[];p=p.replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/|\.\/)[^\s)]+|[\w./-]+\.(?:html|md))\)/g,function(m,t,u){links.push('<a href="'+u+'" target="_blank" rel="noopener">'+t+"</a>");return "\u0000"+(links.length-1)+"\u0000"});
-  p=p.replace(/(^|[\s(（])(https?:\/\/[^\s<)）]+)/g,function(m,a,u){links.push('<a href="'+u+'" target="_blank" rel="noopener">'+u+"</a>");return a+"\u0000"+(links.length-1)+"\u0000"});
+  var links=[];p=p.replace(/\[([^\]]+)\]\(((?:https?:\/\/|file:\/\/|\/|\.\/)[^\s)]+|[\w./-]+\.(?:html|md))\)/g,function(m,t,u){links.push('<a href="'+u+'" target="_blank" rel="noopener">'+t+"</a>");return "\u0000"+(links.length-1)+"\u0000"});
+  p=p.replace(/(^|[\s(（])((?:https?|file):\/\/[^\s<)）]+)/g,function(m,a,u){links.push('<a href="'+u+'" target="_blank" rel="noopener">'+u+"</a>");return a+"\u0000"+(links.length-1)+"\u0000"});
   p=p.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
   return p.replace(/\u0000(\d+)\u0000/g,function(m,n){return links[+n]})}).join("")}
 function cells(l){return l.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(function(c){return c.trim()})}

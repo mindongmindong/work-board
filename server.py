@@ -14,6 +14,7 @@ import shlex
 import subprocess
 import threading
 import time
+import urllib.parse
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1080,6 +1081,37 @@ def worker_live(dispatch):
     r = live_of(f) if f else None
     return r or ({"ok": False}, [])
 
+# ---------- this Mac's work files over http (GET /file/<absolute path>) ----------
+# Card links often name a file on this Mac (file:///Users/… or /Users/…); a page on http://127.0.0.1 may not open
+# file:// addresses, so the board serves them itself. The path stays in the address, so a page's own pictures, styles
+# and scripts (relative links) come the same way. Only files under the work folders: config "worktrees", the
+# features folder and ~/orca/workspaces; never a ".." step, a hidden folder other than .dev (and not .dev/capture),
+# .env files, secrets or other credentials.
+FILE_ROOTS = [r for r in {os.path.realpath(x) for x in (CFG["worktrees"], CFG["features"], os.path.expanduser("~/orca/workspaces")) if x}
+              if os.path.isdir(r)]
+FILE_DENY = re.compile(r"(^\.env|secret|credential|password|passwd|token|cookie|\.pem$|\.key$|\.p12$|\.keystore$|\.jks$|id_rsa|id_ed25519)", re.I)
+
+
+def file_ok(raw):
+    """The real path of /file/<raw> when the board may serve it, else None."""
+    parts = raw.split("/")
+    if not raw.startswith("/") or ".." in parts:
+        return None
+    for i, seg in enumerate(parts):
+        if seg.startswith(".") and not (seg == ".dev" and (i + 1 >= len(parts) or parts[i + 1] != "capture")):
+            return None
+    if FILE_DENY.search(os.path.basename(raw)):
+        return None
+    real = os.path.realpath(raw)
+    if not os.path.isfile(real) or FILE_DENY.search(os.path.basename(real)):
+        return None
+    if not any(real == r or real.startswith(r + os.sep) for r in FILE_ROOTS):
+        return None
+    if any(seg.startswith(".") and seg != ".dev" for seg in real.split(os.sep)) or (os.sep + ".dev" + os.sep + "capture" + os.sep) in real:
+        return None
+    return real
+
+
 def pic_kind(head):
     for magic, ext in PICS.items():
         if head.startswith(magic):
@@ -1191,6 +1223,31 @@ class Handler(SimpleHTTPRequestHandler):
                     time.sleep(1)
             except (BrokenPipeError, ConnectionResetError, OSError):
                 return
+        if self.path.startswith("/file/"):
+            # a work file on this Mac (file_ok decides which); Markdown opens in the document viewer like /f/
+            bare, _, query = self.path.partition("?")
+            raw = urllib.parse.unquote(bare[len("/file"):])
+            real = file_ok(raw) if self.client_address[0] == "127.0.0.1" else None
+            if not real:
+                self.send_error(404)
+                return
+            if real.endswith(".md") and "raw=1" not in query.split("&"):
+                self.send_response(302)
+                self.send_header("Location", "/doc.html?f=" + bare)
+                self.end_headers()
+                return
+            try:
+                data = open(real, "rb").read()
+            except OSError:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            ctype = self.guess_type(real)
+            self.send_header("Content-Type", ctype + ("; charset=utf-8" if (ctype.startswith("text/") or ctype.endswith("javascript")) and "charset" not in ctype else ""))
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if self.path.startswith("/f/"):
             # a Markdown file opens in the document viewer; the viewer itself asks for ?raw=1 (plain text)
             bare, _, query = self.path.partition("?")

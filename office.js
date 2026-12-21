@@ -199,7 +199,7 @@ function outKind(l){var h=bare(l.href),lab=l.label||"";
 // the cabinet holds what the user reads; worker briefs and lead/worker working notes ("team": true) stay off it
 function forUser(l){return !l.team&&!/^지시서/.test(l.label||"")}
 function outs(){var list=[],O=OUT||{};items().forEach(function(it){(it.links||[]).forEach(function(l){if(!l||!l.href||!forUser(l))return;var o=O[l.href]||{};
-    var mem=memberOf(it);list.push({href:l.href,label:l.label||l.href,no:it.no,title:it.title,done:it.state==="done",at:l.at||o.first||it.since||it.added||"",kind:outKind(l),mem:mem,by:l.by||mem||"팀장"})})});
+    var mem=memberOf(it);list.push({href:l.href,url:BoardKinds.link(l.href),label:l.label||l.href,no:it.no,title:it.title,done:it.state==="done",at:l.at||o.first||it.since||it.added||"",kind:outKind(l),mem:mem,by:l.by||mem||"팀장"})})});
   return list.sort(function(a,b){return a.at<b.at?1:a.at>b.at?-1:b.no-a.no})}
 // who made a card's outputs: the card's member (its 「who」, its plain-mode worker name, else the worker its dispatch
 // names); none means the lead. A link's own "by" wins row by row.
@@ -338,20 +338,27 @@ function fillPanel(){var b=$("pbody"),t=$("ptitle"),say=$("psay");
   var my=mine();t.textContent="내 차례 "+my.length+"건";
   b.innerHTML=my.length?'<div class="mine">'+my.map(function(it){return '<button type="button" data-open="'+it.no+'">'+it.no+' '+esc(clean(it.title))+(it.decide?'<small>'+esc(clean(it.decide))+'</small>':'')+'</button>'}).join("")+'</div>':'<div class="muted">지금 정할 일이 없습니다.</div>';
   say.hidden=true}
-function canPreview(o){var h=bare(o.href);return /^\/f\/.*\.html?$/i.test(h)?"page":/^\/f\/.*\.(png|jpe?g|webp|gif)$/i.test(h)?"img":/^\/f\/.*\.md$/i.test(h)?"md":""}
-function outRow(o,rd,pv,inDesk){var nw=!rd[o.href],k=canPreview(o),p="";
-  if(pv&&k==="page")p='<span class="pv"><iframe src="'+esc(o.href)+'" loading="lazy" tabindex="-1" title="" sandbox="allow-same-origin allow-scripts"></iframe></span>';
-  else if(pv&&k==="img")p='<span class="pv img"><img src="'+esc(o.href)+'" loading="lazy" alt=""></span>';
-  else if(k==="md")p='<span class="mdh" data-md="'+esc(o.href)+'">'+esc(MDH[o.href]||"")+'</span>';
-  var other=o.by!==(o.mem||"팀장")?' · '+esc(clean(o.by))+' 만듦':'';
-  return '<a class="out'+(nw?" new":"")+'" href="'+esc(o.href)+'" target="_blank" rel="noopener" data-out="'+esc(o.href)+'" data-no="'+o.no+'">'+
-    '<span class="ot"><span class="ok '+o.kind+'">'+OKW[o.kind]+'</span><span class="ol">'+esc(clean(o.label))+'</span>'+(nw?'<span class="nw">새</span>':'')+'<span class="oat">'+(o.at?esc(hm(Date.parse(o.at))):'')+'</span></span>'+
-    (other?'<span class="om">'+other.slice(3)+'</span>':'')+p+'</a>'}
-// outputs grouped by card: the group head has the maker's face, the card and the maker; groups by their newest output
+function canPreview(o){var h=bare(o.url||o.href);return /^\/(f|file)\/.*\.html?$/i.test(h)?"page":/^\/(f|file)\/.*\.(png|jpe?g|webp|gif)$/i.test(h)?"img":/^\/(f|file)\/.*\.md$/i.test(h)?"md":""}
+// the kind of an output as a small 16px line icon in front of its name (inAX drive list: the type icon leads the row)
+var OKI={mock:'<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6h11"/>',
+  doc:'<path d="M4 2h5.5L12 4.5V14H4z"/><path d="M6 7h4M6 9.5h4M6 12h2.5"/>',
+  shot:'<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1"/><path d="M3 12l3.5-3.5 2.5 2.5 1.5-1.5 2.5 2.5"/>',
+  link:'<path d="M7 9a2.5 2.5 0 0 0 3.5 0l2-2A2.5 2.5 0 0 0 9 3.5l-.8.8"/><path d="M9 7a2.5 2.5 0 0 0-3.5 0l-2 2A2.5 2.5 0 0 0 7 12.5l.8-.8"/>'};
+function okIcon(k){return '<svg class="oi" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(OKI[k]||OKI.link)+'</svg>'}
+// one output = one list row like the inAX drive list: kind icon · (dot when not opened yet) name · a small preview ·
+// time on the right; under the name, a document's first heading or who made it when that is not the card's member
+function outRow(o,rd,pv){var nw=!rd[o.href],k=canPreview(o),u=o.url||o.href,p="",sub="";
+  if(pv&&k==="page")p='<span class="pv"><iframe src="'+esc(u)+'" loading="lazy" tabindex="-1" title="" sandbox="allow-same-origin allow-scripts"></iframe></span>';
+  else if(pv&&k==="img")p='<span class="pv img"><img src="'+esc(u)+'" loading="lazy" alt=""></span>';
+  if(k==="md")sub='<span class="om mdh" data-md="'+esc(u)+'">'+esc(MDH[u]||"")+'</span>';
+  else if(o.by!==(o.mem||"팀장"))sub='<span class="om">'+esc(clean(o.by))+' 만듦</span>';
+  return '<a class="out'+(nw?" new":"")+'" href="'+esc(u)+'" target="_blank" rel="noopener" data-out="'+esc(o.href)+'" data-no="'+o.no+'" aria-label="'+esc(OKW[o.kind]+" "+clean(o.label)+(nw?" · 아직 안 엶":""))+'">'+
+    okIcon(o.kind)+'<span class="ot"><span class="ol">'+(nw?'<i class="dot" aria-hidden="true"></i>':'')+'<span>'+esc(clean(o.label))+'</span></span>'+sub+'</span>'+p+
+    '<time class="oat">'+(o.at?esc(hm(Date.parse(o.at))):'')+'</time></a>'}
+// outputs grouped by card (number · title), the member who made them in quieter letters; groups by their newest output
 function groups(list){var g={},order=[];list.forEach(function(o){if(!g[o.no]){g[o.no]=[];order.push(o.no)}g[o.no].push(o)});return order.map(function(n){return g[n]})}
-function groupHtml(os,rd,pvLeft){var o=os[0],lead=!o.mem,n=os.filter(function(x){return !rd[x.href]}).length;
-  return '<section class="og" data-no="'+o.no+'"><div class="oh">'+face(o.no,lead)+'<span class="ohn"><span class="ohw">'+esc(lead?"팀장":clean(o.mem))+(n?' <span class="nw">새 '+n+'</span>':'')+'</span>'+
-    '<span class="oht"><span class="bno">'+o.no+'</span>'+esc(clean(o.title))+'</span></span></div><div class="outs">'+
+function groupHtml(os,rd,pvLeft){var o=os[0];
+  return '<section class="og" data-no="'+o.no+'"><div class="oh"><span class="bno">'+o.no+'</span><span class="oht">'+esc(clean(o.title))+'</span><span class="ohw">'+esc(o.mem?clean(o.mem):"팀장")+'</span></div><div class="outs">'+
     os.map(function(x){var pv=pvLeft&&pvLeft.n>0&&canPreview(x)&&canPreview(x)!=="md";if(pv)pvLeft.n--;return outRow(x,rd,pv)}).join("")+'</div></section>'}
 function fillMd(b){b.querySelectorAll("[data-md]").forEach(function(e){var h=e.dataset.md;if(MDH[h]!=null){e.textContent=MDH[h];return}MDH[h]="";
     fetch(bare(h)+"?raw=1").then(function(r){return r.ok?r.text():""}).then(function(x){var m=/^\s*#{1,3}\s+(.+)$/m.exec(x)||/^\s*(\S.*)$/m.exec(x);MDH[h]=m?m[1].trim().slice(0,90):"";
@@ -360,10 +367,10 @@ function fillMd(b){b.querySelectorAll("[data-md]").forEach(function(e){var h=e.d
 // changed, so the small page previews don't reload on every refresh.
 function fillCab(t,b){var os=outs(),rd=READ(),act=os.filter(function(o){return !o.done}),old=os.filter(function(o){return o.done}),nNew=os.filter(function(o){return !rd[o.href]}).length;
   var sig=JSON.stringify(os.map(function(o){return o.href+o.at+o.no+o.by+!!rd[o.href]+o.done}));
-  t.textContent="서류함 · 결과물 "+os.length+"건"+(nNew?" · 새 "+nNew:"");
+  t.textContent="서류함 · 결과물 "+os.length+"건";
   if(sig===CABSIG&&b.querySelector(".og,.muted"))return;var wasOpen=b.querySelector("details[open]");CABSIG=sig;var left={n:6};
   b.innerHTML='<div><h3>진행 중인 일</h3>'+(act.length?groups(act).map(function(g){return groupHtml(g,rd,left)}).join(""):'<div class="muted">진행 중인 일의 결과물이 없습니다.</div>')+'</div>'+
-    (old.length?'<details class="past"'+(wasOpen?" open":"")+'><summary>지난 결과물 '+old.length+'건'+(old.some(function(o){return !rd[o.href]})?' <span class="nw">새</span>':'')+'</summary>'+groups(old).map(function(g){return groupHtml(g,rd,null)}).join("")+'</details>':'');
+    (old.length?'<details class="past"'+(wasOpen?" open":"")+'><summary>지난 결과물 '+old.length+'건</summary>'+groups(old).map(function(g){return groupHtml(g,rd,null)}).join("")+'</details>':'');
   fillMd(b)}
 // inside the board the right chat panel is the one place to talk; only the 서류함 opens its own panel here
 function openPanel(p,from){if(parent!==window&&p.t!=="cab"){try{parent.postMessage(p.t==="tray"?{board:"mine"}:{board:"pick",no:p.t==="desk"?+p.id||0:0},location.origin)}catch(e){}return}

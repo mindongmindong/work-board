@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>문서</title>
-<!-- Shows one Markdown file from the features folder: /doc.html?f=/f/<path>.md (the server sends /f/*.md links here). -->
+<!-- Shows one Markdown file: /doc.html?f=/f/<path>.md (features folder) or ?f=/file/<absolute path>.md (a work file on
+     this Mac); the server sends /f/*.md and /file/*.md links here. -->
 <link rel="stylesheet" href="graph.css">
 <!-- graph.css carries the inAX DS tokens; this page draws with them only -->
 <style>
@@ -39,14 +40,15 @@ main hr{border:0;border-top:1px solid var(--ds-color-border-subtle);margin:24px 
 <body>
 <div class="bar"><span class="path" id="path"></span><a id="raw" target="_blank" rel="noopener">원문 보기</a></div>
 <main id="doc">불러오는 중</main>
+<script src="kinds.js"></script>
 <script src="md.js"></script>
 <script>
 (function(){
   var f=new URLSearchParams(location.search).get("f")||"";
   var main=document.getElementById("doc");
-  if(!/^\/f\/[^?#]+\.md$/.test(f)){main.innerHTML='<p class="err">문서 주소가 틀렸습니다. 현황판의 문서 링크로 다시 여세요.</p>';return}
+  if(!/^\/(f|file)\/[^?#]+\.md$/.test(f)){main.innerHTML='<p class="err">문서 주소가 틀렸습니다. 현황판의 문서 링크로 다시 여세요.</p>';return}
   var raw=f+"?raw=1",dir=f.slice(0,f.lastIndexOf("/")+1);
-  document.getElementById("path").textContent=decodeURIComponent(f.slice(3));
+  document.getElementById("path").textContent=decodeURIComponent(f.indexOf("/file/")===0?f.slice(5):f.slice(3));
   document.getElementById("raw").href=raw;
   fetch(raw,{cache:"no-store"}).then(function(r){if(!r.ok)throw r.status;return r.text()}).then(function(t){
     main.innerHTML=BoardMd.md(t,true);
@@ -54,7 +56,7 @@ main hr{border:0;border-top:1px solid var(--ds-color-border-subtle);margin:24px 
     // links written relative to the document's own folder (reports/x.md) resolve from that folder
     main.querySelectorAll("a[href]").forEach(function(a){var u=a.getAttribute("href");
       if(!/^(https?:|\/|#)/.test(u))u=dir+u.replace(/^\.\//,"");
-      if(/^\/f\/[^?#]+\.md$/.test(u))u="/doc.html?f="+encodeURIComponent(u).replace(/%2F/g,"/");
+      if(/^\/(f|file)\/[^?#]+\.md$/.test(u))u="/doc.html?f="+encodeURIComponent(u).replace(/%2F/g,"/");
       a.setAttribute("href",u)});
   }).catch(function(s){main.innerHTML='<p class="err">'+(s===404?"문서가 없습니다. 옮겨졌거나 지워졌습니다.":"문서를 불러오지 못했습니다. 현황판 서버가 켜져 있는지 확인하세요.")+"</p>"});
 })();
