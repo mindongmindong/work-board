@@ -183,9 +183,9 @@ function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false
       h+='<div class="grp'+(w==="me"?" me":"")+(P.reply[i]&&!newDay?" reply":"")+(newDay?" first":"")+'"><div class="src">'+avatar(w,sd)+(w==="me"?'<span class="sr">나</span>':'<span class="who">'+e(sd)+'</span>')+(w==="mail"&&mailTo(x)?'<span class="to">'+e(mailTo(x))+'</span>':'')+(showChip?chip(no):"")+'<time>'+e(hhmm(x.at))+'</time></div>';open=true}
     prev=x;
     if(w==="mail"){var o=!!MAILX[id],st=stepTag(x.subject),done=x.kind==="끝냄";
-      if(done){h+='<button type="button" class="fin msgf" data-mail="'+e(id)+'" aria-expanded="'+o+'" tabindex="-1">'+ICON.ok+'<span class="s'+(o?" all":"")+'">'+e(clean(x.subject))+'</span></button>'+(o&&x.body?'<div class="wb solo">'+e(x.body)+'</div>':'');return}
+      // a worker's 끝냄 is one more row of the same list (a check mark instead of the arrow), never a box of its own
       if(!mailRun)h+='<div class="wl"><!--wl-open-->';else h=h.replace(/<!--wl-open-->$/,"");
-      h+='<button type="button" class="wr msgf" data-mail="'+e(id)+'" aria-expanded="'+o+'" tabindex="-1"><span class="ar">'+ICON.right+'</span><span class="s"><b>'+e(st[0]||(/^(소식|지시)$/.test(x.kind)?"":x.kind))+'</b>'+e(clean(st[1]))+'</span>'+(same?'<time>'+e(hhmm(x.at))+'</time>':'')+'</button>'+
+      h+='<button type="button" class="wr msgf'+(done?" done":"")+'" data-mail="'+e(id)+'" aria-expanded="'+o+'" tabindex="-1"><span class="ar">'+(done?ICON.ok:ICON.right)+'</span><span class="s"><b>'+e(st[0]||(/^(소식|지시)$/.test(x.kind)?"":x.kind))+'</b>'+e(clean(st[1]))+'</span>'+(same?'<time>'+e(hhmm(x.at))+'</time>':'')+'</button>'+
         (o?'<div class="wb">'+e(clean(st[1]))+(x.body&&x.body!==x.subject?'<br>'+e(x.body):'')+'</div>':'')+"<!--wl-open-->";return}
     if(w==="me"){var text=(x.body||x.subject||"").replace(/ \(팀장 창에 못 보냄\)$/,""),pics=x.imgs||[],stt="",cls="";
       if(/^그림 \d+장$/.test(text)&&pics.length)text="";

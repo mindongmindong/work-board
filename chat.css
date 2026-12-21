@@ -100,7 +100,7 @@ body.chat-open .chat-panel{display:flex}
 .av.lead{background:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse)}
 .av.me{background:var(--ds-color-bg-neutral-subtle);color:var(--ds-color-text-base)}
 .av.wk{background:var(--ds-color-bg-base);color:var(--ds-color-text-base);border:1px solid var(--ds-color-border-base)}
-.grp>.msg.lead,.grp>.wl,.grp>.fin,.grp>.shim{margin-left:32px}
+.grp>.msg.lead,.grp>.wl,.grp>.shim{margin-left:32px}
 /* the lead's answer to my word: no line above it, so the two read as one pair; mail that came between is one folded line */
 .grp.reply,.grp.mid{border-top:0;padding-top:0;margin-top:-8px}
 .grp.mid{gap:4px}
@@ -134,6 +134,10 @@ body.chat-open .chat-panel{display:flex}
 .wl{display:flex;flex-direction:column;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);overflow:hidden}
 .wr{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;font:inherit;font-size:13px;line-height:18px;color:var(--ds-color-text-base);background:var(--ds-color-bg-base);border:0;width:100%;text-align:left;cursor:pointer}
 .wr+.wr,.wb+.wr{border-top:1px solid var(--ds-color-border-subtlest)}
+/* rows sit inside a clipped list box: the focus ring goes inside the row so all four sides show */
+.wr:focus-visible,.midb:focus-visible{outline-offset:-2px}
+.wr.done .ar{color:var(--ds-color-success-600)}
+.wr.done[aria-expanded=true] .ar{transform:none}
 .wr:hover{background:var(--ds-color-fill-subtle-hover)}
 .wr .ar{color:var(--ds-color-text-subtlest);flex:none;display:inline-flex;transition:transform var(--ds-motion-duration-fast)}
 .wr[aria-expanded=true] .ar{transform:rotate(90deg)}
@@ -142,13 +146,6 @@ body.chat-open .chat-panel{display:flex}
 .wr .s b:empty{display:none}
 .wr time{flex:none;font-size:12px;color:var(--ds-color-text-subtlest)}
 .wb{padding:0 12px 12px 36px;font-size:13px;line-height:20px;color:var(--ds-color-text-base);background:var(--ds-color-bg-base);white-space:pre-wrap;overflow-wrap:anywhere}
-.wb.solo{padding:0 4px}
-/* 팀원 끝냄: the 폴라 finished-work row */
-.fin{align-self:flex-start;max-width:100%;display:inline-flex;align-items:center;gap:8px;min-height:36px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);padding:0 12px;font:inherit;font-size:13px;line-height:18px;color:var(--ds-color-text-base);background:var(--ds-color-bg-base);cursor:pointer;text-align:left}
-.fin:hover{background:var(--ds-color-fill-subtle-hover)}
-.fin svg{color:var(--ds-color-success-600);flex:none}
-.fin .s{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.fin .s.all{white-space:normal;padding:8px 0}
 /* 팀장이 답을 쓰는 중: one shimmering line */
 .shim{font-size:14px;line-height:24px;background:linear-gradient(90deg,var(--ds-color-text-subtle) 40%,var(--ds-color-text-disabled) 50%,var(--ds-color-text-subtle) 60%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:chshim 2s linear infinite}
 @keyframes chshim{from{background-position:100% 0}to{background-position:-100% 0}}
