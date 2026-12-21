@@ -8,7 +8,11 @@ function hm(x){var d=new Date(x),t=new Date();var same=d.toDateString()===t.toDa
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function drawGraph(root,d,L,SG){
   SG=SG||{};
-  var all=d.items.filter(function(it){return it.state!=="done"&&it.state!=="wait"&&it.state!=="user"});
+  // every card not done, also the ones waiting on the person (wait · user · a decision asked): those are marked 「내 차례 기다림」
+  var all=d.items.filter(function(it){return it.state!=="done"});
+  function held(it){return it.state==="wait"||it.state==="user"||!!it.decide}
+  // a waiting card stays on the step it reached (its phase), otherwise its kind's first step
+  function stepOf(it){var s=BoardKinds.shown(it);return (it.state==="wait"||it.state==="user")&&s.indexOf(it.phase)>0?it.phase:stageOf(it)}
   var deploys=all.filter(function(it){return it.env}),tasks=all.filter(function(it){return !it.env});
   var prs={};((L&&L.prs)||[]).forEach(function(p){prs[p.id]=p});
   var edges=[],prN=[],brN=[],enN=[],seenB={},seenE={};
@@ -29,17 +33,17 @@ function drawGraph(root,d,L,SG){
   if(inDev.length){prN.push({id:"p:indev",o:1.5e5,cls:"ok",html:'<div class="k"><span class="badge b-ok">합침</span> → '+esc(mainB)+'</div>이미 '+esc(mainB)+' 에 들어간 일 '+inDev.length+'건'});branch(mainB);edges.push(["p:indev","b:"+mainB,"#1f8d39"])}
   [prN,brN,enN].forEach(function(a){a.sort(function(x,y){return x.o-y.o})});
   var po={};prN.forEach(function(n,i){po[n.id]=i});
-  tasks.sort(function(a,b){return b.no-a.no});
+  tasks.sort(function(a,b){return held(b)-held(a)||b.no-a.no}); // waiting on the person first
   var col0="",col1="";
   // every line has as many slots as the longest kind on screen: a shorter kind leaves its last slots empty, so the steps stay in columns
   var width=tasks.reduce(function(m,it){return Math.max(m,BoardKinds.shown(it).length)},0);
-  tasks.forEach(function(it){var STEPS=BoardKinds.shown(it),sg=stageOf(it),cur=STEPS.indexOf(sg),merged=sg==="합침",bad=!!it.decide,h=SG[it.no]||{},K=BoardKinds.of(it);
+  tasks.forEach(function(it){var STEPS=BoardKinds.shown(it),sg=stepOf(it),cur=STEPS.indexOf(sg),merged=sg==="합침",bad=held(it),h=SG[it.no]||{},K=BoardKinds.of(it);
     if(merged)cur=STEPS.length;
-    col0+='<div class="task'+(bad?" block":"")+'" data-id="c:'+it.no+'"><div class="t"><span class="no">'+it.no+'</span>'+(K.tag?'<span class="kd" title="'+esc(K.name)+'">'+esc(K.tag)+'</span>':'')+esc(it.title)+'</div>'+(bad?'<div class="why">막힘: '+esc(it.decide)+'</div>':'')+'</div>';
-    col1+='<div class="chain">'+STEPS.map(function(s,i){var c=i<cur?"done":i===cur?(bad?"blocked":"cur"):"",t=h[s];
+    col0+='<div class="task'+(bad?" hold":"")+'" data-id="c:'+it.no+'"><div class="t"><span class="no">'+it.no+'</span>'+(K.tag?'<span class="kd" title="'+esc(K.name)+'">'+esc(K.tag)+'</span>':'')+esc(it.title)+'</div>'+(bad?'<div class="why"><b>'+(it.decide||it.state==="wait"?"결정 기다림":"직접 할 일 기다림")+'</b> '+esc(it.decide||it.short||"")+'</div>':'')+'</div>';
+    col1+='<div class="chain">'+STEPS.map(function(s,i){var c=i<cur?"done":i===cur?(bad?"hold":"cur"):"",t=h[s];
       var first=i===0,idle=first||BoardKinds.isWait(it,s)||(it.state==="ready"&&i===cur); // waiting steps are not 하는 중; a finished worker waits
       if(i===cur&&idle&&!bad)c="cur wait";
-      var sm=i<cur?(t?hm(t):"✓"):i===cur?(bad?"막힘":first?"시작 전":idle?"기다림"+(t?" · "+hm(t)+"부터":""):"하는 중"+(t?" · "+hm(t)+"부터":"")):"";
+      var sm=i<cur?(t?hm(t):"✓"):i===cur?(bad?"내 차례 기다림":first?"시작 전":idle?"기다림"+(t?" · "+hm(t)+"부터":""):"하는 중"+(t?" · "+hm(t)+"부터":"")):"";
       return (i?'<span class="ln'+(i<=cur?" done":"")+'"></span>':'')+'<div class="st '+c+'"'+(i===STEPS.length-1?' data-id="s:'+it.no+'"':'')+'>'+esc(s)+(sm?'<small>'+esc(sm)+'</small>':'')+'</div>'}).join("")+
       new Array(Math.max(0,width-STEPS.length)+1).join('<span class="ln gap"></span><div class="st gap"></div>')+'</div>';
     (it.pr||[]).forEach(function(n){edges.push(["s:"+it.no,"p:"+n,cur>=STEPS.length-1?"#1f8d39":"#d1d5db"])});

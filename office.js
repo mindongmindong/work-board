@@ -23,14 +23,17 @@ function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){retu
   var ws=((LV&&LV.workers)||[]).filter(function(w){return BoardKinds.workersOf(it).indexOf(w.dispatch)>=0});
   var idle=ws.length>0&&ws.every(function(w){return w.idle});
   var bad=prs.some(function(p){return p.s==="bad"});
-  var step=it.state==="todo"?"":BoardKinds.stageOf(it); // the step names of the card's kind (kinds.json)
+  // waiting on the person (wait · user): the monitor says 기다림 instead of a step
+  var mine=it.state==="wait"||it.state==="user";
+  var step=it.state==="todo"?"":mine?"기다림":BoardKinds.stageOf(it); // the step names of the card's kind (kinds.json)
   if(it.kind==="deploy"&&(step==="DB"||step==="앱"))step+=" 배포"; // 「앱」 alone on a monitor says nothing
   // red and a raised hand only when the user must decide; a failed check is the member's to fix (orange)
-  var kind=it.state==="todo"?"empty":it.decide?"hand":(it.state==="ready"||shipped(it)||idle||BoardKinds.isWait(it,step))?"rest":"work";
+  // a decision (decide or 내 차례(결정)) raises a hand; 내 차례(작업) leans back until the user has done it
+  var kind=it.state==="todo"?"empty":(it.decide||it.state==="wait")?"hand":it.state==="user"?"rest":(it.state==="ready"||shipped(it)||idle||BoardKinds.isWait(it,step))?"rest":"work";
   // merged but not shipped: nothing for anyone to do until the next release is put together, and the lead asks then
   var calm=!it.decide&&!bad&&shipped(it);
-  var why=it.decide?clean(it.decide):bad?"검사 실패 · 팀원이 고치는 중":calm?"할 일 없음 · 다음 배포 고를 때 팀장이 물음":"";
-  return {no:it.no,title:it.title,kind:kind,step:step,prs:it.state==="todo"?[]:prs,why:why,bad:bad&&!it.decide,calm:calm,it:it}}
+  var why=it.decide?clean(it.decide):mine?(it.state==="wait"?"결정 기다림":"직접 할 일 기다림")+(it.short?" · "+clean(it.short):""):bad?"검사 실패 · 팀원이 고치는 중":calm?"할 일 없음 · 다음 배포 고를 때 팀장이 물음":"";
+  return {no:it.no,title:it.title,kind:kind,step:step,prs:it.state==="todo"?[]:prs,why:why,bad:bad&&!it.decide,calm:calm,held:mine&&kind==="rest",it:it}}
 
 /* ---------- drawing ---------- */
 function person(o,raise,lean){var sh=SHIRTS[o.no%SHIRTS.length],hr=HAIR[o.no%HAIR.length],sk="#F1D1B5";
@@ -100,7 +103,9 @@ function plane(){return '<svg viewBox="0 0 24 24" width="26" height="26"><path d
 
 /* ---------- page ---------- */
 function items(){return (D&&D.items)||[]}
-function desks(){var all=items(),act=all.filter(function(it){return it.state==="run"||it.state==="ready"}).sort(function(a,b){return (!!b.decide-!!a.decide)||a.no-b.no});
+function desks(){var all=items(),held=function(it){return it.state==="wait"||it.state==="user"||!!it.decide},
+    // cards waiting on the user get a desk too, first, so the whole team is in the room
+    act=all.filter(function(it){return it.state==="run"||it.state==="ready"||it.state==="wait"||it.state==="user"}).sort(function(a,b){return (held(b)-held(a))||a.no-b.no});
   var out=act.map(deskOf),used={};all.forEach(function(it){BoardKinds.workersOf(it).forEach(function(x){used[x]=1})});
   // a worker no card names still gets a desk, so nobody working is missing
   ((LV&&LV.workers)||[]).forEach(function(w,i){if(!used[w.dispatch])out.push({no:0,key:"w"+i,title:w.title,kind:w.idle?"rest":"work",step:"",prs:[],why:"",it:null})});
@@ -120,9 +125,9 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
     leadSvg(busy)+'<span class="role">팀장</span></button>';
   var h="";ds.forEach(function(d){var id=d.no||d.key;
     var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
-    var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.calm?d.step+" · 할 일 없음":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
-    h+='<button type="button" class="desk '+d.kind+'" data-desk="'+esc(id)+'" aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
-      '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span>'+(d.why?'<span class="why'+(d.bad?" bad":d.calm?" calm":"")+'">'+esc(d.why)+'</span>':'')+'</button>'});
+    var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.calm?d.step+" · 할 일 없음":d.held?"직접 할 일 기다림":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
+    h+='<button type="button" class="desk '+d.kind+(d.held?" held":"")+'" data-desk="'+esc(id)+'" aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
+      '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span>'+(d.why?'<span class="why'+(d.bad?" bad":d.calm?" calm":d.held?" held":"")+'">'+esc(d.why)+'</span>':'')+'</button>'});
   $("team").innerHTML=h;
   // the user's last word floats over the 사장 seat like the 팀장's answer does over the lead desk
   $("entry").innerHTML='<button type="button" class="desk boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 내 차례 '+my.length+'건">'+
@@ -161,7 +166,7 @@ function fillPanel(){var b=$("pbody"),t=$("ptitle"),say=$("psay");
     if(!d){t.textContent="끝난 일";b.innerHTML='<div class="muted">이 자리의 일이 끝났습니다.</div>';say.hidden=true;return}
     var it=d.it||{},f=(FD[d.no]||[]).slice(-3).reverse(),links=(it.links||[]).map(function(x){return '<a href="'+esc(x.href)+'" target="_blank" rel="noopener">'+esc(x.label)+'</a>'}).join("");
     t.innerHTML=(d.no?'<span class="no">'+d.no+'</span>':'')+esc(clean(d.title));
-    b.innerHTML='<div><span class="chip '+d.kind+'">'+esc((d.step?d.step+" · ":"")+(d.calm?"할 일 없음":KINDWORD[d.kind]))+'</span>'+d.prs.map(function(p){return ' <span class="chip '+(p.s==="bad"?"hand":p.s==="ok"?"empty":"work")+'">PR '+p.n+' '+PRWORD[p.s]+'</span>'}).join("")+'</div>'+
+    b.innerHTML='<div><span class="chip '+d.kind+'">'+esc(d.step==="기다림"?"내 차례 기다림":(d.step?d.step+" · ":"")+(d.calm?"할 일 없음":KINDWORD[d.kind]))+'</span>'+d.prs.map(function(p){return ' <span class="chip '+(p.s==="bad"?"hand":p.s==="ok"?"empty":"work")+'">PR '+p.n+' '+PRWORD[p.s]+'</span>'}).join("")+'</div>'+
       (it.decide?'<div class="decide"><b>정할 것</b><br>'+esc(clean(it.decide))+'</div>':'')+
       (it.short?'<div><h3>요약</h3>'+esc(clean(it.short))+'</div>':'')+
       '<div><h3>최근 대화</h3>'+talkHtml(f)+'</div>'+

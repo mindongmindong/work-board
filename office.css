@@ -37,6 +37,9 @@ h1{margin:0;font-size:22px;line-height:32px;font-weight:700;color:var(--ds-color
 .desk .why{font-size:12px;line-height:1.4;color:var(--ds-color-text-danger);font-weight:600;max-width:220px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .desk .why.bad{color:var(--ds-color-text-warning);font-weight:500}
 .desk .why.calm{color:var(--ds-color-text-subtle);font-weight:500}
+.desk .why.held{color:var(--ds-color-text-warning);font-weight:600}
+/* 내 차례(작업): waits on the user like a raised hand, in amber because nothing has to be decided */
+.desk.held{background:var(--ds-color-bg-warning-subtle);box-shadow:inset 0 0 0 2px var(--ds-color-warning-500)}
 .desk.hand{background:var(--ds-color-bg-danger-subtle);box-shadow:inset 0 0 0 2px var(--ds-color-fill-danger)}
 .desk.said{box-shadow:inset 0 0 0 2px var(--ds-color-fill-brand)}
 .desk.hand .name .no{background:var(--ds-color-fill-danger-subtle-hover);color:var(--ds-color-text-danger)}

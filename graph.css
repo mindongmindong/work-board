@@ -67,6 +67,12 @@
 .gwrap .st.cur small::before{content:"● ";animation:pulse 1.4s ease-in-out infinite}
 .gwrap .st.cur.wait{border-color:var(--ds-color-bg-purple-base);background:var(--ds-color-bg-purple-subtle);color:var(--ds-color-text-purple);box-shadow:none}
 .gwrap .st.cur.wait small::before{content:"";animation:none}
+/* waiting on the person (내 차례): amber, the same in the kanban and the office */
+.gwrap .st.hold{border:1px solid var(--ds-color-warning-500);background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning-strong);font-weight:600;box-shadow:0 0 0 3px var(--ds-color-fill-warning-subtle-hover)}
+.gwrap .task.hold{border-color:var(--ds-color-warning-500);background:var(--ds-color-bg-warning-subtle)}
+.gwrap .task.hold .t{-webkit-line-clamp:1}
+.gwrap .task.hold .why{color:var(--ds-color-text-warning-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gwrap .task.hold .why b{color:var(--ds-color-text-warning);font-weight:600}
 .gwrap .st.blocked{border:1px solid var(--ds-color-fill-danger);background:var(--ds-color-bg-danger-subtle);color:var(--ds-color-text-danger);font-weight:600;box-shadow:0 0 0 3px var(--ds-color-fill-danger-subtle-hover)}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.gwrap .st.cur small::before{animation:none}}
@@ -90,6 +96,7 @@
 .glegend .st.done{border:1px solid var(--ds-color-border-success);background:var(--ds-color-bg-success-subtle)}
 .glegend .st.cur{border:1px solid var(--ds-color-fill-brand);background:var(--ds-color-bg-brand-subtle)}
 .glegend .st.cur.wait{border-color:var(--ds-color-bg-purple-base);background:var(--ds-color-bg-purple-subtle)}
+.glegend .st.hold{border:1px solid var(--ds-color-warning-500);background:var(--ds-color-bg-warning-subtle)}
 .glegend .st.blocked{border:1px solid var(--ds-color-fill-danger);background:var(--ds-color-bg-danger-subtle)}
 .gwrap .task .kd{display:inline-block;font-size:11px;font-weight:500;color:var(--ds-color-text-subtle);background:var(--ds-color-bg-neutral-subtle);border-radius:4px;padding:0 4px;margin-right:5px;line-height:16px;vertical-align:1px}
 .gwrap .st.gap,.gwrap .ln.gap{visibility:hidden}
