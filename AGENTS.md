@@ -161,7 +161,7 @@ If the mirror hook is installed (install.sh does it), your final answer of each 
 itself; `reply.sh` is for extra answers, for example when you finish something later.
 
 Card rooms talk to the card's worker (orca mode): words typed in a card room whose card has a live worker (a dispatch in
-its `"dispatch"` list that is not finished) go straight to that worker, the newest one when there are several, as Orca
+its `"dispatch"` list that is live and has not sent `worker_done`, failed or been cancelled; when the mail to it fails the words come to you instead, same card and room) go straight to that worker, the newest one when there are several, as Orca
 mail from `board_<port>`; you, the lead, are not mailed, the talk stays in `feed.json`. The mail ends with how to answer,
 so a worker needs nothing else:
 

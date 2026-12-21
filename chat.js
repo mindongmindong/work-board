@@ -22,7 +22,7 @@ function who(x){return x._t?"sys":/^사용자/.test(x.dir)?"me":/^(팀장|팀원
 function byWorker(x){return /^팀원 → 사용자$/.test(x.dir||"")}
 // where a word typed in this room goes: the card's newest live worker (orca mode; the server picks the same one), else the lead
 function roomWorker(no){if(DEMO||!no||topicNo(no)||!window.LIVE||window.LIVE.agents!=="orca")return null;var it=item(no);if(!it)return null;
-  var ds=[].concat(it.dispatch||[]),live=(window.LIVE.workers||[]).map(function(w){return w.dispatch});
+  var ds=[].concat(it.dispatch||[]),live=(window.LIVE.workers||[]).filter(function(w){return !w.finished}).map(function(w){return w.dispatch});
   for(var i=ds.length-1;i>=0;i--)if(live.indexOf(ds[i])>=0)return {d:ds[i],name:no+"번 팀원"};return null}
 function feed(){return DEMO?demoFeed:(window.FEED||{})}
 function items(){return DEMO?DEMO_ITEMS:(window.last&&window.last.items)||[]}

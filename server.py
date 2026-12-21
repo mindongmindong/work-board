@@ -231,6 +231,10 @@ def to_lead(no, subject, body):
 
 # ---------- orca mode: workers, mail and the lead window through the Orca CLI ----------
 
+# a dispatch that sent worker_done (or failed or was cancelled) keeps a live terminal but takes no more mail
+FINISHED = {"succeeded", "failed", "cancelled", "canceled", "completed", "done"}
+
+
 def orca_workers():
     ws = sh_json(ORCA, "orchestration", "worker-list", "--run", RUN, "--json")
     ts = sh_json(ORCA, "orchestration", "task-list", "--run", RUN, "--json")
@@ -244,7 +248,8 @@ def orca_workers():
             # a live worker whose turn ended (waiting for a merge or a reply) is not 하는 중
             show = sh_json(ORCA, "orchestration", "worker-show", "--dispatch", w.get("dispatchId", ""), "--json") or {}
             act = (show.get("result") or show).get("activity") or ""
-            out.append({"title": titles.get(w.get("taskId"), "") or folder, "folder": folder, "path": w.get("workspace", ""), "idle": act == "idle", "dispatch": w.get("dispatchId")})
+            out.append({"title": titles.get(w.get("taskId"), "") or folder, "folder": folder, "path": w.get("workspace", ""), "idle": act == "idle", "dispatch": w.get("dispatchId"),
+                        "finished": w.get("state") in FINISHED})
     return out
 
 
@@ -1342,7 +1347,7 @@ def card_worker(no):
     ws = sh_json(ORCA, "orchestration", "worker-list", "--run", RUN, "--json")
     if ws is None:
         return None
-    live = {w.get("dispatchId") for w in ws.get("result", {}).get("workers", []) if w.get("liveness") == "live"}
+    live = {w.get("dispatchId") for w in ws.get("result", {}).get("workers", []) if w.get("liveness") == "live" and w.get("state") not in FINISHED}
     d = next((x for x in reversed(ds) if x in live), None)
     return (d, f"{no}번 팀원") if d else None
 
@@ -1565,9 +1570,9 @@ class Handler(SimpleHTTPRequestHandler):
                 self.end_headers()
                 return
             wk = card_worker(no)
-            if wk:
-                ok = say_to_worker(no, title, words, act, full, pics, wk[0], wk[1])
-            else:
+            ok = say_to_worker(no, title, words, act, full, pics, wk[0], wk[1]) if wk else False
+            if not ok:  # no worker that takes mail (or its mail failed): the lead gets the words, same card and room
+                wk = None
                 ok = say_to_lead(no, title, words, act, full, pics)
             if ok:  # only a delivered message blocks a repeat; a failed one may be sent again at once
                 RECENT[key] = time.time()
