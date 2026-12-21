@@ -39,6 +39,18 @@ function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){retu
   return {no:it.no,title:it.title,kind:kind,step:step,prs:it.state==="todo"?[]:prs,why:why,bad:bad&&!it.decide,calm:calm,held:mine&&kind==="rest",over:over,it:it}}
 
 /* ---------- drawing ---------- */
+/* The monitor says who acts next. Only the person's turn (결정 red, 내 차례 amber) and a failed check (orange) are
+   strong; a worker at work is a pale screen with its step, so a glance finds the seats that need the person. */
+var SCREEN={me:"#DC2626",mine:"#FBBF24",bad:"#D97706",on:"#E3EBFA",off:"#E2E6EC",done:"#16A34A",lead:"#1E3A8A"},
+    INK={mine:"#3D2A00",on:"#1E3A8A",off:"#3F4451"};
+function screen(o){var k=o.kind;
+  if(k==="empty")return ["","none"];
+  if(k==="hand"||o.ask)return ["결정","me"]; // a seat whose other card waits on a decision still says so
+  if(o.held)return ["내 차례","mine"];
+  if(o.bad)return ["검사 실패","bad"];
+  if(k==="rest")return [o.step,o.step==="합침"||o.step==="끝남"?"done":"off"];
+  return [o.step,"on"]}
+
 function person(o,raise,lean){var sh=SHIRTS[o.no%SHIRTS.length],hr=HAIR[o.no%HAIR.length],sk="#F1D1B5";
   var body='<path d="M89 96 Q89 60 110 58 Q131 60 131 96 Z" fill="'+sh+'"/>'+
     '<circle cx="110" cy="41" r="12.5" fill="'+sk+'"/><path d="M97.5 40 Q98 27 110 27 Q123 27 122.5 40 Q117 33 110 34 Q103 33 97.5 40 Z" fill="'+hr+'"/>';
@@ -53,12 +65,12 @@ function arms(o){var sh=SHIRTS[o.no%SHIRTS.length],sk="#F1D1B5";
 function chair(){return '<rect x="86" y="24" width="48" height="58" rx="11" fill="#C7CED8"/><rect x="90" y="28" width="40" height="50" rx="9" fill="#D5DBE3"/>'}
 function deskTop(stroke){return '<path d="M18 84 L182 84 L196 108 L4 108 Z" fill="#EADFCB" stroke="'+(stroke||"#D6C6AA")+'" stroke-width="'+(stroke?2:1)+'"/>'+
   '<rect x="4" y="108" width="192" height="11" fill="#D8C6A6"/><rect x="10" y="119" width="6" height="16" fill="#BCA986"/><rect x="184" y="119" width="6" height="16" fill="#BCA986"/>'}
-function monitor(text,mode){var on=!!mode&&mode!=="none",color={on:"#1E3A8A",off:"#E2E6EC",done:"#16A34A",bad:"#D97706",lead:"#1E3A8A"}[mode]||"#CBD2DC",ink=mode==="off"?"#3F4451":"#fff";
+function monitor(text,mode){var on=!!mode&&mode!=="none",color=SCREEN[mode]||"#CBD2DC",ink=INK[mode]||"#fff",fs=String(text||"").length>3?11:12.5;
   if(mode==="done")text="✓ "+text;return '<rect x="50" y="80" width="8" height="8" fill="#9CA3AF"/><ellipse cx="54" cy="89" rx="12" ry="2.6" fill="#9CA3AF"/>'+
   '<rect x="20" y="42" width="68" height="40" rx="4" fill="#3B4250"/><rect x="23" y="45" width="62" height="34" rx="2" fill="'+(on?color:"#CBD2DC")+'"/>'+
-  (on&&text?'<text x="54" y="66.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+ink+'">'+esc(text)+'</text>':'')+
+  (on&&text?'<text x="54" y="66.5" text-anchor="middle" font-size="'+fs+'" font-weight="700" fill="'+ink+'">'+esc(text)+'</text>':'')+
   (mode==="lead"?'<rect x="30" y="53" width="40" height="3" rx="1.5" fill="#93B4F8"/><rect x="30" y="60" width="30" height="3" rx="1.5" fill="#93B4F8"/><rect x="30" y="67" width="36" height="3" rx="1.5" fill="#93B4F8"/>':'')+
-  (mode==="on"||mode==="bad"||mode==="lead"?'<rect class="cursor" x="29" y="73" width="10" height="2" fill="#fff" opacity=".85"/>':'')}
+  (mode==="on"||mode==="bad"||mode==="lead"?'<rect class="cursor" x="29" y="73" width="10" height="2" fill="'+(mode==="on"?"#1E3A8A":"#fff")+'" opacity=".85"/>':'')}
 function keyboard(){return '<rect x="96" y="89" width="28" height="7" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/>'}
 function mug(){return '<g><rect x="146" y="85" width="12" height="12" rx="2.5" fill="#fff" stroke="#9CA3AF"/><path d="M158 88 q5 0 5 3.5 q0 3.5 -5 3.5" fill="none" stroke="#9CA3AF" stroke-width="1.6"/>'+
   '<g class="steam" stroke="#B9C0CB" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M149 81 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M155 81 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>'}
@@ -76,7 +88,7 @@ function deskSvg(o){if(ART)return artDesk(o);var k=o.kind,s='<svg viewBox="0 0 2
   if(k==="empty")return s+'<g transform="translate(14 6)">'+chair()+'</g>'+deskTop()+monitor("","none")+papers("시작 전")+'</svg>';
   if(k==="rest")s+='<g class="lean" style="transform-origin:110px 104px">'+chair()+person(o,false,true)+'</g>';
   else s+=chair()+person(o,k==="hand",false);
-  s+=deskTop(k==="hand"?"#DC2626":"")+monitor(o.step,o.bad?"bad":k==="rest"?(o.step==="합침"||o.step==="끝남"?"done":"off"):"on")+keyboard();
+  s+=deskTop(k==="hand"?"#DC2626":"")+monitor.apply(null,screen(o))+keyboard();
   if(k==="rest")s+=mug();
   // hands on the keyboard come after the desk so they sit on top of it
   if(k==="work")s+=arms(o);
@@ -119,11 +131,11 @@ function bossSvg(n){if(ART)return artBoss(n);var sk="#F1D1B5",su="#2B3140",s='<s
 var ART=null;
 function artImg(stem,state,cx){return '<image href="'+esc(ART.base||"art/local/")+esc(stem)+'-'+state+(RM.matches?".png":".gif")+'" x="'+(cx-59)+'" y="-10" width="118" height="118"/>'}
 function flatDesk(x,w,stroke){return '<rect x="'+x+'" y="100" width="'+w+'" height="20" rx="6" fill="#E7DCC8" stroke="'+(stroke||"#D6C6AA")+'" stroke-width="'+(stroke?2:1)+'"/>'}
-function flatMonitor(x,text,mode){var on=!!mode&&mode!=="none",color={on:"#1E3A8A",off:"#E2E6EC",done:"#16A34A",bad:"#D97706",lead:"#1E3A8A"}[mode]||"#CBD2DC",ink=mode==="off"?"#3F4451":"#fff",cx=x+32;
+function flatMonitor(x,text,mode){var on=!!mode&&mode!=="none",color=SCREEN[mode]||"#CBD2DC",ink=INK[mode]||"#fff",fs=String(text||"").length>3?11:12.5,cx=x+32;
   if(mode==="done")text="✓ "+text;
   return '<rect x="'+(cx-4)+'" y="92" width="8" height="7" fill="#9CA3AF"/><rect x="'+(cx-12)+'" y="97" width="24" height="3" rx="1.5" fill="#9CA3AF"/>'+
   '<rect x="'+x+'" y="50" width="64" height="42" rx="5" fill="#3B4250"/><rect x="'+(x+3)+'" y="53" width="58" height="36" rx="3" fill="'+(on?color:"#CBD2DC")+'"/>'+
-  (on&&text?'<text x="'+cx+'" y="75.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+ink+'">'+esc(text)+'</text>':'')+
+  (on&&text?'<text x="'+cx+'" y="75.5" text-anchor="middle" font-size="'+fs+'" font-weight="700" fill="'+ink+'">'+esc(text)+'</text>':'')+
   (mode==="lead"?'<rect x="'+(x+10)+'" y="61" width="36" height="3" rx="1.5" fill="#93B4F8"/><rect x="'+(x+10)+'" y="68" width="26" height="3" rx="1.5" fill="#93B4F8"/><rect x="'+(x+10)+'" y="75" width="32" height="3" rx="1.5" fill="#93B4F8"/>':'')}
 function flatMug(x){return '<g><rect x="'+x+'" y="86" width="13" height="14" rx="3" fill="#fff" stroke="#9CA3AF"/><path d="M'+(x+13)+' 89 q5 0 5 4 q0 4 -5 4" fill="none" stroke="#9CA3AF" stroke-width="1.6"/>'+
   '<g class="steam" stroke="#B9C0CB" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M'+(x+4)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M'+(x+9)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>'}
@@ -132,7 +144,7 @@ function flatPapers(x,n,label){var s="";for(var i=0;i<n;i++)s+='<rect x="'+x+'" 
 function artDesk(o){var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">',w=ART.workers||[],nm=o.who||(o.it?memberOf(o.it):"")||(o.no?"":o.title),
     stem=!w.length?"":nm?BoardKinds.lookStem(nm,w):w[o.no%w.length]; // one worker, one look everywhere (server /people)
   if(k!=="empty"&&stem)s+=artImg(stem,k==="work"&&o.step==="검사"?"check":k,110);
-  s+=flatDesk(4,192,k==="hand"?"#DC2626":"")+flatMonitor(8,k==="empty"?"":o.step,k==="empty"?"none":o.bad?"bad":k==="rest"?(o.step==="합침"||o.step==="끝남"?"done":"off"):"on");
+  s+=flatDesk(4,192,k==="hand"?"#DC2626":"")+flatMonitor.apply(null,[8].concat(screen(o)));
   if(k==="empty")s+=flatPapers(150,5,"시작 전");
   if(k==="rest")s+=flatMug(164);
   if(k==="hand")s+='<g class="mark"><circle cx="176" cy="24" r="11" fill="#DC2626"/><text x="176" y="29" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">!</text></g>';
@@ -262,7 +274,7 @@ function workerSeat(x,maxJobs){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){
   var label=who+" 자리 · "+x.jobs.map(function(j){return j.no+"번 "+clean(j.title)+" "+jobWord(j)[0]}).join(" · ");
   var rows=x.jobs.map(function(j){var w=jobWord(j),lit=j===x.cur||(!x.cur&&j===d),cur=SELNO&&j.no===SELNO;
     return '<button type="button" class="job'+(lit?" on":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span><span class="t">'+esc(clean(j.title))+'</span><span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span></button>'}).join("");
-  return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" style="--jobs:'+maxJobs+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who}))+memo+
+  return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" style="--jobs:'+maxJobs+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+
     '<span class="name"><span class="t">'+esc(who)+'</span>'+(x.jobs.length>1?'<span class="cnt">카드 '+x.jobs.length+'</span>':'')+'</span><span class="jspace" aria-hidden="true"></span></button>'+
     '<div class="jobs" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+rows+'</div>'}
 function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
