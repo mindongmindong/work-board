@@ -206,3 +206,10 @@ body.chat-resizing .chat-grip::after{opacity:1;transition:none}
 .chat-grip:focus-visible{outline:none}
 body.chat-resizing{cursor:col-resize;user-select:none}
 body.chat-resizing iframe{pointer-events:none}
+
+/* my own long words: 4 lines, then a small ghost word button inside the bubble that says what it opens */
+.msg.me .bt.clip{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.msg.me .fold{display:block;margin:4px 0 -4px -6px;height:24px;padding:0 6px;border:0;background:none;border-radius:var(--ds-shape-radius-075);font:inherit;font-size:12px;line-height:16px;font-weight:500;color:var(--ds-color-text-subtle);cursor:pointer}
+.msg.me .fold[hidden]{display:none}
+.msg.me .fold:hover{background:var(--ds-color-fill-subtle-hover);color:var(--ds-color-text-strong)}
+.grp .src .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
