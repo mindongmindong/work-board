@@ -367,3 +367,7 @@ button.bub:hover{border-color:var(--ds-color-border-strong)}
 /* a card no worker holds yet: an empty seat, a dashed outline and no one at the desk */
 .floor .desk.seat.empty{background:transparent;border-style:dashed}
 .floor .desk.seat.empty:hover{background:var(--ds-color-bg-base)}
+
+/* 서류함 「답 기다림」: the outputs waiting on the user's answer, before the groups by card */
+.ow .oht{font-weight:600}
+.out .om .w{color:var(--ds-color-text-warning)}

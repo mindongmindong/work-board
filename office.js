@@ -232,7 +232,7 @@ function forUser(l){return !l.team&&!/^지시서/.test(l.label||"")}
 function outs(){var list=[],O=OUT||{};items().forEach(function(it){var seen={};(it.links||[]).forEach(function(l){if(!l||!l.href||!forUser(l))return;var o=O[l.href]||{};
     // the same address twice on one card is one output (the later name wins)
     if(seen[l.href]){seen[l.href].label=l.label||seen[l.href].label;return}
-    var mem=memberOf(it);list.push(seen[l.href]={href:l.href,url:BoardKinds.link(l.href),label:l.label||l.href,no:it.no,title:it.title,done:it.state==="done",at:l.at||o.first||it.since||it.added||"",kind:outKind(l),mem:mem,by:l.by||mem||"팀장"})})});
+    var mem=memberOf(it);list.push(seen[l.href]={href:l.href,url:BoardKinds.link(l.href),label:l.label||l.href,no:it.no,title:it.title,done:it.state==="done",at:l.at||o.first||it.since||it.added||"",kind:outKind(l),jk:o.kind||"",ask:!!it.decide,mem:mem,by:l.by||mem||"팀장"})})});
   return list.sort(function(a,b){return a.at<b.at?1:a.at>b.at?-1:b.no-a.no})}
 // who made a card's outputs: the card's member (its 「who」, its plain-mode worker name, else the worker its dispatch
 // names); none means the lead. A link's own "by" wins row by row.
@@ -402,8 +402,8 @@ function okIcon(k,nw){return '<span class="oi">'+(nw?'<i class="nd" aria-hidden=
 function dayHm(at){var t=Date.parse(at);if(!t)return "";var d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?hm(t):(d.getMonth()+1)+"/"+d.getDate()+" "+hm(t)}
 // one output = one row of the DS drive list (최근): icon · name, and under it 「kind · time」 (a document's first heading,
 // or who made it when that is not the card's member, follows)
-function outRow(o,rd){var nw=!rd[o.href],u=o.url||o.href,k=o.kind,
-    sub=esc(OKW[k])+(o.at?" · "+esc(dayHm(o.at)):"")+(k==="doc"?'<span data-md="'+esc(u)+'">'+(MDH[u]?" · "+esc(MDH[u]):"")+'</span>':"")+(o.by!==(o.mem||"팀장")?" · "+esc(clean(o.by))+" 만듦":"");
+function outRow(o,rd,card){var nw=!rd[o.href],u=o.url||o.href,k=o.kind,
+    sub=(card?esc(o.no+"번 "+clean(o.title))+" · ":"")+esc(OKW[k])+(o.at?" · "+esc(dayHm(o.at)):"")+(k==="doc"?'<span data-md="'+esc(u)+'">'+(MDH[u]?" · "+esc(MDH[u]):"")+'</span>':"")+(o.by!==(o.mem||"팀장")?" · "+esc(clean(o.by))+" 만듦":"")+(card?' · <span class="w">답 주세요</span>':"");
   return '<a class="out'+(nw?" new":"")+'" href="'+esc(u)+'" target="_blank" rel="noopener" data-out="'+esc(o.href)+'" data-no="'+o.no+'" aria-label="'+esc(OKW[k]+" "+clean(o.label)+(nw?" · 아직 안 엶":""))+'">'+
     okIcon(k,nw)+'<span class="ot"><span class="ol">'+esc(clean(o.label))+'</span><span class="om">'+sub+'</span></span></a>'}
 // outputs grouped by card (number · title), the worker (its face and name) on the right; groups by their newest output
@@ -414,14 +414,23 @@ function groupHtml(os,rd){var o=os[0],w=o.mem?clean(o.mem):"팀장";
 function fillMd(b){b.querySelectorAll("[data-md]").forEach(function(e){var h=e.dataset.md;if(MDH[h]!=null){e.textContent=MDH[h]?" · "+MDH[h]:"";return}MDH[h]="";
     fetch(bare(h)+"?raw=1").then(function(r){return r.ok?r.text():""}).then(function(x){var m=/^\s*#{1,3}\s+(.+)$/m.exec(x)||/^\s*(\S.*)$/m.exec(x);MDH[h]=m?m[1].trim().slice(0,90):"";
       document.querySelectorAll("[data-md]").forEach(function(z){if(z.dataset.md===h)z.textContent=MDH[h]?" · "+MDH[h]:""})}).catch(function(){})})}
-// the 서류함 panel: two tabs, 진행 중 (cards not done) and 끝남; redrawn only when something changed
+// what an output asks of the user: its page's own mark (<meta name="jy-kind">, server outputs.json "kind") first;
+// without one, the newest output of a card with an open question (or a comparison page of it) waits for an answer
+var WAITD=7,KEEPD=2;
+function waits(o,newest){return o.jk?o.jk==="decision":o.ask&&(o.href===newest[o.no]||/비교|지금\s*\||안\s*[A-Z1-9]\s*\//.test(o.label))}
+function ageDays(at){var t=Date.parse(at);return t?(Date.now()-t)/864e5:0}
+// the 서류함 panel: two tabs, 진행 중 (cards not done) and 끝남; 진행 중 opens with 「답 기다림」 (kept 7 days), the rest
+// by card (kept 2 days); older ones and finished cards' are under 끝남. Redrawn only when something changed
 var CABTAB=0;
-function fillCab(t,b){var os=outs(),rd=READ(),act=os.filter(function(o){return !o.done}),old=os.filter(function(o){return o.done});
-  var sig=CABTAB+JSON.stringify(os.map(function(o){return o.href+o.at+o.no+o.by+o.label+o.mem+!!rd[o.href]+o.done}));
+function fillCab(t,b){var os=outs(),rd=READ(),newest={};os.forEach(function(o){if(!newest[o.no])newest[o.no]=o.href});
+  os.forEach(function(o){o.wait=!o.done&&waits(o,newest);o.stale=ageDays(o.at)>(o.wait?WAITD:KEEPD)});
+  var act=os.filter(function(o){return !o.done&&!o.stale}),old=os.filter(function(o){return o.done||o.stale}),wt=act.filter(function(o){return o.wait});
+  var sig=CABTAB+JSON.stringify(os.map(function(o){return o.href+o.at+o.no+o.by+o.label+o.mem+!!rd[o.href]+o.done+o.wait+o.stale}));
   t.textContent="서류함";
   if(sig===CABSIG&&b.querySelector(".otabs"))return;CABSIG=sig;var l=CABTAB?old:act;
   b.innerHTML='<div class="otabs" role="tablist" aria-label="서류함 보기"><button type="button" role="tab" class="otab" data-cabtab="0" aria-selected="'+!CABTAB+'">진행 중<span class="c">'+act.length+'</span></button><button type="button" role="tab" class="otab" data-cabtab="1" aria-selected="'+!!CABTAB+'">끝남<span class="c">'+old.length+'</span></button></div>'+
-    '<div class="olist" role="tabpanel">'+(l.length?groups(l).map(function(g){return groupHtml(g,rd)}).join(""):'<div class="muted">'+(CABTAB?"끝난 일의 결과물이 없습니다.":"진행 중인 일의 결과물이 없습니다.")+'</div>')+'</div>';
+    '<div class="olist" role="tabpanel">'+(!CABTAB&&wt.length?'<section class="og ow"><div class="oh"><span class="oht">답 기다림</span><span class="ohw">'+wt.length+'건 · 7일 동안 맨 위</span></div><div class="outs">'+wt.map(function(x){return outRow(x,rd,true)}).join("")+'</div></section>':"")+
+    (l.length?groups(CABTAB?l:l.filter(function(o){return !o.wait})).map(function(g){return groupHtml(g,rd)}).join(""):'<div class="muted">'+(CABTAB?"끝난 일의 결과물이 없습니다.":"진행 중인 일의 결과물이 없습니다.")+'</div>')+'</div>';
   fillMd(b)}
 // inside the board the right chat panel is the one place to talk; only the 서류함 opens its own panel here
 function openPanel(p,from){if(parent!==window&&p.t!=="cab"){try{parent.postMessage(p.t==="tray"?{board:"mine"}:{board:"pick",no:p.t==="desk"?+p.id||0:0},location.origin)}catch(e){}return}

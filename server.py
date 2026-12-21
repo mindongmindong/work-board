@@ -794,6 +794,32 @@ def stage_of(it, ks=None):
 OUTPUTS = os.path.join(HERE, "outputs.json")
 
 
+JY_KIND = re.compile(rb"""<meta[^>]+name=["']jy-kind["'][^>]+content=["']([a-z]+)["']|<meta[^>]+content=["']([a-z]+)["'][^>]+name=["']jy-kind["']""", re.I)
+
+
+def page_kind(h):
+    """A page's own kind mark, <meta name="jy-kind" content="decision|decided|report|plan|explain"> in its first 4 KB
+    (the decision-page rule many agents already follow); "" when it has none or is not a page on this Mac."""
+    p = urllib.parse.unquote(str(h).split("#")[0].split("?")[0])
+    if p.startswith("file://"):
+        p = p[7:]
+    if p.startswith("/f/") and CFG.get("features"):
+        p = os.path.join(CFG["features"], p[3:])
+    elif p.startswith("/file/"):
+        p = p[5:]
+    if not p.lower().endswith((".html", ".htm")):
+        return ""
+    real = file_ok(p)
+    if not real:
+        return ""
+    try:
+        with open(real, "rb") as fh:
+            m = JY_KIND.search(fh.read(4096))
+    except Exception:
+        return ""
+    return (m.group(1) or m.group(2)).decode().lower() if m else ""
+
+
 def note_outputs(items, now):
     try:
         seen = json.load(open(OUTPUTS))
@@ -806,6 +832,9 @@ def note_outputs(items, now):
             h = isinstance(ln, dict) and ln.get("href")
             if h and h not in seen:
                 seen[h] = {"first": (it.get("since") or it.get("added") or now) if fresh else now, "card": it.get("no")}
+                changed = True
+            if h and "kind" not in seen[h]:  # read once; a page that gains its mark later keeps the first answer
+                seen[h]["kind"] = page_kind(h)
                 changed = True
     if changed:
         write_json(OUTPUTS, seen, None)
