@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>작업 현황판 — 사무실</title>
+<link rel="stylesheet" href="office.css">
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <h1>작업 현황판</h1>
+    <span class="vseg" role="group" aria-label="보기"><a href="graph.html">그래프</a><a aria-current="page">사무실</a></span>
+    <div class="sum" id="sum"></div>
+    <a class="back" href="/">전체 현황판으로</a>
+  </header>
+  <main class="floor" id="floor">
+    <div class="front"><section class="entry" id="entry" aria-label="내 자리"></section><section class="leadzone" id="leadzone"></section><div></div></div>
+    <section class="team" id="team" aria-label="팀원 자리"></section>
+    <div class="sky" id="sky" aria-hidden="true"></div>
+  </main>
+</div>
+<aside class="panel" id="panel" aria-hidden="true" tabindex="-1">
+  <div class="phead"><div class="ptitle" id="ptitle"></div><button type="button" class="pclose" id="pclose" aria-label="닫기">×</button></div>
+  <div class="pbody" id="pbody"></div>
+  <div class="psay" id="psay">
+    <label for="ptext" id="plabel">이 일에 말하기</label>
+    <textarea id="ptext" rows="2" placeholder="팀장에게 보낼 말" title="Enter 보내기 · Shift+Enter 줄 바꿈"></textarea>
+    <div class="prow"><span class="pmsg" id="pmsg" role="status"></span><button type="button" class="send" id="psend">보내기</button></div>
+  </div>
+</aside>
+<script src="kinds.js"></script>
+<script src="office.js"></script>
+</body>
+</html>

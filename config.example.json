@@ -1,0 +1,20 @@
+{
+ "agents": "plain",
+ "deliver": "hook",
+ "tmux_target": "lead",
+ "quiet_minutes": 15,
+ "notify": true,
+ "worktrees": "~/work/my-project",
+ "features": "",
+ "repo": "",
+ "me": "",
+ "twg": "~/.local/bin/twg",
+ "envs": [
+  {"branch": "develop", "name": "dev"},
+  {"branch": "release/", "name": "staging", "waits": true}
+ ],
+ "orca": "/Applications/Orca.app/Contents/Resources/bin/orca",
+ "run": "",
+ "lead": "",
+ "port": 7050
+}

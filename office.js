@@ -1,0 +1,216 @@
+// 현황판 「사무실」 보기 시안.
+// Reads status.json · live.json · feed.json only; talking goes through POST /say like index.html.
+(function(){
+var DEMO=(new URLSearchParams(location.search)).get("demo")||"";
+var LASTSAID=null,D=null,LV=null,FD={},SEEN=null,PANEL=null,LASTFOCUS=null;
+var RM=matchMedia("(prefers-reduced-motion: reduce)");
+var $=function(id){return document.getElementById(id)};
+var SHIRTS=["#5B8DEF","#3FA58A","#E58E4B","#9A6FD8","#D4697F","#4BA3C7","#8A9B3A","#C98A2E"];
+var HAIR=["#3B2F2A","#5A3E2B","#1F2937","#7A5230","#2E2A27"];
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+// no code names, dispatch ids or commit hashes on screen
+function clean(s){return String(s||"").replace(/\bctx_[0-9a-f]+\b/g,"").replace(/\b(task|feat|fix)\/[\w.\-\/]+/g,"").replace(/\([0-9a-f]{7,40}\)/g,"").replace(/\b[0-9a-f]{7,40}\b/g,"").replace(/\(\s*[,·]?\s*\)/g,"").replace(/,\s*\)/g,")").replace(/\(\s*,\s*/g,"(").replace(/[ \t]{2,}/g," ").trim()}
+function dayDiff(x){var a=new Date(x),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);return Math.round((b-a)/864e5)}
+function hm(x){var d=new Date(x);return (dayDiff(x)>0?(d.getMonth()+1)+"-"+d.getDate()+" ":"")+("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2)}
+function shipped(it){return BoardKinds.shipped(it)}
+function prsOf(){var m={};((LV&&LV.prs)||[]).forEach(function(p){m[p.id]=p});return m}
+function prState(p){if(!p)return "gone";return /실패|멈춤/.test(p.check)?"bad":p.check==="검사 통과"?"ok":"run"}
+var PRWORD={run:"검사 중",ok:"통과",bad:"실패",gone:"끝남"};
+
+// what one desk shows: kind work/rest/hand/empty, the step on the monitor, the PR notes
+function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){return {n:n,s:prState(P[n])}});
+  var ws=((LV&&LV.workers)||[]).filter(function(w){return BoardKinds.workersOf(it).indexOf(w.dispatch)>=0});
+  var idle=ws.length>0&&ws.every(function(w){return w.idle});
+  var bad=prs.some(function(p){return p.s==="bad"});
+  var step=it.state==="todo"?"":BoardKinds.stageOf(it); // the step names of the card's kind (kinds.json)
+  if(it.kind==="deploy"&&(step==="DB"||step==="앱"))step+=" 배포"; // 「앱」 alone on a monitor says nothing
+  // red and a raised hand only when the user must decide; a failed check is the member's to fix (orange)
+  var kind=it.state==="todo"?"empty":it.decide?"hand":(it.state==="ready"||shipped(it)||idle||BoardKinds.isWait(it,step))?"rest":"work";
+  var why=it.decide?clean(it.decide):bad?"검사 실패 · 팀원이 고치는 중":"";
+  return {no:it.no,title:it.title,kind:kind,step:step,prs:it.state==="todo"?[]:prs,why:why,bad:bad&&!it.decide,it:it}}
+
+/* ---------- drawing ---------- */
+function person(o,raise,lean){var sh=SHIRTS[o.no%SHIRTS.length],hr=HAIR[o.no%HAIR.length],sk="#F1D1B5";
+  var body='<path d="M89 96 Q89 60 110 58 Q131 60 131 96 Z" fill="'+sh+'"/>'+
+    '<circle cx="110" cy="41" r="12.5" fill="'+sk+'"/><path d="M97.5 40 Q98 27 110 27 Q123 27 122.5 40 Q117 33 110 34 Q103 33 97.5 40 Z" fill="'+hr+'"/>';
+  var armL='<g class="hl"><path d="M94 67 L101 90" stroke="'+sh+'" stroke-width="7" stroke-linecap="round"/><circle cx="101.5" cy="92" r="4" fill="'+sk+'"/></g>';
+  var armR='<g class="hr"><path d="M126 67 L119 90" stroke="'+sh+'" stroke-width="7" stroke-linecap="round"/><circle cx="118.5" cy="92" r="4" fill="'+sk+'"/></g>';
+  if(raise)armR='<g class="raise"><path d="M126 66 L139 26" stroke="'+sh+'" stroke-width="7" stroke-linecap="round"/><circle cx="140" cy="22" r="5" fill="'+sk+'"/></g>';
+  if(lean){armL='<path d="M94 66 Q86 46 99 36" stroke="'+sh+'" stroke-width="7" stroke-linecap="round" fill="none"/>';armR='<path d="M126 66 Q134 46 121 36" stroke="'+sh+'" stroke-width="7" stroke-linecap="round" fill="none"/>'}
+  return lean?body+armL+armR:raise?body+armR:body}
+function arms(o){var sh=SHIRTS[o.no%SHIRTS.length],sk="#F1D1B5";
+  return '<g class="hl"><path d="M94 67 L101 90" stroke="'+sh+'" stroke-width="7" stroke-linecap="round"/><circle cx="101.5" cy="92" r="4" fill="'+sk+'"/></g>'+
+    '<g class="hr"><path d="M126 67 L119 90" stroke="'+sh+'" stroke-width="7" stroke-linecap="round"/><circle cx="118.5" cy="92" r="4" fill="'+sk+'"/></g>'}
+function chair(){return '<rect x="86" y="24" width="48" height="58" rx="11" fill="#C7CED8"/><rect x="90" y="28" width="40" height="50" rx="9" fill="#D5DBE3"/>'}
+function deskTop(stroke){return '<path d="M18 84 L182 84 L196 108 L4 108 Z" fill="#EADFCB" stroke="'+(stroke||"#D6C6AA")+'" stroke-width="'+(stroke?2:1)+'"/>'+
+  '<rect x="4" y="108" width="192" height="11" fill="#D8C6A6"/><rect x="10" y="119" width="6" height="16" fill="#BCA986"/><rect x="184" y="119" width="6" height="16" fill="#BCA986"/>'}
+function monitor(text,mode){var on=!!mode&&mode!=="none",color={on:"#1E3A8A",off:"#E2E6EC",done:"#16A34A",bad:"#D97706",lead:"#1E3A8A"}[mode]||"#CBD2DC",ink=mode==="off"?"#3F4451":"#fff";
+  if(mode==="done")text="✓ "+text;return '<rect x="50" y="80" width="8" height="8" fill="#9CA3AF"/><ellipse cx="54" cy="89" rx="12" ry="2.6" fill="#9CA3AF"/>'+
+  '<rect x="20" y="42" width="68" height="40" rx="4" fill="#3B4250"/><rect x="23" y="45" width="62" height="34" rx="2" fill="'+(on?color:"#CBD2DC")+'"/>'+
+  (on&&text?'<text x="54" y="66.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+ink+'">'+esc(text)+'</text>':'')+
+  (mode==="lead"?'<rect x="30" y="53" width="40" height="3" rx="1.5" fill="#93B4F8"/><rect x="30" y="60" width="30" height="3" rx="1.5" fill="#93B4F8"/><rect x="30" y="67" width="36" height="3" rx="1.5" fill="#93B4F8"/>':'')+
+  (mode==="on"||mode==="bad"||mode==="lead"?'<rect class="cursor" x="29" y="73" width="10" height="2" fill="#fff" opacity=".85"/>':'')}
+function keyboard(){return '<rect x="96" y="89" width="28" height="7" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/>'}
+function mug(){return '<g><rect x="146" y="85" width="12" height="12" rx="2.5" fill="#fff" stroke="#9CA3AF"/><path d="M158 88 q5 0 5 3.5 q0 3.5 -5 3.5" fill="none" stroke="#9CA3AF" stroke-width="1.6"/>'+
+  '<g class="steam" stroke="#B9C0CB" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M149 81 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M155 81 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>'}
+function papers(label){var s="";for(var i=4;i>=0;i--)s+='<path d="M'+(124+i*1.5)+' '+(80-i*3)+' l34 0 l6 10 l-34 0 Z" fill="'+(i%2?"#FFFFFF":"#F3F4F6")+'" stroke="#C9CDD5" stroke-width=".8"/>';
+  return s+(label?'<text x="146" y="75" text-anchor="middle" font-size="10" font-weight="600" fill="#3F4451">'+esc(label)+'</text>':'')}
+function deskSvg(o){var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">';
+  s+='<ellipse cx="100" cy="134" rx="94" ry="9" fill="'+(k==="hand"?"rgba(220,38,38,.16)":"rgba(0,0,0,.06)")+'"/>';
+  if(k==="empty")return s+'<g transform="translate(14 6)">'+chair()+'</g>'+deskTop()+monitor("","none")+papers("시작 전")+'</svg>';
+  if(k==="rest")s+='<g class="lean" style="transform-origin:110px 104px">'+chair()+person(o,false,true)+'</g>';
+  else s+=chair()+person(o,k==="hand",false);
+  s+=deskTop(k==="hand"?"#DC2626":"")+monitor(o.step,o.bad?"bad":k==="rest"?(o.step==="합침"?"done":"off"):"on")+keyboard();
+  if(k==="rest")s+=mug();
+  // hands on the keyboard come after the desk so they sit on top of it
+  if(k==="work")s+=arms(o);
+  if(k==="hand")s+=arms(o).split('<g class="hr">')[0].replace('class="hl"','');
+  if(k==="hand")s+='<g class="mark"><circle cx="164" cy="22" r="11" fill="#DC2626"/><text x="164" y="27" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">!</text></g>';
+  return s+'</svg>'}
+function leadSvg(busy){var o={no:3},s='<svg viewBox="-20 0 240 160" aria-hidden="true"><ellipse cx="100" cy="136" rx="112" ry="10" fill="rgba(0,0,0,.06)"/>';
+  s+=busy?chair()+person(o,false,false):'<g class="lean" style="transform-origin:110px 104px">'+chair()+person(o,false,true)+'</g>';
+  s+='<path d="M8 84 L192 84 L210 110 L-10 110 Z" fill="#E3D3B6" stroke="#CDB894"/><rect x="-10" y="110" width="220" height="12" fill="#CFBA95"/>';
+  s+=monitor("","lead")+keyboard()+(busy?arms(o):mug());
+  s+='<rect x="178" y="56" width="16" height="22" rx="3" fill="#B8865B"/><circle cx="180" cy="50" r="9" fill="#5FA36E"/><circle cx="192" cy="46" r="8" fill="#4E9260"/><circle cx="186" cy="38" r="8" fill="#6DB37C"/>';
+  return s+'</svg>'}
+function traySvg(n){var s='<svg viewBox="0 0 92 80" aria-hidden="true"><ellipse cx="46" cy="76" rx="40" ry="4" fill="rgba(0,0,0,.07)"/>';
+  s+='<rect x="12" y="34" width="68" height="40" rx="3" fill="#B7C1CE"/><rect x="16" y="38" width="60" height="16" rx="2" fill="#CDD5DF"/><rect x="16" y="57" width="60" height="14" rx="2" fill="#CDD5DF"/><rect x="40" y="44" width="12" height="3" rx="1.5" fill="#8C97A6"/><rect x="40" y="62" width="12" height="3" rx="1.5" fill="#8C97A6"/>';
+  s+='<path d="M8 30 L84 30 L80 36 L12 36 Z" fill="#94A0B0"/>';
+  for(var i=0;i<Math.min(n,5);i++)s+='<path d="M'+(20+i)+' '+(28-i*3.2)+' l50 0 l-3 3 l-50 0 Z" fill="#fff" stroke="#C9CDD5" stroke-width=".8"/>';
+  if(n)s+='<path d="M70 '+(24-Math.min(n,5)*3.2)+' l0 -14 l12 4 l-12 4" fill="#DC2626" stroke="#B91C1C" stroke-width="1"/>';
+  return s+'</svg>'}
+// the user's own seat: a dark suit and tie behind a wide desk with a
+// 「사장」 name plate; the 내 차례 papers sit in the tray on the desk, a red flag when there is something to answer
+function bossSvg(n){var sk="#F1D1B5",su="#2B3140",s='<svg viewBox="-20 0 240 160" aria-hidden="true"><ellipse cx="100" cy="136" rx="112" ry="10" fill="rgba(0,0,0,.06)"/>';
+  s+='<rect x="80" y="14" width="60" height="72" rx="13" fill="#6B3F2A"/><rect x="85" y="19" width="50" height="62" rx="10" fill="#7E4B33"/>';
+  s+='<path d="M89 96 Q89 60 110 58 Q131 60 131 96 Z" fill="'+su+'"/><path d="M103 59 L110 74 L117 59 Z" fill="#fff"/><path d="M108.5 62 L111.5 62 L113 80 L110 85 L107 80 Z" fill="#C0262D"/>'+
+    '<circle cx="110" cy="41" r="12.5" fill="'+sk+'"/><path d="M97.5 40 Q98 26 110 26 Q123 26 122.5 40 Q118 31 110 32 Q102 31 97.5 40 Z" fill="#3A3A3A"/>';
+  s+='<path d="M8 84 L192 84 L210 110 L-10 110 Z" fill="#8A5A3C" stroke="#6E4630"/><rect x="-10" y="110" width="220" height="12" fill="#6E4630"/>';
+  s+='<path d="M94 67 L101 90" stroke="'+su+'" stroke-width="7" stroke-linecap="round"/><circle cx="101.5" cy="92" r="4" fill="'+sk+'"/><path d="M126 67 L119 90" stroke="'+su+'" stroke-width="7" stroke-linecap="round"/><circle cx="118.5" cy="92" r="4" fill="'+sk+'"/>';
+  s+='<rect x="74" y="98" width="52" height="14" rx="2" fill="#E9D8A6" stroke="#B89A55"/><text x="100" y="109" text-anchor="middle" font-size="10" font-weight="800" fill="#3F2E12">사장</text>';
+  s+='<path d="M14 86 L58 86 L55 92 L17 92 Z" fill="#5B3A27"/>';
+  for(var i=0;i<Math.min(n,5);i++)s+='<path d="M'+(20+i)+' '+(84-i*3)+' l32 0 l-2 3 l-32 0 Z" fill="#fff" stroke="#C9CDD5" stroke-width=".8"/>';
+  if(n)s+='<path d="M48 '+(80-Math.min(n,5)*3)+' l0 -16 l12 4.5 l-12 4.5" fill="#DC2626" stroke="#B91C1C" stroke-width="1"/>';
+  s+='<rect x="150" y="70" width="34" height="16" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/><path d="M167 70 L167 86" stroke="#CBD5E1"/>';
+  return s+'</svg>'}
+function plane(){return '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M2 11 L22 3 L15 21 L11 13 Z" fill="#fff" stroke="#1E4FD8" stroke-width="1.4" stroke-linejoin="round"/><path d="M11 13 L22 3" stroke="#1E4FD8" stroke-width="1.2"/></svg>'}
+
+/* ---------- page ---------- */
+function items(){return (D&&D.items)||[]}
+function desks(){var all=items(),act=all.filter(function(it){return it.state==="run"||it.state==="ready"}).sort(function(a,b){return (!!b.decide-!!a.decide)||a.no-b.no});
+  var out=act.map(deskOf),used={};all.forEach(function(it){BoardKinds.workersOf(it).forEach(function(x){used[x]=1})});
+  // a worker no card names still gets a desk, so nobody working is missing
+  ((LV&&LV.workers)||[]).forEach(function(w,i){if(!used[w.dispatch])out.push({no:0,key:"w"+i,title:w.title,kind:w.idle?"rest":"work",step:"",prs:[],why:"",it:null})});
+  all.filter(function(it){return it.state==="todo"}).sort(function(a,b){return a.no-b.no}).forEach(function(it){out.push(deskOf(it))});
+  return out}
+// everything the user must answer: 내 차례 cards and desks with something to decide (one count, one place)
+function mine(){return items().filter(function(it){return it.state==="wait"||it.state==="user"||((it.state==="run"||it.state==="ready")&&it.decide)})}
+function leadMail(re){re=re||/^팀장 →/;var best=null;Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){if(re.test(m.dir)&&(!best||m.at>best.m.at))best={no:+no,m:m}})});return best}
+
+function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
+  $("sum").innerHTML='<span><i class="lg work"></i>하는 중 <b>'+c.work+'</b></span><span><i class="lg rest"></i>기다림 <b>'+c.rest+'</b></span><span class="'+(c.hand?"red":"")+'"><i class="lg hand"></i>정할 것 <b>'+c.hand+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+c.empty+'</b></span>';
+  var lm=leadMail(),um=leadMail(/^사용자 → 팀장/),busy=c.work+c.hand>0;
+  // the user's word newer than the lead's last answer: the bubble says it is being answered, not the old answer
+  var wait=um&&(!lm||um.m.at>lm.m.at)&&Date.now()-Date.parse(um.m.at)<30*60e3;if(wait)busy=true;
+  $("leadzone").innerHTML='<button type="button" class="desk lead" data-lead="1" aria-label="팀장 자리">'+
+    (wait?'<div class="bubble typing"><span class="k">'+(um.no?'<span class="bno">'+um.no+'</span>':'')+'사장 말 · '+esc(hm(Date.parse(um.m.at)))+'</span><span class="s"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>읽고 답을 쓰는 중</span></div>':lm?'<div class="bubble"><span class="k"><span class="bno">'+lm.no+'</span>'+esc(hm(Date.parse(lm.m.at)))+'</span><span class="s">'+esc(clean(lm.m.subject))+'</span></div>':'<div class="bubble"><span class="s">할 일 기다림</span></div>')+
+    leadSvg(busy)+'<span class="role">팀장</span></button>';
+  var h="";ds.forEach(function(d){var id=d.no||d.key;
+    var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
+    var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
+    h+='<button type="button" class="desk '+d.kind+'" data-desk="'+esc(id)+'" aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
+      '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span>'+(d.why?'<span class="why'+(d.bad?" bad":"")+'">'+esc(d.why)+'</span>':'')+'</button>'});
+  $("team").innerHTML=h;
+  // the user's last word floats over the 사장 seat like the 팀장's answer does over the lead desk
+  $("entry").innerHTML='<button type="button" class="desk boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 내 차례 '+my.length+'건">'+
+    (um?'<div class="bubble boss-say"><span class="k">'+(um.no?'<span class="bno">'+um.no+'</span>':'')+esc(hm(Date.parse(um.m.at)))+'</span><span class="s">'+esc(clean(um.m.subject))+'</span></div>':'')+bossSvg(my.length)+
+    '<span class="role">사장</span><span class="tl"><span class="cnt">'+my.length+'</span><span>'+(my.length?"내 차례 일":"내 차례 일 없음")+'</span></span></button>';
+  document.body.classList.toggle("anim",!RM.matches);
+  document.querySelector(".page").classList.toggle("anim",!RM.matches);
+  markPressed();
+  // the desk the lead last spoke to gets a short blue outline
+  if(lm&&lm.m.id!==LASTSAID){var w=deskEl(lm.no);if(w&&LASTSAID!==null){w.classList.add("said");setTimeout(function(){w.classList.remove("said")},2000)}LASTSAID=lm.m.id}
+  if(PANEL)fillPanel()}
+
+/* ---------- paper plane on new mail ---------- */
+function center(el){var f=$("floor").getBoundingClientRect(),r=el.getBoundingClientRect();return {x:r.left-f.left+r.width/2,y:r.top-f.top+r.height*0.45}}
+function fly(fromEl,toEl){if(!fromEl||!toEl||RM.matches)return;var a=center(fromEl),b=center(toEl),p=document.createElement("div");
+  p.innerHTML=plane();p.style.cssText="position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px";$("sky").appendChild(p);
+  var mx=(a.x+b.x)/2,my=Math.min(a.y,b.y)-90,k=[],N=24;
+  for(var i=0;i<=N;i++){var t=i/N,x=(1-t)*(1-t)*a.x+2*(1-t)*t*mx+t*t*b.x,y=(1-t)*(1-t)*a.y+2*(1-t)*t*my+t*t*b.y,
+    dx=2*(1-t)*(mx-a.x)+2*t*(b.x-mx),dy=2*(1-t)*(my-a.y)+2*t*(b.y-my),ang=Math.atan2(dy,dx)*180/Math.PI+22;
+    k.push({transform:"translate("+x+"px,"+y+"px) rotate("+ang+"deg) scale("+(1+Math.sin(t*Math.PI)*.35)+")",opacity:i===N?0:1})}
+  p.animate(k,{duration:1500,easing:"ease-in-out"}).onfinish=function(){p.remove()}}
+function deskEl(no){return document.querySelector('[data-desk="'+no+'"]')}
+function checkMail(){var ids={};Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){ids[m.id]=no})});
+  if(SEEN){Object.keys(ids).forEach(function(id){if(SEEN[id])return;var no=ids[id],m=(FD[no]||[]).find(function(x){return x.id===id});if(!m)return;
+    var L=document.querySelector("[data-lead]"),T=document.querySelector("[data-tray]"),W=deskEl(no);
+    if(/^팀장 → 팀원/.test(m.dir))fly(L,W);else if(/^팀원 → 팀장/.test(m.dir))fly(W,L);else if(/^사용자 →/.test(m.dir))fly(T,L);else if(/→ 사용자/.test(m.dir))fly(L,T)})}
+  SEEN=ids}
+
+/* ---------- panel ---------- */
+function markPressed(){document.querySelectorAll(".desk[aria-pressed]").forEach(function(e){e.removeAttribute("aria-pressed")});
+  if(!PANEL)return;var sel=PANEL.t==="desk"?'[data-desk="'+PANEL.id+'"]':PANEL.t==="lead"?"[data-lead]":"[data-tray]";var e=document.querySelector(sel);if(e)e.setAttribute("aria-pressed","true")}
+function talkHtml(list){return list.length?'<div class="talk">'+list.map(function(x){return '<div><span>'+esc(hm(Date.parse(x.at)))+' · '+esc(x.dir)+'</span>'+esc(clean(x.subject))+'</div>'}).join("")+'</div>':'<div class="muted">주고받은 말 없음</div>'}
+var KINDWORD={work:"하는 중",rest:"기다림",hand:"정할 것 있음",empty:"시작 전"};
+function fillPanel(){var b=$("pbody"),t=$("ptitle"),say=$("psay");
+  if(PANEL.t==="desk"){var d=desks().find(function(x){return String(x.no||x.key)===String(PANEL.id)});
+    if(!d){t.textContent="끝난 일";b.innerHTML='<div class="muted">이 자리의 일이 끝났습니다.</div>';say.hidden=true;return}
+    var it=d.it||{},f=(FD[d.no]||[]).slice(-3).reverse(),links=(it.links||[]).map(function(x){return '<a href="'+esc(x.href)+'" target="_blank" rel="noopener">'+esc(x.label)+'</a>'}).join("");
+    t.innerHTML=(d.no?'<span class="no">'+d.no+'</span>':'')+esc(clean(d.title));
+    b.innerHTML='<div><span class="chip '+d.kind+'">'+esc((d.step?d.step+" · ":"")+KINDWORD[d.kind])+'</span>'+d.prs.map(function(p){return ' <span class="chip '+(p.s==="bad"?"hand":p.s==="ok"?"empty":"work")+'">PR '+p.n+' '+PRWORD[p.s]+'</span>'}).join("")+'</div>'+
+      (it.decide?'<div class="decide"><b>정할 것</b><br>'+esc(clean(it.decide))+'</div>':'')+
+      (it.short?'<div><h3>요약</h3>'+esc(clean(it.short))+'</div>':'')+
+      '<div><h3>최근 대화</h3>'+talkHtml(f)+'</div>'+
+      (links?'<div><h3>링크</h3><div class="plinks">'+links+'</div></div>':'');
+    say.hidden=!d.no;$("plabel").textContent="이 일에 말하기";return}
+  if(PANEL.t==="lead"){var all=[];Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){if(/팀장/.test(m.dir))all.push(Object.assign({no:no},m))})});
+    all.sort(function(a,b){return a.at<b.at?1:-1});
+    t.textContent="팀장";b.innerHTML='<div><h3>최근 대화</h3>'+(all.length?'<div class="talk">'+all.slice(0,6).map(function(x){return '<div><span>'+esc(hm(Date.parse(x.at)))+' · '+x.no+'번 · '+esc(x.dir)+'</span>'+esc(clean(x.subject))+'</div>'}).join("")+'</div>':'<div class="muted">주고받은 말 없음</div>')+'</div>';
+    say.hidden=false;$("plabel").textContent="팀장에게 말하기";return}
+  var my=mine();t.textContent="내 차례 "+my.length+"건";
+  b.innerHTML=my.length?'<div class="mine">'+my.map(function(it){return '<button type="button" data-open="'+it.no+'">'+it.no+' '+esc(clean(it.title))+(it.decide?'<small>'+esc(clean(it.decide))+'</small>':'')+'</button>'}).join("")+'</div>':'<div class="muted">지금 정할 일이 없습니다.</div>';
+  say.hidden=true}
+function openPanel(p,from){if(parent!==window){try{parent.postMessage({board:"pick",no:p.t==="desk"?+p.id||0:0},location.origin)}catch(e){}return} // inside the board the right chat panel is the one place to talk
+  document.body.classList.add("popen");var same=PANEL&&PANEL.t===p.t&&String(PANEL.id)===String(p.id);PANEL=p;LASTFOCUS=from||document.activeElement;
+  if(!same){$("ptext").value="";$("pmsg").textContent="";$("pmsg").className="pmsg"}
+  fillPanel();markPressed();var el=$("panel");el.classList.add("open");el.setAttribute("aria-hidden","false");
+  setTimeout(function(){($("psay").hidden?$("pclose"):$("ptext")).focus()},30)}
+function closePanel(){PANEL=null;document.body.classList.remove("popen");var el=$("panel");el.classList.remove("open");el.setAttribute("aria-hidden","true");markPressed();if(LASTFOCUS&&document.contains(LASTFOCUS))LASTFOCUS.focus()}
+document.addEventListener("click",function(e){var d=e.target.closest("[data-desk]"),l=e.target.closest("[data-lead]"),t=e.target.closest("[data-tray]"),o=e.target.closest("[data-open]");
+  if(d)openPanel({t:"desk",id:d.dataset.desk},d);else if(l)openPanel({t:"lead",id:0},l);else if(t)openPanel({t:"tray",id:0},t);
+  else if(o){var w=deskEl(o.dataset.open);if(w)openPanel({t:"desk",id:o.dataset.open},w);else location.href="/"}});
+$("pclose").addEventListener("click",closePanel);
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&PANEL)closePanel()});
+function send(){var v=$("ptext").value.trim(),m=$("pmsg"),btn=$("psend");if(!v||!PANEL)return;var no=PANEL.t==="desk"?+PANEL.id:0;
+  if(DEMO){m.className="pmsg";m.textContent="시험 화면이라 보내지 않았습니다.";return}
+  btn.disabled=true;m.className="pmsg";m.textContent="보내는 중…";
+  fetch("say",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({no:no,text:v,act:""})}).then(function(r){
+    btn.disabled=false;if(!r.ok)throw 0;$("ptext").value="";m.textContent="팀장에게 보냈습니다."}).catch(function(){btn.disabled=false;m.className="pmsg err";m.textContent="팀장 창에 보내지 못했습니다. 다시 보내세요."})}
+$("psend").addEventListener("click",send);
+$("ptext").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();send()}});
+RM.addEventListener&&RM.addEventListener("change",render);
+
+/* ---------- data ---------- */
+function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
+function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load()]).then(function(x){if(!x[0])return;D=x[0];LV=x[1]||{};FD=x[2]||{};render();checkMail()})}
+function demo(kind){var T=Date.now(),iso=function(m){var d=new Date(T-m*6e4);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19)};
+  if(kind==="empty"){D={items:[]};LV={workers:[],prs:[]};FD={};render();checkMail();return}
+  var titles=["주문 표: 열 고정 단추","분류 트리: 끌어 놓기로 옮기기","상품 일괄 등록 엑셀 받기","영수증 미리보기 글꼴","장바구니 저장 오류","쿠폰 날짜 검사","배송지 자동 채우기","주문 이력 검색 속도","요금제 비교 화면","회원 목록 정렬","등급 코드 이름 바꾸기","검색: 추천어 채우기","권한 없는 화면 안내","비밀번호 바뀜 알림 메일","송장 인쇄 쪽 나눔"];
+  var ph=["조사","고치기","검사"],it=[],prs=[];
+  titles.forEach(function(t,i){var no=101+i,st=i>=13?"todo":i%5===3?"ready":"run";var o={no:no,title:t,state:st,phase:ph[i%3],short:"팀원이 "+ph[i%3]+" 중 · 고친 뒤 develop PR",dispatch:["d"+no]};
+    if(i===2)o.decide="기존 엑셀 양식을 그대로 받을지, 새 양식만 받을지";if(i===8)o.decide="비교 화면을 두 칸으로 볼지 한 칸 겹쳐 볼지";
+    if(i%4===1&&st!=="todo"){o.pr=[2900+i];prs.push({id:2900+i,check:i===5?"검사 실패":i===9?"검사 통과":"검사 중",dest:"develop"})}
+    it.push(o)});
+  ["주문 한 바퀴 써 보기","스테이징 배포 승인","새 앱 판 설치 확인","반품 사유 목록 고르기","환불 정책 정하기","표 색 정하기"].forEach(function(t,i){it.push({no:120+i,title:t,state:i%2?"user":"wait",decide:i%2?"":"추천: 안 A"})});
+  D={items:it};LV={workers:it.filter(function(x){return x.state==="run"}).map(function(x,i){return {title:x.title,dispatch:"d"+x.no,idle:i===4}}),prs:prs};
+  FD={};it.slice(0,13).forEach(function(x,i){FD[x.no]=[{id:"m"+x.no+"a",at:iso(90-i*5),dir:"팀장 → 팀원",kind:"지시",subject:x.title+" 시작하세요"},{id:"m"+x.no+"b",at:iso(40-i*2),dir:"팀원 → 팀장",kind:"소식",subject:"원인을 찾았습니다. 고치는 중입니다"}]});
+  render();checkMail();
+  var n=0;setInterval(function(){var x=it[n%13],up=n%2===0;n++;FD[x.no].push({id:"live"+n,at:iso(0),dir:up?"팀원 → 팀장":"팀장 → 팀원",kind:"소식",subject:up?"검사 통과했습니다":"다음 단계로 넘어가세요"});render();checkMail()},4000)}
+if(DEMO)BoardKinds.load().then(function(){demo(DEMO)});
+else{load();setInterval(load,30000);try{new EventSource("events").onmessage=load}catch(e){}}
+})();
+
+// inside the full board (index.html 「사무실」 보기): no own header
+if(/[?&]embed=1/.test(location.search)){var _h=document.querySelector("header.top");if(_h)_h.style.display="none";document.documentElement.classList.add("embed")}

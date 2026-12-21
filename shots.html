@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>전후 캡처</title>
+<style>
+body{margin:0;background:#f4f4f6;color:#1d1d1f;font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif}
+h1{font-size:18px;margin:16px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 16px 20px}
+.cell{background:#fff;border:1px solid #e3e3e8;border-radius:10px;padding:8px}
+.cell b{display:block;font-size:12.5px;color:#6b6b73;margin-bottom:6px}
+.cell img{width:100%;display:block;border-radius:6px}
+.one{grid-template-columns:1fr}
+.none{color:#6b6b73;margin:16px}
+</style>
+</head>
+<body>
+<h1 id="h">전후 캡처</h1>
+<div id="out"></div>
+<script>
+// shots.html?d=<folder under features>&t=<title>: before/ and after/ (or bar-before/ · bar-after/) side by side by file name
+var q=new URLSearchParams(location.search),d=(q.get("d")||"").replace(/^\/+|\/+$/g,""),out=document.getElementById("out");
+document.getElementById("h").textContent=q.get("t")||"전후 캡처";
+function list(sub){return fetch("/f/"+d+"/"+sub+"/").then(function(r){return r.ok?r.text():""}).then(function(h){
+  return (h.match(/href="([^"]+\.(png|jpe?g|gif|webp))"/gi)||[]).map(function(m){return decodeURIComponent(m.slice(6,-1))})}).catch(function(){return []})}
+function img(sub,f){return '<img loading="lazy" src="/f/'+d+'/'+sub+'/'+encodeURIComponent(f)+'">'}
+var pairs=[["before","after","고치기 전","고친 뒤"],["bar-before","bar-after","고치기 전","고친 뒤"]];
+Promise.all(pairs.map(function(p){return Promise.all([list(p[0]),list(p[1])])})).then(function(res){
+  var html="";
+  res.forEach(function(r,i){var p=pairs[i],b=r[0],a=r[1],names=Array.from(new Set(b.concat(a))).sort();
+    names.forEach(function(n){var hb=b.indexOf(n)>=0,ha=a.indexOf(n)>=0;
+      html+='<div class="row'+(hb&&ha?"":" one")+'">'+(hb?'<div class=cell><b>'+p[2]+' · '+n+'</b>'+img(p[0],n)+'</div>':"")+(ha?'<div class=cell><b>'+p[3]+' · '+n+'</b>'+img(p[1],n)+'</div>':"")+'</div>'})});
+  out.innerHTML=html||'<div class=none>이 폴더에 전후 캡처가 없습니다.</div>'});
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>작업 현황판 — 그래프</title>
+<link rel="stylesheet" href="graph.css">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F4F5F7;color:#1A1C21;font-family:'Noto Sans KR','Apple SD Gothic Neo',system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+.page{padding:24px 32px 48px;display:flex;flex-direction:column;gap:16px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:22px}
+.sub{font-size:13px;color:#5B616E}
+</style>
+</head>
+<body>
+<div class="page">
+  <header><h1>작업 현황판</h1><span class="sub" id="upd"></span><a class="sub" href="/" style="margin-left:auto">전체 현황판으로</a></header>
+  <div class="glegend">
+    <span><span class="st done" style="width:22px;height:16px"></span>지난 단계</span>
+    <span><span class="st cur" style="width:22px;height:16px;box-shadow:none"></span>지금 하는 단계</span>
+    <span><span class="st cur wait" style="width:22px;height:16px"></span>기다리는 단계</span>
+    <span><span class="st" style="width:22px;height:16px"></span>남은 단계</span>
+    <span><span class="st blocked" style="width:22px;height:16px"></span>막힘</span>
+    <span class="sub">할 일마다 한 줄 · 병합 대기에서 같은 PR · 가지 · 배포 환경으로 모임</span>
+  </div>
+  <div class="gwrap" id="g"><svg class="gedges"></svg><div class="ggrid"></div></div>
+</div>
+<script src="kinds.js"></script>
+<script src="graph.js"></script>
+<script>
+var D=null,LV=null,SG=null,R=document.getElementById("g");
+function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
+function show(){if(D)document.getElementById("upd").textContent="진행 중인 할 일 "+drawGraph(R,D,LV,SG)+"개"}
+function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("stages.json"),BoardKinds.load()]).then(function(x){if(x[0]){D=x[0];LV=x[1];SG=x[2];show()}})}
+load();setInterval(load,30000);addEventListener("resize",show);
+try{new EventSource("events").onmessage=function(){load()}}catch(e){}
+</script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# Only the board's code is tracked. Everything else in this folder is one machine's data
+# (cards, talk, settings, the lead's inbox, uploads, logs) and stays out of the repository.
+/*
+!/.gitignore
+!/README.md
+!/AGENTS.md
+!/server.py
+!/board.sh
+!/reply.sh
+!/mirror-hook.py
+!/inbox-hook.py
+!/install.sh
+!/uninstall.sh
+!/kinds.json
+!/kinds.js
+!/index.html
+!/graph.html
+!/graph.css
+!/graph.js
+!/office.html
+!/office.css
+!/office.js
+!/chat.css
+!/chat.js
+!/shots.html
+!/status.example.json
+!/config.example.json
