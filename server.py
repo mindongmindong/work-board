@@ -46,7 +46,7 @@ def load_config():
         "notify": c.get("notify", True) is not False,
         "orca": os.path.expanduser(c.get("orca") or "/Applications/Orca.app/Contents/Resources/bin/orca"),
         "twg": os.path.expanduser(c.get("twg") or "~/.local/bin/twg"),
-        # inax: Bitbucket is read with this token file (user:token, never printed); twg only when the file is missing
+        # Bitbucket is read with this token file (user:token, never printed); twg only when the file is missing
         "bb_auth": os.path.expanduser(c.get("bb_auth") or "~/.config/bitbucket_auth"),
         "repo": c.get("repo") or "",
         "run": c.get("run") or "",
@@ -262,7 +262,7 @@ def say_orca(subject, body):
 
 
 def bb_get(path):
-    """inax: GET https://api.bitbucket.org/2.0/<path> with the token file as basic auth; None on any failure."""
+    """GET https://api.bitbucket.org/2.0/<path> with the token file as basic auth; None on any failure."""
     import base64, urllib.request
     try:
         auth = open(BB_AUTH).read().strip()
@@ -305,7 +305,7 @@ STATE_WORD = {"working": "일하는 중", "waiting": "내 답 기다림", "block
 
 
 def collect_chats():
-    """inax (orca mode): every chat on this Orca, old ones too, so the person sees which are idle and can close them."""
+    """(orca mode) every chat on this Orca, old ones too, so the person sees which are idle and can close them."""
     d = sh_json(ORCA, "agent", "list", "--json")
     if d is None:
         return None

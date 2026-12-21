@@ -259,7 +259,7 @@ html.embed .page{padding-top:24px}
 .otoast button{height:28px;padding:0 10px;border:0;border-radius:var(--ds-shape-radius-075);background:none;color:var(--ds-color-text-inverse);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline}
 .otoast button:hover{background:rgba(255,255,255,.12)}
 
-/* ---------- the canvas: the org chart on the inAX canvas (graph.css .cvw, canvas.js), every seat a white DS card ----------
+/* ---------- the canvas: the org chart on the DS canvas (graph.css .cvw, canvas.js), every seat a white DS card ----------
    All seats (사장 · 팀장 · 서류함 · each desk) are the same card: white, 1px border-subtle, radius 150, no shadow,
    picture · name · one status line inside it. Bubbles hang on a card: a desk's above it (tail down to the member),
    the 사장's and the 팀장's beside it (tail toward the seat). Selected = a 2px strong border, nothing tinted. */

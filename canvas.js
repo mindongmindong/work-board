@@ -1,4 +1,4 @@
-/* The inAX canvas shared by the 그래프 and the 사무실: an endless dotted ground (CSS .cvw in graph.css), the zoom bar
+/* The DS canvas shared by the 그래프 and the 사무실: an endless dotted ground (CSS .cvw in graph.css), the zoom bar
    (− · % · + · 화면에 맞추기) top right, the minimap bottom right, drag to move, ctrl/⌘ + wheel or a trackpad pinch to zoom
    around the pointer. Zoom and position are kept in localStorage under `key`, so a reload opens the same view.
    The ground reaches ROOM px past every side of the drawing, so it can always be moved, also when it is small.

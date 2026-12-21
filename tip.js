@@ -1,4 +1,4 @@
-/* The board's tooltip, in the inAX DS Tooltip look (packages/ui primitives/tooltip.tsx, tone "inverse"): dark inverse
+/* The board's tooltip, in the DS Tooltip look (packages/ui primitives/tooltip.tsx, tone "inverse"): dark inverse
    fill, inverse text, 13px, radius 8, a small arrow, 300ms delay, above the element (below when there is no room).
    Any element with a title gets it: the title moves to data-tip on first hover so the browser's own grey box never
    shows, and titles added later work the same way. Not for frames (an iframe's title names the frame for screen

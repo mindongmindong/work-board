@@ -199,7 +199,7 @@ body.chat-open .chat-panel{display:flex}
 @media (prefers-reduced-motion:reduce){.chat *,.chat{transition:none!important;animation:none!important;scroll-behavior:auto!important}.shim{-webkit-text-fill-color:var(--ds-color-text-subtle)}}
 /* resize grip on the left edge */
 .chat-grip{position:absolute;left:-4px;top:0;bottom:0;width:8px;cursor:col-resize;z-index:2;touch-action:none}
-/* the DS panel edge (inax-next side-bar.css .ds-edge-line): a 2px focus-ring line, darkest at the pointer and fading
+/* the DS panel edge (the product side-bar.css .ds-edge-line): a 2px focus-ring line, darkest at the pointer and fading
    out 380px above and below it; it shows after a short hover or while dragging, the keyboard focus fills the area */
 .chat-grip::after{content:"";position:absolute;left:3px;top:0;bottom:0;width:2px;background:var(--ds-color-focus-ring);pointer-events:none;opacity:0;
   transition:opacity var(--ds-motion-duration-fast) var(--ds-motion-easing-standard);
