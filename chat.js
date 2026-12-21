@@ -223,11 +223,12 @@ function drawFilt(){var b=$("chFilt"),on=MODE==="conv"&&!CONV;b.hidden=!on;if(!o
   var t=function(v,inner,lb){var cur=String(FILT)===String(v);return '<button type="button" class="cc'+(v===""?" all":"")+'" data-filt="'+v+'" aria-pressed="'+cur+'"'+(lb?' title="'+e(lb)+'"':'')+'>'+inner+'</button>'};
   var h=t("","<span>모두</span>","모든 말 (팀원 소식 빼고)")+t("mail","<span>팀원 소식</span>","팀원이 보낸 메일만")+'<span class="sep" aria-hidden="true"></span>'+
     (function(ks){var all=FMORE||ks.length<=FSHOW+1,vis=all?ks:ks.slice(0,FSHOW);if(!all&&FILT&&FILT!=="mail"&&vis.indexOf(+FILT)<0)vis=vis.concat([+FILT]);
-      return vis.map(function(no){return t(no,(topicNo(no)?'':'<b>'+no+'</b>')+'<span>'+e(title(no))+'</span>',topicNo(no)?title(no)+" 주제 말만":no+"번 카드 말만")}).join("")+
+      return vis.map(function(no){return topicNo(no)?t(no,'<span>'+e(title(no))+'</span>',title(no)+" 주제 말만"):
+        t(no,'<i class="pfi" style="background-image:url(art/penguin/'+e(PENG[no%PENG.length])+'-work.png)"></i><b>'+no+'</b>',no+"번 "+title(no)+" · 이 카드 말만")}).join("")+
         (ks.length>FSHOW+1?'<button type="button" class="cc more" data-fmore aria-expanded="'+all+'">'+(all?"접기":"+"+(ks.length-FSHOW))+'</button>':"")})(tags());
   if(b.innerHTML!==h)b.innerHTML=h}
-// the bar wraps instead of scrolling sideways: the newest rooms show, the rest open under 「+N」 (a picked tag is always among the first)
-var FSHOW=5,FMORE=false;
+// the bar wraps instead of scrolling sideways: a card is its penguin and number only, the newest ten show, the rest open under 「+N」 (a picked tag is always among the first)
+var FSHOW=10,FMORE=false;
 function setFilt(v){FILT=v==null?"":String(v);SV("chatFilt",FILT);lastSig="";drawFilt();drawConv(true);toBottom(true)}
 function nearBottom(){return LOG.scrollHeight-LOG.scrollTop-LOG.clientHeight<48}
 function toBottom(now){var b=LOG.style.scrollBehavior;if(now)LOG.style.scrollBehavior="auto";LOG.scrollTop=LOG.scrollHeight;LOG.style.scrollBehavior=b;$("chNew").hidden=true}

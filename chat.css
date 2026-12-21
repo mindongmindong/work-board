@@ -275,6 +275,8 @@ body.chat-resizing iframe{pointer-events:none}
 
 /* a card's mark beside the speaker: its member's penguin (head only) and number */
 .cc.pf{gap:4px;padding:0 7px 0 2px;height:22px;border-radius:11px}
-.cc.pf i{width:20px;height:20px;border-radius:50%;background-color:var(--ds-color-bg-subtle);background-size:170%;background-position:50% 66%;background-repeat:no-repeat;flex:none}
+.cc.pf i,.chat-filt .pfi{width:20px;height:20px;border-radius:50%;background-color:var(--ds-color-bg-subtle);background-size:170%;background-position:50% 66%;background-repeat:no-repeat;flex:none}
 .pfa{color:var(--ds-color-text-subtlest);font-size:13px;margin:0 -2px}
 .grp.me .pfa{display:none}
+.chat-filt .pfi{width:20px;height:20px;margin-left:-6px}
+.chat-filt .cc:has(.pfi){padding:0 8px 0 4px;gap:4px}
