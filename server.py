@@ -554,6 +554,29 @@ def stage_of(it, ks=None):
     return s[0]
 
 
+# The 서류함 (office view): a card's links are its outputs (시안, 문서, 캡처). Links carry no time, so this file keeps
+# when the server first saw each href and on which card; a link's own "at" wins on the page. The first run dates the
+# links already there by their card's time, so they don't all look new.
+OUTPUTS = os.path.join(HERE, "outputs.json")
+
+
+def note_outputs(items, now):
+    try:
+        seen = json.load(open(OUTPUTS))
+        fresh = False
+    except Exception:
+        seen, fresh = {}, True
+    changed = fresh
+    for it in items:
+        for ln in it.get("links") or []:
+            h = isinstance(ln, dict) and ln.get("href")
+            if h and h not in seen:
+                seen[h] = {"first": (it.get("since") or it.get("added") or now) if fresh else now, "card": it.get("no")}
+                changed = True
+    if changed:
+        write_json(OUTPUTS, seen, None)
+
+
 def toucher():
     last = None
     while True:
@@ -591,6 +614,7 @@ def toucher():
                     write_json(STAGES, stages, None)
                 if changed:
                     write_json(TOUCHED, seen, None)
+                note_outputs(items, now)
         except Exception:
             pass
         time.sleep(2)
@@ -673,7 +697,7 @@ class Handler(SimpleHTTPRequestHandler):
             last = None
             try:
                 while True:
-                    m = (os.path.getmtime(STATUS), os.path.getmtime(LIVE) if os.path.exists(LIVE) else 0, os.path.getmtime(TOUCHED) if os.path.exists(TOUCHED) else 0, os.path.getmtime(FEED) if os.path.exists(FEED) else 0)
+                    m = (os.path.getmtime(STATUS), os.path.getmtime(LIVE) if os.path.exists(LIVE) else 0, os.path.getmtime(TOUCHED) if os.path.exists(TOUCHED) else 0, os.path.getmtime(FEED) if os.path.exists(FEED) else 0, os.path.getmtime(OUTPUTS) if os.path.exists(OUTPUTS) else 0)
                     if m != last:
                         last = m
                         self.wfile.write(b"data: changed\n\n")

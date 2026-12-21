@@ -141,3 +141,49 @@ body.popen .page{padding-right:428px}
 /* 사장 말풍선: warm edge so the two speakers read apart */
 .bubble.boss-say{border-color:#E2C98F;max-width:300px;box-shadow:0 2px 6px rgba(120,80,20,.08)}
 .bubble.boss-say::after{border-color:#E2C98F}
+
+/* 서류함: right of the lead desk; the count of outputs on the top drawer, a red 「새 N」 for ones not opened yet */
+.cabzone{display:flex;align-items:flex-end;justify-content:flex-start}
+.cab{gap:4px;padding:8px 12px;min-width:150px}
+.cab svg{width:130px;height:160px}
+.cab .role{font-size:13px;font-weight:700;color:#3F4451}
+.cab .cl{font-size:12px;color:#5B616E}
+.cab .cl b{color:#1A1C21}
+.cnew{position:absolute;top:2px;right:2px;display:inline-flex;align-items:center;gap:4px;background:#DC2626;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:2px 8px 2px 6px;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.cnew i{width:7px;height:7px;border-radius:50%;background:#fff}
+.cab.has-new{background:#FEF2F2;box-shadow:inset 0 0 0 2px #FCA5A5}
+
+/* 서류함 panel rows */
+.outs{display:flex;flex-direction:column;gap:6px}
+.out{display:flex;flex-direction:column;gap:3px;text-decoration:none;color:inherit;border:1px solid #E3E5E9;border-radius:8px;padding:8px 10px;background:#fff}
+.out:hover{border-color:#93B4F8}
+.out:focus-visible{outline:2.5px solid #1E4FD8;outline-offset:1px}
+.out .ot{display:flex;align-items:center;gap:6px}
+.out .ol{flex:1;color:#1D4ED8}
+.out.new{border-color:#FCA5A5}
+.out.new .ol{font-weight:700}
+.ok{flex:none;font-size:11px;font-weight:700;border-radius:5px;padding:0 6px}
+.ok.mock{background:#EEF4FF;color:#1D4ED8}.ok.doc{background:#F5F0FF;color:#5B21B6}.ok.shot{background:#ECFDF5;color:#047857}.ok.link{background:#EEF0F3;color:#3F4451}
+.nw{flex:none;font-size:11px;font-weight:800;color:#fff;background:#DC2626;border-radius:5px;padding:0 6px}
+.out .om{font-size:11.5px;color:#5B616E;display:flex;gap:5px;align-items:baseline}
+.out .om .bno{flex:none}
+.mdh{font-size:12px;color:#3F4451;border-left:3px solid #DDD6FE;padding-left:7px}
+.mdh:empty{display:none}
+/* a small page preview: the page drawn at 1280 wide, scaled to the panel */
+.pv{display:block;position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;border:1px solid #E3E5E9;border-radius:6px;background:#F9FAFB;margin-top:3px}
+.pv iframe{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform:scale(.2375);transform-origin:0 0;pointer-events:none;background:#fff}
+.pv.img img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.past summary{cursor:pointer;font-size:12px;color:#5B616E;font-weight:600;margin-bottom:6px}
+.psay[hidden]{display:none}
+.mdh{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* outputs grouped by card, the maker's face at the head */
+.og{display:flex;flex-direction:column;gap:6px;margin-bottom:12px}
+.oh{display:flex;align-items:center;gap:8px}
+.face{width:30px;height:30px;flex:none}
+.ohn{display:flex;flex-direction:column;min-width:0}
+.ohw{font-size:12.5px;font-weight:700;color:#1A1C21;display:flex;gap:6px;align-items:center}
+.oht{font-size:11.5px;color:#5B616E;display:flex;gap:5px;align-items:baseline}
+.oht .bno{flex:none}
+.og .outs{padding-left:38px}
+.out .oat{flex:none;font-size:11px;color:#5B616E}
+.desk.lit{box-shadow:inset 0 0 0 2px #2563EB;background:rgba(37,99,235,.06)}
