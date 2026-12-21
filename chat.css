@@ -85,11 +85,22 @@ body.chat-open .chat-panel{display:flex}
 .chat-empty{margin:auto;text-align:center;color:var(--ds-color-text-subtle);font-size:14px;line-height:22px;padding:32px 24px}
 .chat-day{display:flex;align-items:center;gap:12px;font-size:13px;line-height:18px;font-weight:600;color:var(--ds-color-text-subtle)}
 .chat-day::after{content:"";flex:1;height:1px;background:var(--ds-color-border-subtlest)}
+/* one group = one sender's run on one card: avatar · name first, then the card chip (only when the card changes) and
+   the time in quieter text; groups sit 24 apart with a thin line between them so each word's start reads at once */
 .grp{display:flex;flex-direction:column;gap:8px;min-width:0}
-.grp .src{display:flex;align-items:center;gap:6px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);flex-wrap:wrap}
-.grp.me .src{justify-content:flex-end}
+.grp+.grp{border-top:1px solid var(--ds-color-border-subtlest);padding-top:20px}
+.grp .src{display:flex;align-items:center;gap:6px;font-size:13px;line-height:20px;color:var(--ds-color-text-subtle);flex-wrap:wrap;min-height:24px}
+.grp.me .src{flex-direction:row-reverse;justify-content:flex-start}
+.grp.me .src .av{margin:0 0 0 2px}
 .grp .src .who{font-weight:600;color:var(--ds-color-text-strong)}
+.grp .src .to{color:var(--ds-color-text-subtle)}
+.grp .src .cc{margin-left:2px}
 .grp .src time{font-size:12px;color:var(--ds-color-text-subtlest)}
+.av{width:24px;height:24px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;font-weight:600;margin-right:2px}
+.av.lead{background:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse)}
+.av.me{background:var(--ds-color-bg-neutral-subtle);color:var(--ds-color-text-base)}
+.av.wk{background:var(--ds-color-bg-base);color:var(--ds-color-text-base);border:1px solid var(--ds-color-border-base)}
+.grp>.msg.lead,.grp>.wl,.grp>.fin,.grp>.shim{margin-left:32px}
 /* card chip: number + short title, opens that card's talk; no colour per card */
 .chat .cc{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 6px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-base);font:inherit;font-size:12px;line-height:16px;color:var(--ds-color-text-base);cursor:pointer;white-space:nowrap;max-width:200px;min-width:0}
 .chat .cc b{font-weight:600;color:var(--ds-color-text-strong)}
@@ -110,7 +121,6 @@ body.chat-open .chat-panel{display:flex}
 .msg .pics img{display:block;max-width:200px;max-height:160px;object-fit:cover}
 /* 팀장: plain text, no bubble */
 .msg.lead{gap:8px;font-size:14px;line-height:24px;color:var(--ds-color-text-strong)}
-.msg.lead .morebtn{align-self:flex-start;margin-left:-10px}
 /* 팀원 지시 · 보고: one 36 row each inside a bordered group, opens in place */
 .wl{display:flex;flex-direction:column;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);overflow:hidden}
 .wr{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;font:inherit;font-size:13px;line-height:18px;color:var(--ds-color-text-base);background:var(--ds-color-bg-base);border:0;width:100%;text-align:left;cursor:pointer}

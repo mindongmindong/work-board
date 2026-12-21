@@ -61,6 +61,10 @@ function mug(){return '<g><rect x="146" y="85" width="12" height="12" rx="2.5" f
   '<g class="steam" stroke="#B9C0CB" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M149 81 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M155 81 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>'}
 function papers(label){var s="";for(var i=4;i>=0;i--)s+='<path d="M'+(124+i*1.5)+' '+(80-i*3)+' l34 0 l6 10 l-34 0 Z" fill="'+(i%2?"#FFFFFF":"#F3F4F6")+'" stroke="#C9CDD5" stroke-width=".8"/>';
   return s+(label?'<text x="146" y="75" text-anchor="middle" font-size="10" font-weight="600" fill="#3F4451">'+esc(label)+'</text>':'')}
+// the card the board's chat panel is on: its desk is marked (the board posts {board:"sel",no})
+var SELNO=0;
+addEventListener("message",function(e){if(e.origin!==location.origin||!e.data||e.data.board!=="sel")return;SELNO=+e.data.no||0;
+  [].forEach.call(document.querySelectorAll(".desk[data-desk]"),function(b){var on=SELNO&&b.dataset.desk===String(SELNO);b.classList.toggle("sel",!!on);if(on)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")})});
 function deskSvg(o){var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">';
   s+='<ellipse cx="100" cy="134" rx="94" ry="9" fill="'+(k==="hand"?"rgba(220,38,38,.16)":"rgba(0,0,0,.06)")+'"/>';
   if(k==="empty")return s+'<g transform="translate(14 6)">'+chair()+'</g>'+deskTop()+monitor("","none")+papers("시작 전")+'</svg>';
@@ -126,7 +130,7 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   var h="";ds.forEach(function(d){var id=d.no||d.key;
     var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
     var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.calm?d.step+" · 할 일 없음":d.held?"직접 할 일 기다림":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
-    h+='<button type="button" class="desk '+d.kind+(d.held?" held":"")+'" data-desk="'+esc(id)+'" aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
+    var on=d.no&&d.no===SELNO;h+='<button type="button" class="desk '+d.kind+(d.held?" held":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
       '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span>'+
       (d.kind==="hand"||d.held?'<span class="bd warning">'+(d.held?"직접 할 일":"결정 기다림")+'</span>':d.bad?'<span class="bd danger">검사 실패</span>':'')+
       (d.why&&!(d.kind==="hand"&&!d.it.decide)?'<span class="why'+(d.calm?" calm":"")+'">'+esc(d.kind==="hand"||d.held?clean(d.it&&d.it.decide||d.it&&d.it.short||""):d.bad?"팀원이 고치는 중":d.why)+'</span>':'')+'</button>'});

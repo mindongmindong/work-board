@@ -8,7 +8,6 @@ var LS=function(k,d){try{var v=JSON.parse(localStorage.getItem(K+k));return v==n
 var SV=function(k,v){try{localStorage.setItem(K+k,JSON.stringify(v))}catch(e){}};
 var OPEN=LS("chatOpen",true),CONV=LS("chatConv",0),MODE=LS("chatMode","conv"),SEEN=LS("chatSeen",null),DONE=LS("chatChips",{});
 var PEND=[],PICS=[],EXP={},MAILX={},DRAFT={},lastSig="",lastCount={},demoFeed=null;
-var LONG_LINES=10,LONG_CHARS=600;
 function $(id){return document.getElementById(id)}
 function e(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function pad(n){return ("0"+n).slice(-2)}
@@ -52,11 +51,6 @@ function md(src){var L=String(src||"").replace(/\r/g,"").split("\n"),out=[],i=0;
     if(!l.trim()){i++;continue}
     var p=[];while(i<L.length&&L[i].trim()&&!(p.length&&isBlock(i)))p.push(inline(L[i++]));out.push("<p>"+p.join("<br>")+"</p>")}
   return out.join("")}
-// where a long reply folds: the last blank line (outside a code block) before LONG_LINES lines, so a table or code block shows whole or not at all
-function foldAt(src){var L=src.split("\n");if(L.length<=LONG_LINES&&src.length<=LONG_CHARS)return src.length;var pos=0,fence=false,best=-1;
-  for(var i=0;i<L.length;i++){if(/^```/.test(L[i]))fence=!fence;if(!fence&&!L[i].trim()&&i>0&&i<=LONG_LINES&&pos<=LONG_CHARS)best=pos;pos+=L[i].length+1}
-  if(best<=0){best=0;for(var j=0;j<Math.min(6,L.length);j++)best+=L[j].length+1}return Math.min(best,src.length)}
-// 「정할 것」 다음에 번호 항목이 있으면 그 수 (빠른 답 칩)
 function decisions(src){var s=String(src||""),k=s.search(/정할 것/);if(k<0)return 0;var m=s.slice(k).match(/^\s*\d+[.)]\s+/gm);return m?m.length:0}
 
 // the whole talk: every card's words in one line of time, each one knowing its card (_no)
@@ -154,15 +148,18 @@ function drawList(){var tot=0;var h=convs().map(function(no){var x=no?entries(no
 function lastUser(list){for(var i=list.length-1;i>=0;i--)if(who(list[i])==="me")return i;return -1}
 function chip(no){return no?'<button type="button" class="cc" data-conv="'+no+'" title="'+no+'번 카드 대화로"><b>'+no+'</b><span>'+e(title(no))+'</span></button>':'<span class="cc all"><b>전체</b></span>'}
 function stepTag(s){var m=/^\[([^\]]{1,8})\]\s*/.exec(s||"");return m?[m[1],s.slice(m[0].length)]:["",s||""]}
-function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false;TYPING="";
+// a small avatar says who speaks: 팀장 dark, 나 grey, a worker outlined with its first letter
+function avatar(w,sd){var t=w==="lead"?"팀":w==="me"?"나":String(sd||"팀원").replace(/^팀원\s*/,"").charAt(0)||"원";return '<span class="av '+(w==="lead"?"lead":w==="me"?"me":"wk")+'" aria-hidden="true">'+e(t.toUpperCase())+'</span>'}
+function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false,lastChip=null;TYPING="";
   function close(){if(open){h+="</div>";open=false}}
   list.forEach(function(x,i){var w=who(x),id=x.cid||x.id,no=x._no==null?CONV:x._no,sd=sender(x,no);
     var newDay=!prev||day(prev.at)!==day(x.at);
     var same=!newDay&&prev&&(prev._no==null?CONV:prev._no)===no&&sender(prev,no)===sd&&Date.parse(x.at)-Date.parse(prev.at)<30*60e3;
     var mailRun=same&&w==="mail"&&who(prev)==="mail";
     if(!mailRun&&h.slice(-14)==="<!--wl-open-->")h+="</div>";
-    if(newDay){close();h+='<div class="chat-day" role="separator">'+e(dayName(x.at))+"</div>"}
-    if(!same){close();h+='<div class="grp'+(w==="me"?" me":"")+'"><div class="src">'+(all?chip(no):"")+'<span class="who">'+e(sd)+'</span>'+(w==="mail"?'<span class="to">'+e(mailTo(x))+'</span>':'')+'<time>'+e(hhmm(x.at))+'</time></div>';open=true}
+    if(newDay){close();lastChip=null;h+='<div class="chat-day" role="separator">'+e(dayName(x.at))+"</div>"}
+    if(!same){close();var showChip=all&&no!==lastChip;lastChip=no;
+      h+='<div class="grp'+(w==="me"?" me":"")+(newDay?" first":"")+'"><div class="src">'+avatar(w,sd)+'<span class="who">'+e(sd)+'</span>'+(w==="mail"&&mailTo(x)?'<span class="to">'+e(mailTo(x))+'</span>':'')+(showChip?chip(no):"")+'<time>'+e(hhmm(x.at))+'</time></div>';open=true}
     prev=x;
     if(w==="mail"){var o=!!MAILX[id],st=stepTag(x.subject),done=x.kind==="끝냄";
       if(done){h+='<button type="button" class="fin msgf" data-mail="'+e(id)+'" aria-expanded="'+o+'" tabindex="-1">'+ICON.ok+'<span class="s'+(o?" all":"")+'">'+e(clean(x.subject))+'</span></button>'+(o&&x.body?'<div class="wb solo">'+e(x.body)+'</div>':'');return}
@@ -175,15 +172,14 @@ function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false
       else if(x.state==="failed"||x.fail){cls=" failed";stt='<div class="st bad">보내지 못했습니다<button type="button" class="cb ghost sm" data-retry="'+e(id)+'" data-no="'+no+'">다시 보내기</button></div>'}
       else if(i===lu&&!list.slice(i+1).some(function(y){return who(y)==="lead"})){stt='<div class="st">팀장에게 감</div>';
         // until the 팀장's answer lands, one line says the word is being worked on
-        if(Date.now()-Date.parse(x.at||0)<30*60e3)TYPING='<div class="grp"><div class="src">'+(all?chip(no):"")+'<span class="who">팀장</span></div><div class="shim" role="status">팀장이 읽고 답을 쓰는 중</div></div>'}
+        if(Date.now()-Date.parse(x.at||0)<30*60e3)TYPING='<div class="grp"><div class="src">'+avatar("lead")+'<span class="who">팀장</span>'+(all?chip(no):"")+'</div><div class="shim" role="status">팀장이 읽고 답을 쓰는 중</div></div>'}
       h+='<div class="msg me msgf'+cls+'" tabindex="-1" data-id="'+e(id)+'" aria-label="'+e("내 말 "+hhmm(x.at))+'">'+
         (pics.length?'<div class="pics">'+pics.map(function(p){return '<a href="'+e(p)+'" target="_blank" rel="noopener"><img src="'+e(p)+'" alt="보낸 그림"></a>'}).join("")+"</div>":"")+
         (text?'<div class="bub">'+(x.act&&text.indexOf(x.act)<0?'<span class="act">'+e(x.act)+"</span>":"")+e(text)+"</div>":"")+stt+"</div>";return}
     var src0=x.body||x.subject||"",n=decisions(src0),k=n?src0.search(/^.*정할 것/m):-1,src=k>0?src0.slice(0,k).replace(/\s+$/,""):k===0?"":src0,dec=k>=0?src0.slice(k):"",op=!!EXP[id];
-    var cut=foldAt(src),long=cut<src.length;
     var answered=list.slice(i+1).some(function(y){return who(y)!=="mail"})||Object.keys(feed()).some(function(kk){return (feed()[kk]||[]).some(function(y){return /사용자 → 팀장/.test(y.dir||"")&&(y.at||"")>(x.at||"")})}); // any later word from the user, in any thread, answers it
     var chips=n&&!answered&&!DONE[id]?'<div class="acts" role="group" aria-label="정할 것 빠른 답"><button type="button" class="cb pri sm msgf" tabindex="-1" data-chip="추천대로 해" data-for="'+e(id)+'" data-no="'+no+'" data-n="'+n+'">'+(n>1?"모두 추천대로 해":"추천대로 해")+'</button><button type="button" class="cb ghost sm msgf" tabindex="-1" data-chip="보류" data-for="'+e(id)+'" data-no="'+no+'" data-n="'+n+'">보류</button><button type="button" class="cb ghost sm msgf" tabindex="-1" data-chip="" data-for="'+e(id)+'" data-no="'+no+'">다르게 말하기</button></div>':"";
-    h+='<div class="msg lead msgf" tabindex="-1" data-id="'+e(id)+'" aria-label="'+e("팀장 답 "+hhmm(x.at))+'">'+(src?'<div class="md'+(long&&!op?" cut":"")+'">'+md(long&&!op?src.slice(0,cut):src)+"</div>":"")+(long?'<button type="button" class="cb ghost sm morebtn msgf" tabindex="-1" data-more="'+e(id)+'" aria-expanded="'+op+'">'+(op?"접기":"더 보기")+"</button>":"")+
+    h+='<div class="msg lead msgf" tabindex="-1" data-id="'+e(id)+'" aria-label="'+e("팀장 답 "+hhmm(x.at))+'">'+(src?'<div class="md">'+md(src)+"</div>":"")+
       (dec?'<div class="md dec">'+md(dec)+"</div>":"")+chips+"</div>"});
   if(h.slice(-14)==="<!--wl-open-->")h+="</div>";close();
   return h.replace(/<!--wl-open-->/g,"")+TYPING}
@@ -268,7 +264,6 @@ LOG.addEventListener("scroll",function(){if(nearBottom())$("chNew").hidden=true}
 $("chNew").addEventListener("click",function(){toBottom();LOG.focus()});
 LOG.addEventListener("click",function(ev){var t=ev.target,b;
   if(b=t.closest("[data-conv]")){pick(+b.dataset.conv,false);return}
-  if(b=t.closest("[data-more]")){EXP[b.dataset.more]=!EXP[b.dataset.more];drawConv(true);return}
   if(b=t.closest("[data-mail]")){MAILX[b.dataset.mail]=!MAILX[b.dataset.mail];drawConv(true);return}
   if(b=t.closest("[data-retry]")){var no=+b.dataset.no||0,p=PEND.filter(function(q){return q.cid===b.dataset.retry})[0];
     if(!p){var x=entries(no).filter(function(y){return (y.cid||y.id)===b.dataset.retry})[0];if(x)p={cid:x.cid||cid(),no:no,text:(x.body||x.subject||"").replace(/ \(팀장 창에 못 보냄\)$/,""),act:x.act||(x.kind==="결정"&&!x.body?x.subject.replace(/ \(팀장 창에 못 보냄\)$/,""):""),imgs:x.imgs||[],at:x.at}}

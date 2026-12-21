@@ -260,7 +260,7 @@ var SUB={office:"할 일마다 책상 하나 · 책상을 누르면 오른쪽 �
 function showView(){[].forEach.call(document.querySelectorAll(".view"),function(v){v.hidden=v.dataset.v!==VIEW});
   [].forEach.call(document.querySelectorAll(".tabrow [data-view]"),function(b){b.setAttribute("aria-selected",b.dataset.view===VIEW)});
   document.getElementById("teamsub").textContent=SUB[VIEW];
-  var ob=document.getElementById("obox");if(VIEW==="office"&&!ob.src)ob.src="office.html?embed=1";
+  var ob=document.getElementById("obox");if(VIEW==="office"&&!ob.src){ob.addEventListener("load",function(){if(window.boardSelect)window.boardSelect(SEL)});ob.src="office.html?embed=1"}
   if(VIEW==="graph")paintGraph()}
 document.querySelector(".tabrow").addEventListener("click",function(e){var b=e.target.closest("[data-view]");if(!b)return;VIEW=b.dataset.view;localStorage.setItem("boardTab",VIEW);showView()});
 document.querySelector(".tabrow").addEventListener("keydown",function(e){if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;var i=TABS.indexOf(VIEW)+(e.key==="ArrowRight"?1:-1);VIEW=TABS[(i+TABS.length)%TABS.length];localStorage.setItem("boardTab",VIEW);showView();document.querySelector('.tabrow [data-view="'+VIEW+'"]').focus()});
@@ -287,7 +287,8 @@ addEventListener("resize",function(){if(VIEW==="graph")paintGraph()});
 function readOne(no){var it=last&&last.items.filter(function(x){return x.no===no})[0];if(!it||!mark(it))return;seen[it.no]=snap(it);saveSeen();render(last)}
 // the card the chat panel shows is marked in the list and the kanban (chat.js calls this)
 window.boardSelect=function(no){SEL=+no||0;[].forEach.call(document.querySelectorAll("[data-no]"),function(e){e.classList.toggle("sel",+e.dataset.no===SEL)});
-  [].forEach.call(document.querySelectorAll(".gwrap .task"),function(e){e.classList.toggle("sel",e.dataset.id==="c:"+SEL)})};
+  [].forEach.call(document.querySelectorAll(".gwrap .task"),function(e){e.classList.toggle("sel",e.dataset.id==="c:"+SEL)});
+  var of=document.getElementById("obox");try{if(of&&of.contentWindow)of.contentWindow.postMessage({board:"sel",no:SEL},location.origin)}catch(e){}};
 var P=document.querySelector(".page");
 var V=document.getElementById("viewer"),VF=document.getElementById("vframe");
 // a link (시안 · 비교 페이지) opens over the board; outside pages refuse to show inside another page, so they get a new window

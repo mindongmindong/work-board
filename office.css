@@ -185,3 +185,7 @@ body{background:var(--ds-color-bg-base)}
 .lg.work{background:var(--ds-color-neutral-800)}.lg.rest{background:var(--ds-color-neutral-400)}.lg.hand{background:var(--ds-color-warning-500)}
 .sum .red b{color:var(--ds-color-text-warning)}
 html.embed .page{padding-top:24px}
+
+/* the desk whose card the chat panel is on: a 2px strong line around it (DS selected), its name in 600; the others stay */
+.desk.sel{outline:2px solid var(--ds-color-fill-strong);outline-offset:6px;border-radius:var(--ds-shape-radius-150)}
+.desk.sel .name .t{font-weight:600}
