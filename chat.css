@@ -55,7 +55,7 @@ body.chat-open .chat-panel{display:flex}
 .mrow .mq .bdg{margin-right:8px;vertical-align:1px}
 .chat .acts{display:flex;gap:4px;flex-wrap:wrap}
 /* card line: state · step · owner, links, the open decision, details on demand */
-.chat-card{flex:none;padding:12px 20px;border-bottom:1px solid var(--ds-color-border-subtle);display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);max-height:45vh;overflow:auto}
+.chat-card{flex:none;padding:12px 20px;border-bottom:1px solid var(--ds-color-border-subtle);display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);max-height:60vh;overflow:auto}
 .chat-card .ci{display:flex;align-items:center;gap:8px;min-width:0}
 .chat-card .ci .o{display:inline-flex;align-items:center;gap:6px;min-width:0}
 .chat-card .ci .o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -69,13 +69,13 @@ body.chat-open .chat-panel{display:flex}
 .chat-card .cl{display:flex;gap:4px;flex-wrap:wrap}
 .chat-card .cd{font-size:14px;line-height:22px;color:var(--ds-color-text-strong);display:flex;flex-direction:column;gap:8px}
 .chat-card .cd b{font-weight:600}
-.chat-card .cp,.chat-card .ca{display:flex;align-items:center;gap:8px;font-size:13px;line-height:20px;color:var(--ds-color-text-subtle);min-width:0}
+.chat-card .cp,.chat-card .ca{display:flex;align-items:center;gap:8px;font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);min-width:0}
 .chat-card .cp .k,.chat-card .ca .k{flex:none;color:var(--ds-color-text-subtle);font-variant-numeric:tabular-nums}
-.chat-card .cp .v{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-color-text-strong);font-weight:600}
+.chat-card .cp .v{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-color-text-base)}
 .chat-card .cp .trk{flex:1;display:flex;gap:2px;min-width:40px}
-.chat-card .cp .trk i{flex:1;height:4px;border-radius:2px;background:var(--ds-color-border-subtle)}
-.chat-card .cp .trk i.d{background:var(--ds-color-text-subtle)}
-.chat-card .cp .trk i.c{background:var(--ds-color-fill-brand)}
+.chat-card .cp .trk i{flex:1;height:2px;border-radius:1px;background:var(--ds-color-border-subtlest)}
+.chat-card .cp .trk i.d{background:var(--ds-color-border-strong)}
+.chat-card .cp .trk i.c{background:var(--ds-color-text-subtle)}
 .chat-card .ca .sep{color:var(--ds-color-text-subtlest)}
 .chat-card .cst{margin:0;padding:0;list-style:none}
 .chat-card .cst li{display:flex;align-items:center;gap:8px;height:24px;font-size:13px;color:var(--ds-color-text-subtle)}
@@ -326,3 +326,45 @@ body.chat-resizing iframe{pointer-events:none}
 .pk .po.und .pb[aria-pressed=true]{border-style:solid}
 .pk .po>.cb{align-self:center}
 .pm{margin-top:6px;font-size:13px;line-height:20px;color:var(--ds-color-text-subtle)}
+
+/* the card's outputs: a list, the newest first under 「지금 볼 것」, the older ones folded */
+.chat-card .lk{display:flex;flex-direction:column;gap:2px}
+.chat-card .lh{font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);padding:0 0 4px}
+.chat-card .lr{display:flex;align-items:center;gap:10px;padding:6px 8px;margin:0 -8px;border-radius:var(--ds-shape-radius-100);text-decoration:none;color:inherit;min-width:0}
+.chat-card .lr:hover{background:var(--ds-color-bg-subtle)}
+.chat-card .lr:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.chat-card .lr.top{padding:8px;margin:0;background:var(--ds-color-bg-subtlest)}
+.chat-card .li{flex:none;display:block;width:20px;height:20px}
+.chat-card .li svg{display:block}
+.chat-card .lt{flex:1;min-width:0;display:flex;flex-direction:column}
+.chat-card .ln{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:20px;color:var(--ds-color-text-base)}
+.chat-card .lr.top .ln{font-weight:600;color:var(--ds-color-text-strong)}
+.chat-card .lm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--ds-color-text-subtlest)}
+.chat-card .lmore{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;margin-top:4px;height:28px;padding:0 8px;margin-left:-8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;color:var(--ds-color-text-subtle);cursor:pointer}
+.chat-card .lmore:hover{background:var(--ds-color-bg-subtle);color:var(--ds-color-text-base)}
+.chat-card .lmore:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.chat-card .lold{display:flex;flex-direction:column;gap:2px;margin-top:2px}
+
+/* 정할 것: the question, choice cards (a radio mark, 추천 in brand text), one brand primary and quiet text actions */
+.chat .cb.brand{background:var(--ds-color-fill-brand);color:var(--ds-color-text-on-fill)}
+.chat .cb.brand:hover{background:var(--ds-color-fill-brand-hover)}
+.chat .cb.brand:disabled{background:var(--ds-color-bg-subtle);color:var(--ds-color-text-disabled);cursor:default}
+.chat-card .cd{gap:6px}
+.dq{font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
+.drec{display:flex;gap:6px;font-size:13px;line-height:20px;color:var(--ds-color-text-base)}
+.rec,.pk .pb b .rec{flex:none;font-size:12px;font-weight:500;color:var(--ds-color-text-brand)}
+.pk{margin-top:2px}
+.pk .pb{flex-direction:row;align-items:center;gap:10px;padding:7px 12px}
+.pk .pb .pt b{flex:none}
+.pk .pb .pr{flex:none;width:16px;height:16px;border-radius:var(--ds-shape-radius-round);border:1.5px solid var(--ds-color-border-strong);background:var(--ds-color-bg-base)}
+.pk .pb[aria-pressed=true] .pr{border:5px solid var(--ds-color-fill-brand)}
+.pk .pb[aria-pressed=true]{border-color:var(--ds-color-fill-brand);box-shadow:none}
+.pk .pb .pt{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px}
+.pk .pb .pt>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dacts{display:flex;align-items:center;gap:12px;margin-top:6px}
+.dsub{display:flex;gap:4px}
+.lnk2{height:28px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;color:var(--ds-color-text-subtle);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.lnk2:hover{background:var(--ds-color-bg-subtle);color:var(--ds-color-text-base)}
+.lnk2:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.chat-card .cd{padding-top:12px;border-top:1px solid var(--ds-color-border-subtlest)}
+.mq.md{display:flex;flex-direction:column;gap:6px}

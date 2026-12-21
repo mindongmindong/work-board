@@ -281,8 +281,7 @@ function workerSeat(x,maxJobs){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){
   var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
   var label=who+" 자리 · "+x.jobs.map(function(j){return j.no+"번 "+clean(j.title)+" "+jobWord(j)[0]}).join(" · ");
   var rows=x.jobs.map(function(j){var w=jobWord(j),lit=j===x.cur||(!x.cur&&j===d),cur=SELNO&&j.no===SELNO,pg=lit&&j.kind==="work"&&j.it?BoardKinds.progress(j.it,liveOf(j.it)):null;
-    if(pg)w=[(pg.own?pg.now:w[0])+" "+pg.i+"/"+pg.n,w[1]];
-    return '<button type="button" class="job'+(lit?" on":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span><span class="t">'+esc(clean(j.title))+'</span><span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span>'+(pg?track(pg):"")+'</button>'}).join("");
+    return '<button type="button" class="job'+(lit?" on":"")+(pg?" haspg":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span><span class="t">'+esc(clean(j.title))+'</span><span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span>'+(pg?'<span class="pg">'+track(pg)+'<span class="k">'+(pg.own?esc(pg.now)+" ":"")+pg.i+'/'+pg.n+'</span></span>':"")+'</button>'}).join("");
   return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" style="--jobs:'+maxJobs+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+
     '<span class="name"><span class="t">'+esc(who)+'</span>'+(x.jobs.length>1?'<span class="cnt">카드 '+x.jobs.length+'</span>':'')+(subs?'<span class="cnt">서브 '+subs+' 도는 중</span>':'')+'</span><span class="jspace" aria-hidden="true"></span></button>'+
     '<div class="jobs" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+rows+'</div>'}
@@ -300,7 +299,7 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   var live=seats(ds.filter(function(d){return !d.over})),over=ds.filter(function(d){return d.over}).map(function(d){return {one:d}});
   var maxJobs=Math.max.apply(null,[1].concat(live.map(function(x){return x.jobs?x.jobs.length:1})));
   var h="";live.concat(over).forEach(function(x){var row2=over.length&&x===over[0]&&live.length;h+='<div class="dwrap"'+(row2?' style="grid-column-start:1"':'')+'>'+(x.jobs?workerSeat(x,maxJobs):cardSeat(x.one))+'</div>'});
-  $("team").innerHTML=h;$("team").style.setProperty("--cols",Math.max(live.length,over.length,1));
+  $("team").innerHTML=h;$("team").style.setProperty("--pg",h.indexOf('class="pg"')>=0?"16px":"0px"); // room for one progress line$("team").style.setProperty("--cols",Math.max(live.length,over.length,1));
   // the user's last word floats beside the 사장 seat like the 팀장's answer does beside the lead desk
   var ub=um&&!wait&&now-Date.parse(um.m.at)<BUB_GONE?bubble({who:"사장",at:um.m.at,no:um.no,html:esc(clean(um.m.subject))}):"";
   $("entry").innerHTML='<div class="dwrap">'+ub+'<button type="button" class="desk seat boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 내 차례 '+my.length+'건">'+bossSvg(my.length)+

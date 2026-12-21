@@ -99,23 +99,33 @@ function clean(s){return String(s||"").replace(/\bctx_[0-9a-f]+\b/g,"").replace(
 // a choice with its own page (options href) has 보기. A decide with a second question after its choices keeps the
 // talk open (the answer is sent as plain words, so the card's question stays until the lead rewrites it).
 var PICK={};
-function pickerHtml(it){var c=window.BoardKinds&&BoardKinds.choices?BoardKinds.choices(it):null;if(!c)return "";
+// 정할 것 = the answering part of a card, kept apart from the links (looking): a label, the question in one line,
+// then either choice cards (options, or choices read from the decide text: 추천 marked, each with its one-line
+// meaning, 미결정 last) or, without choices, the recommendation spelled out. One brand primary that says what it
+// sends; 보류 and 다르게 말하기 small and quiet under it.
+function decideParts(it){var c=window.BoardKinds&&BoardKinds.choices?BoardKinds.choices(it):null,d=clean(it.decide||"");
+  if(c)return {c:c,q:(c.title?c.title+": ":"")+"어느 안으로 할까요?",rec:""};
+  var m=/[(\s,·]*추천\s*[:：]?\s*([^)/?]+?)\s*[)]?\s*$/.exec(d)||/추천\s*[:：]\s*([^/?.]+)/.exec(d);
+  return {c:null,q:m?d.replace(m[0],"").replace(/[\s,·(]+$/,""):d,rec:m?m[1].trim():""}}
+function pickerHtml(it){var p=decideParts(it),c=p.c;
+  var acts=function(main){return '<div class="dacts acts">'+main+'<span class="dsub"><button type="button" class="lnk2" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="lnk2" data-talk="'+it.no+'">다르게 말하기</button></span></div>'};
+  if(!c)return '<div class="dq">'+e(p.q)+'</div>'+(p.rec?'<div class="drec"><span class="rec">추천</span>'+e(p.rec)+'</div>':'')+
+    acts(p.rec?'<button type="button" class="cb brand sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 하기</button>':'<button type="button" class="cb brand sm" data-talk="'+it.no+'">답 쓰기</button>');
   var cur=PICK[it.no+"|"+it.decide];if(cur==null){var r=c.opts.filter(function(o){return o.rec})[0];cur=r?r.v:""}
   var all=c.opts.concat([{v:"미결정",label:"아직 못 고름 · 더 보고 싶음",und:true}]);
-  return '<div class="pk" role="group" aria-label="'+e(c.title||"정할 것")+' 고르기">'+all.map(function(o){var on=o.v===cur;
-      return '<div class="po'+(o.und?" und":"")+'"><button type="button" class="pb" aria-pressed="'+on+'" data-pick="'+e(o.v)+'" data-no="'+it.no+'"><b>'+(o.und?"미결정":(/^\d+$/.test(o.v)||/^[A-Z]$/.test(o.v)?"안 ":"")+e(o.v))+(o.rec?' <span class="rec">추천</span>':'')+'</b>'+(o.label?'<span>'+e(o.label)+'</span>':'')+'</button>'+
-        (o.href?'<a class="cb ghost sm" href="'+e(o.href)+'" target="_blank" rel="noopener" data-view>보기</a>':'')+'</div>'}).join("")+'</div>'+
+  return '<div class="dq">'+e(p.q)+'</div><div class="pk" role="radiogroup" aria-label="'+e(p.q)+'">'+all.map(function(o){var on=o.v===cur;
+      return '<div class="po'+(o.und?" und":"")+'"><button type="button" class="pb" role="radio" aria-checked="'+on+'" aria-pressed="'+on+'" data-pick="'+e(o.v)+'" data-no="'+it.no+'"><span class="pr" aria-hidden="true"></span><span class="pt"><b>'+(o.und?"미결정":(/^\d+$/.test(o.v)||/^[A-Z]$/.test(o.v)?"안 ":"")+e(o.v))+(o.rec?' <span class="rec">추천</span>':'')+'</b>'+(o.label?'<span>'+e(o.label)+'</span>':'')+'</span></button>'+
+        (o.href?'<a class="lnk2" href="'+e(o.href)+'" target="_blank" rel="noopener" data-view>보기</a>':'')+'</div>'}).join("")+'</div>'+
     (c.more?'<div class="pm">그리고: '+e(c.more)+'</div>':'')+
-    '<div class="acts"><button type="button" class="cb pri sm" data-picksend="'+it.no+'"'+(cur?'':' disabled')+'>'+(cur==="미결정"?"미결정으로 보내기":cur?"안 "+e(cur)+" 보내기":"골라 주세요")+'</button><button type="button" class="cb ghost sm" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="cb ghost sm" data-talk="'+it.no+'">다르게 말하기</button></div>'}
-function decideHtml(it){var c=window.BoardKinds&&BoardKinds.choices?BoardKinds.choices(it):null;
-  return c?'<b>정할 것</b>'+(c.title?' '+e(c.title):'')+pickerHtml(it):'<b>정할 것</b> '+e(clean(it.decide))+actsHtml(it)}
+    acts('<button type="button" class="cb brand sm" data-picksend="'+it.no+'"'+(cur?'':' disabled')+'>'+(cur==="미결정"?"미결정으로 답하기":cur?"안 "+e(cur)+"로 답하기":"안을 골라 주세요")+'</button>')}
+function decideHtml(it){return '<div class="lh">정할 것</div>'+pickerHtml(it)}
 function actsHtml(it){return it.decide?'<div class="acts"><button type="button" class="cb pri sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 해</button><button type="button" class="cb ghost sm" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="cb ghost sm" data-talk="'+it.no+'">다르게 말하기</button></div>':""}
 function drawMine(){var m=mine(),s=$("chMine");
   s.hidden=!m.length||MODE==="mine";if(m.length)s.innerHTML='<span class="bdg warn">내 차례 '+m.length+'</span><span class="t">'+e(m[0].no+" "+m[0].title)+'</span><span class="w">'+e(waited(m[0]))+'</span>'+ICON.right;
   s.setAttribute("aria-label","내 차례 "+m.length+"건 보기");
   if(MODE!=="mine")return m.length;
   var h=m.length?m.map(function(it){return '<div class="mrow"><button type="button" class="mt" data-conv="'+it.no+'"><span class="n">'+it.no+'</span><span class="tt">'+e(it.title)+'</span><span class="w">'+e(waited(it))+'</span></button>'+
-    (it.decide&&window.BoardKinds&&BoardKinds.choices(it)?'<div class="mq"><span class="bdg warn">'+heldWord(it)+'</span>'+e(BoardKinds.choices(it).title||"정할 것")+'</div>'+pickerHtml(it):'<div class="mq"><span class="bdg warn">'+heldWord(it)+'</span>'+e(clean(it.decide||it.short||""))+'</div>'+actsHtml(it))+'</div>'}).join(""):'<div class="chat-empty">지금 정하거나 직접 할 일이 없습니다.</div>';
+    (it.decide?'<div class="mq md">'+pickerHtml(it)+'</div>':'<div class="mq"><span class="bdg warn">'+heldWord(it)+'</span>'+e(clean(it.short||""))+'</div>')+'</div>'}).join(""):'<div class="chat-empty">지금 정하거나 직접 할 일이 없습니다.</div>';
   var L=$("chMineList");if(L.innerHTML!==h)L.innerHTML=h;return m.length}
 window.boardOpenMine=function(){if(!OPEN)setOpen(true);setMode("mine");var b=$("chMineList").querySelector("button");if(b)b.focus()};
 window.boardMine=function(){draw()};
@@ -131,12 +141,35 @@ function busyElse(it,w){if(!w||it.state==="run"||!window.BoardKinds)return null;
   return items().filter(function(x){return x.no!==it.no&&x.state==="run"&&BoardKinds.workerOf(x.no)===w}).sort(function(a,b){return String(b.since||"")>String(a.since||"")?1:-1})[0]||null}
 // outputs the user reads (the same rule as the office cabinet): worker briefs and "team": true notes stay off
 function forUser(l){return l&&l.href&&!l.team&&!/^지시서/.test(l.label||"")}
+// the card's outputs as a list: the newest one first as 「지금 볼 것」, the others folded under 「이전 자료 N개」.
+// Newest by the link's "at" (else the time the server first saw it, outputs.json), else the later link in the list.
+var OUTS={},outsAt=0,OLDOPEN={};
+function loadOuts(){if(DEMO||Date.now()-outsAt<20000)return;outsAt=Date.now();getLive("outputs.json").then(function(j){if(j){OUTS=j;drawCard()}})}
+var LKI={mock:'<rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/>',
+  doc:'<path d="M13 4v16M17 4v16M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/>',
+  shot:'<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  link:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'};
+var JKW={decision:"결정",decided:"정함",report:"보고",plan:"계획",explain:"설명"},FMW={mock:"시안",doc:"문서",shot:"캡처",link:"웹"};
+function lkFmt(h){var b=String(h).split("#")[0].split("?")[0];return /^\/shots\.html/.test(h)||/\.(png|jpe?g|webp|gif|svg)$/i.test(b)?"shot":/\.md$/i.test(b)?"doc":/^https?:/i.test(b)?"link":"mock"}
+function lkWord(x){var j=(OUTS[x.href]||{}).kind;return JKW[j]||(/비교|지금\s*\|/.test(x.label||"")?"비교":FMW[lkFmt(x.href)])}
+function lkTime(x){var a=x.at||(OUTS[x.href]||{}).first||"",t=Date.parse(a);if(!t)return "";var d=new Date(t),n=new Date(),p=function(v){return (v<10?"0":"")+v};
+  return (d.toDateString()===n.toDateString()?"":(d.getMonth()+1)+"/"+d.getDate()+" ")+p(d.getHours())+":"+p(d.getMinutes())}
+function lkRow(x,top){var f=lkFmt(x.href),t=lkTime(x);
+  return '<a class="lr'+(top?" top":"")+'" href="'+e(x.href)+'" target="_blank" rel="noopener" data-view><span class="li"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="var(--ds-color-neutral-400)"/><g transform="translate(5.5 5.5) scale(0.5417)" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">'+LKI[f]+'</g></svg></span>'+
+    '<span class="lt"><span class="ln">'+e(x.label||x.href)+'</span><span class="lm">'+e(lkWord(x))+(t?' · '+e(t):'')+'</span></span></a>'}
+function linksHtml(it,l){if(!l.length)return "";loadOuts();
+  var seen={},xs=[];l.forEach(function(x,i){if(seen[x.href]){seen[x.href].label=x.label||seen[x.href].label;return}xs.push(seen[x.href]={href:x.href,label:x.label,at:x.at,i:i})});
+  var all=xs.every(function(x){return x.at||(OUTS[x.href]||{}).first});
+  xs.sort(function(a,b){var ta=all?(a.at||OUTS[a.href].first):"",tb=all?(b.at||OUTS[b.href].first):"";return ta!==tb?(ta<tb?1:-1):b.i-a.i});
+  var rest=xs.slice(1),op=!!OLDOPEN[it.no];
+  return '<div class="lk"><div class="lh">지금 볼 것</div>'+lkRow(xs[0],true)+
+    (rest.length?'<button type="button" class="lmore" data-oldlinks="'+it.no+'" aria-expanded="'+op+'">'+(op?"이전 자료 접기":"이전 자료 "+rest.length+"개")+'<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="transform:rotate('+(op?180:0)+'deg)"><path d="M4 6l4 4 4-4"/></svg></button>'+(op?'<div class="lold">'+rest.map(function(x){return lkRow(x,false)}).join("")+'</div>':''):'')+'</div>'}
 // where the card stands: the worker's own plan, else the kind's steps (kinds.js progress), as a segmented line;
 // 자세히 opens the step list (✓ done · ▶ now · ○ later)
 var STEPI={completed:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>',
   in_progress:'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="var(--ds-color-fill-brand)"/></svg>',
   pending:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/></svg>'};
-function progHtml(it,L){if(!window.BoardKinds||!BoardKinds.progress||it.state==="done"||it.state==="todo")return "";var pg=BoardKinds.progress(it,L);
+function progHtml(it,L){if(!window.BoardKinds||!BoardKinds.progress||it.state==="done"||it.state==="todo")return "";var pg=BoardKinds.progress(it,L);if(!pg)return "";
   return '<div class="cp"><span class="k">'+(pg.own?"계획":"단계")+' '+pg.i+'/'+pg.n+'</span><span class="v">'+e(pg.now)+'</span><span class="trk" aria-hidden="true">'+
     pg.steps.map(function(s,j){return '<i class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'"></i>'}).join("")+'</span></div>'+
     (INFO?'<ol class="cst">'+pg.steps.map(function(s,j){var st=j<pg.i-1?"completed":j===pg.i-1?"in_progress":"pending";if(pg.own)st=s.status||st;
@@ -157,7 +190,7 @@ function drawCard(){var c=$("chCard"),it=MODE==="conv"&&CONV&&!topicNo(CONV)?ite
     // one worker, several cards: say which card it is on now, and that this one comes after
     progHtml(it,L)+agentsHtml(L)+
     (other?'<div class="cw">'+e(ow)+'는 지금 <button type="button" class="lnk" data-goto="'+other.no+'">'+other.no+'번 「'+e(clean(other.title))+'」</button>을 하는 중입니다. 이 카드는 그다음입니다.</div>':'')+
-    (l.length?'<div class="cl">'+l.map(function(x){return '<a class="cb out sm" href="'+e(x.href)+'" target="_blank" rel="noopener" data-view>'+e(x.label)+'</a>'}).join("")+'</div>':'')+
+    linksHtml(it,l)+
     (it.decide?'<div class="cd">'+decideHtml(it)+'</div>':it.decided?'<div class="cd done">정할 것에 답했습니다: '+e(clean(it.answer))+(it.answerAt?' · '+e(it.answerAt.slice(11,16)):'')+'. 팀장이 반영하면 카드가 바뀝니다.</div>':'')+
     // a finished card can be put away from here too (index.html setAway; the card stays in status.json)
     (it.state==="done"&&!away&&typeof window.setAway==="function"?'<div class="cl"><button type="button" class="cb ghost sm" data-cchide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button></div>':'')+
@@ -395,6 +428,7 @@ $("chMineList").addEventListener("click",convClick);
 $("chList").addEventListener("keydown",function(ev){var bs=[].slice.call(this.querySelectorAll("button")),i=bs.indexOf(document.activeElement);if(i<0)return;
   var j=ev.key==="ArrowDown"?i+1:ev.key==="ArrowUp"?i-1:ev.key==="Home"?0:ev.key==="End"?bs.length-1:-9;if(j===-9)return;ev.preventDefault();(bs[Math.max(0,Math.min(bs.length-1,j))]).focus()});
 $("chCard").addEventListener("click",function(ev){var b=ev.target.closest("[data-info]");if(b){INFO=!INFO;SV("chatInfo",INFO);drawCard();return}
+  var ol=ev.target.closest("[data-oldlinks]");if(ol){var n=+ol.dataset.oldlinks;OLDOPEN[n]=!OLDOPEN[n];drawCard();var f=$("chCard").querySelector('[data-oldlinks="'+n+'"]');if(f)f.focus();return}
   if(b=ev.target.closest("[data-cchide]")){window.setAway([+b.dataset.cchide],true);return}
   if(b=ev.target.closest("[data-goto]")){pick(+b.dataset.goto,false);if(window.boardSelect)window.boardSelect(+b.dataset.goto);return}});
 // a card's link or a picture in the talk opens over the board (닫기 · Esc), not in a new tab; ⌘/ctrl-click still opens a tab

@@ -26,9 +26,10 @@ function choices(it){var d=String((it&&(it.decide||it.decided))||"").trim();if(!
   var r=/추천\s*[:：]\s*(?:안\s*)?([A-Z]|\d{1,2})\b/.exec(tail);if(r){opts.forEach(function(o){o.rec=o.v===r[1]});tail=tail.replace(r[0],"").replace(/^[\s.,·]+|[\s.,·]+$/g,"")}
   return {title:title,opts:opts,more:tail}}
 // where a card stands as steps: the worker's own plan when its session has one (TodoWrite / TaskCreate, server
-// /worker-live "plan"), else the card's kind steps. {steps:[{text,status}], i (1-based, the step being done), n, now, own}
+// /worker-live "plan"), else the card's kind steps up to the step its worker last reported (phase). {steps:[{text,status}], i (1-based, the step being done), n, now, own}
+// null when there is nothing to go by: a card whose worker has not reported a step is not drawn as being on one
 function progress(it,live){var p=live&&live.plan,own=!!(p&&p.length);
-  if(!own){var ks=of(it).steps,ph=it.phase||it.step,cur=(it.state==="wait"||it.state==="user")&&ks.indexOf(ph)>0?ph:stageOf(it),k=Math.max(0,ks.indexOf(cur)),fin=it.state==="done";
+  if(!own){var ks=of(it).steps,cur=it.phase||it.step,k=ks.indexOf(cur),fin=it.state==="done";if(k<1||it.state==="todo")return null;
     p=ks.map(function(t,j){return {text:t,status:fin||j<k?"completed":j===k?"in_progress":"pending"}})}
   var at=-1;p.forEach(function(s,j){if(at<0&&s.status==="in_progress")at=j});
   if(at<0){at=p.filter(function(s){return s.status==="completed"}).length;if(at>=p.length)at=p.length-1}
