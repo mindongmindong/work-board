@@ -103,3 +103,6 @@
 .mm{position:absolute;right:16px;bottom:16px;z-index:3;width:160px;height:120px;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);box-shadow:var(--ds-effect-shadow-md);overflow:hidden;cursor:pointer}
 .mm span{position:absolute;background:var(--ds-color-neutral-200);border-radius:1px}
 .mm b{position:absolute;border:1.5px solid var(--ds-color-fill-brand);border-radius:2px}
+
+/* a worker's face: the head of its office picture (kinds.js BoardKinds.face), the same look everywhere */
+.face{flex:none;display:inline-block;width:20px;height:20px;border-radius:var(--ds-shape-radius-round);background:var(--ds-color-bg-subtle) no-repeat 50% 62%/230%;vertical-align:-5px}

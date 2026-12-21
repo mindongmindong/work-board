@@ -221,34 +221,36 @@ html.embed .page{padding-top:24px}
 .desk .bd.brand{background:var(--ds-color-bg-brand-subtle);color:var(--ds-color-text-brand)}
 @media (max-width:760px){.cabzone{position:static}.lrow{flex-direction:column;align-items:center;gap:24px}}
 
-/* 서류함 panel rows, the DS drive list's row (drive.css .drive-recent-row): no box, 8px inside, radius 100, the
-   pale subtle ground on hover; the name in body text 14, the kind as a 16px icon in front, the time on the right in
-   13 subtlest, a not-yet-opened output as one 6px brand dot before its name (.drive-pending-dot). Groups are cards. */
+/* 서류함 panel (draft A): 진행 중 · 끝남 tabs, then card groups of drive-list rows (drive.css .drive-recent-row):
+   no box, 8px inside, radius 100, bg-subtle on hover; a 20px artifact icon, the name in body text 14, and under it
+   「kind · time」 in caption subtlest. A not-opened output: a 6px brand dot on the icon's corner. */
+.otabs{display:flex;gap:16px;margin:-4px 0 8px;padding:0 8px;border-bottom:1px solid var(--ds-color-border-subtlest)}
+.otab{position:relative;height:40px;padding:0;border:0;background:none;font:inherit;font-size:13px;line-height:40px;color:var(--ds-color-text-subtle);cursor:pointer}
+.otab:hover{color:var(--ds-color-text-strong)}
+.otab[aria-selected=true]{color:var(--ds-color-text-strong);font-weight:600}
+.otab[aria-selected=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--ds-color-text-strong)}
+.otab:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px;border-radius:var(--ds-shape-radius-075)}
+.otab .c{margin-left:4px;font-weight:400;color:var(--ds-color-text-subtlest);font-variant-numeric:tabular-nums}
+.og{display:flex;flex-direction:column;gap:0}
+.og+.og{margin-top:8px;padding-top:8px;border-top:1px solid var(--ds-color-border-subtlest)}
+.oh{display:flex;align-items:center;gap:6px;min-width:0;padding:8px 8px 4px;font-size:14px;line-height:20px}
+.oh .bno{flex:none;padding:0;background:none;font-size:14px;font-weight:400;color:var(--ds-color-text-subtlest);font-variant-numeric:tabular-nums}
+.oht{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ds-color-text-strong)}
+.ohw{flex:none;display:inline-flex;align-items:center;gap:6px;max-width:45%;font-size:12px;line-height:16px;color:var(--ds-color-text-subtlest)}
+.ohw span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ohw .face{width:18px;height:18px}
 .outs{display:flex;flex-direction:column;gap:0}
-.out{display:flex;align-items:center;gap:8px;min-width:0;padding:8px;border:0;border-radius:var(--ds-shape-radius-100);background:none;color:var(--ds-color-text-base);text-decoration:none}
+.out{display:flex;align-items:center;gap:10px;min-width:0;padding:8px;border:0;border-radius:var(--ds-shape-radius-100);background:none;color:var(--ds-color-text-base);text-decoration:none}
 .out:hover{background:var(--ds-color-bg-subtle)}
 .out:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
-.out .oi{flex:none;color:var(--ds-color-text-subtle)}
-.out .ot{display:flex;flex:1;flex-direction:column;gap:0;min-width:0}
-.out .ol{display:flex;align-items:center;gap:6px;min-width:0;font-size:14px;line-height:20px;color:var(--ds-color-text-base)}
-.out .ol span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.out .dot{flex:none;width:6px;height:6px;border-radius:var(--ds-shape-radius-round);background:var(--ds-color-fill-brand)}
-.out .om{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--ds-color-text-subtlest)}
-.out .om:empty{display:none}
-.out .oat{flex:none;font-size:13px;line-height:20px;color:var(--ds-color-text-subtlest);font-variant-numeric:tabular-nums}
-/* a small page or picture preview before the time (48 × 30; the page is drawn at 1280 wide and scaled) */
-.pv{flex:none;position:relative;width:48px;height:30px;overflow:hidden;border:1px solid var(--ds-color-border-subtlest);border-radius:var(--ds-shape-radius-050);background:var(--ds-color-bg-subtlest)}
-.pv iframe{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform:scale(.0375);transform-origin:0 0;pointer-events:none;background:#fff}
-.pv.img img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
-.past summary{cursor:pointer;padding:4px 8px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);font-weight:500}
+.out .oi{flex:none;position:relative;display:block;width:20px;height:20px}
+.out .oi svg{display:block}
+.out .nd{position:absolute;top:-2px;left:-2px;width:8px;height:8px;border-radius:var(--ds-shape-radius-round);background:var(--ds-color-fill-brand);box-shadow:0 0 0 2px var(--ds-color-bg-base)}
+.out:hover .nd{box-shadow:0 0 0 2px var(--ds-color-bg-subtle)}
+.out .ot{display:flex;flex:1;flex-direction:column;min-width:0}
+.out .ol{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:20px;color:var(--ds-color-text-base)}
+.out .om{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--ds-color-text-subtlest)}
 .psay[hidden]{display:none}
-/* a card group: its number and title (caption, semibold) like the drive list's bucket, the member after it */
-.og{display:flex;flex-direction:column;gap:0;margin-bottom:12px}
-.oh{display:flex;align-items:baseline;gap:6px;min-width:0;padding:4px 8px;font-size:13px;line-height:18px}
-.oh .bno{flex:none;padding:0;background:none;font-size:13px;font-weight:400;color:var(--ds-color-text-subtlest);font-variant-numeric:tabular-nums}
-.oht{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600;color:var(--ds-color-text-strong)}
-.ohw{flex:none;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-color-text-subtlest)}
-.pbody>div>h3{padding:0 8px}
 /* pointing at an output outlines the desk it came from, the same line as the selected desk */
 .desk.lit{outline:2px solid var(--ds-color-fill-strong);outline-offset:6px;border-radius:var(--ds-shape-radius-150)}
 /* 치우기 in the desk panel (a lone action: outline) and the 되돌리기 notice (same as the kanban's) */
@@ -335,3 +337,27 @@ button.bub:hover{border-color:var(--ds-color-border-strong)}
 .front .bub::after{right:calc(100% - 1px);top:20px;border-right-color:var(--ds-color-bg-base)}
 /* what a session is doing now (GET /lead-live · /worker-live): one line in the typing bubble */
 .bub .lvnow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* a worker's seat: one per worker, its picture at the desk of the card it works on, its name, then one row per card
+   it holds (outside the seat button, laid over its lower part so each row opens its own card). Every worker seat in
+   the row is as tall as the one with the most cards. */
+.floor .desk.seat.wseat{height:calc(236px + var(--jobs,1) * 30px)}
+.floor .desk.seat.wseat .name{align-items:center}
+.floor .desk.seat.wseat .name .cnt{flex:none;font-size:12px;line-height:16px;font-weight:400;color:var(--ds-color-text-subtlest)}
+.floor .desk.seat.wseat .jspace{flex:none;display:block;height:calc(var(--jobs,1) * 30px - 8px)}
+.dwrap .jobs{position:absolute;z-index:2;left:50%;top:214px;transform:translateX(-50%);width:240px;display:flex;flex-direction:column;gap:2px}
+.job{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:28px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;color:var(--ds-color-text-subtlest)}
+.job:hover{background:var(--ds-color-bg-subtle)}
+.job:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.job .n{flex:none;font-variant-numeric:tabular-nums}
+.job .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.job .s{flex:none;font-size:12px;line-height:16px}
+.job .s.warn{color:var(--ds-color-text-warning)}
+.job .s.danger{color:var(--ds-color-text-danger)}
+.job.on{background:var(--ds-color-bg-subtle);color:var(--ds-color-text-base)}
+.job.on .n{color:var(--ds-color-text-subtlest)}
+.job.on .t{font-weight:600;color:var(--ds-color-text-strong)}
+.job[aria-current="true"] .t{text-decoration:underline;text-underline-offset:3px}
+/* a card no worker holds yet: an empty seat, a dashed outline and no one at the desk */
+.floor .desk.seat.empty{background:transparent;border-style:dashed}
+.floor .desk.seat.empty:hover{background:var(--ds-color-bg-base)}

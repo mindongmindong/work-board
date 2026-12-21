@@ -57,7 +57,13 @@ body.chat-open .chat-panel{display:flex}
 /* card line: state · step · owner, links, the open decision, details on demand */
 .chat-card{flex:none;padding:12px 20px;border-bottom:1px solid var(--ds-color-border-subtle);display:flex;flex-direction:column;gap:10px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);max-height:45vh;overflow:auto}
 .chat-card .ci{display:flex;align-items:center;gap:8px;min-width:0}
-.chat-card .ci .o{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.chat-card .ci .o{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.chat-card .ci .o span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the worker is on another card now: one quiet line, the other card as an underlined text button */
+.chat-card .cw{font-size:13px;line-height:20px;color:var(--ds-color-text-subtle)}
+.chat-card .cw .lnk{padding:0;border:0;background:none;font:inherit;color:var(--ds-color-text-base);text-decoration:underline;text-decoration-color:var(--ds-color-border-subtle);text-underline-offset:3px;cursor:pointer}
+.chat-card .cw .lnk:hover{text-decoration-color:currentColor}
+.chat-card .cw .lnk:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px;border-radius:2px}
 .chat-card .ci .sep{color:var(--ds-color-text-disabled)}
 .chat-card .ci .more{margin-left:auto}
 .chat-card .cl{display:flex;gap:4px;flex-wrap:wrap}

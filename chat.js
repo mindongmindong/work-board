@@ -102,13 +102,21 @@ window.boardMine=function(){draw()};
 /* 카드 정보: 대화가 한 카드일 때 머리 아래 한 줄, 「자세히」로 맡기신 말 · 지금 · 링크 */
 var STATE={wait:"내 차례",user:"내 차례",todo:"시작 전",run:"하는 중",ready:"합치기 기다림",done:"완료"};
 function stepOf(it){var B=window.BoardKinds;if(!B)return "";var s=B.shown(it);return (it.state==="wait"||it.state==="user")&&s.indexOf(it.phase)>0?it.phase:B.stageOf(it)}
-function owner(it){var pr=(it.pr||[]).slice(-1)[0];if(pr)return "PR #"+pr;var w=(it.workers||[]).join(", ");return w||clean(it.who).replace(/^팀원\s*/,"")}
+// the card's worker: one name everywhere (server /people joins cards that share a worker), else what the card says
+function owner(it){var w=window.BoardKinds&&BoardKinds.workerOf?BoardKinds.workerOf(it.no):"";if(w)return w;
+  return (it.workers||[]).join(", ")||clean(it.who).replace(/^팀원\s*/,"").replace(/\s*\(\d+번과 같은 일꾼\)/,"")}
+// the other card this card's worker is working on right now, when this card itself is not the one being worked on
+function busyElse(it,w){if(!w||it.state==="run"||!window.BoardKinds)return null;
+  return items().filter(function(x){return x.no!==it.no&&x.state==="run"&&BoardKinds.workerOf(x.no)===w}).sort(function(a,b){return String(b.since||"")>String(a.since||"")?1:-1})[0]||null}
 // outputs the user reads (the same rule as the office cabinet): worker briefs and "team": true notes stay off
 function forUser(l){return l&&l.href&&!l.team&&!/^지시서/.test(l.label||"")}
 function drawCard(){var c=$("chCard"),it=MODE==="conv"&&CONV&&!topicNo(CONV)?item(CONV):null;c.hidden=!it;if(!it){c.innerHTML="";return}
-  var l=(it.links||[]).filter(forUser),st=stepOf(it),ow=owner(it),away=!!it.hidden;
-  var h='<div class="ci"><span class="bdg'+(held(it)?" warn":"")+'">'+(away?"치운 카드":held(it)?heldWord(it)+" 기다림":STATE[it.state]||it.state)+'</span>'+(st?'<span>'+e(st)+'</span>':'')+(ow?'<span class="sep">·</span><span class="o">'+e(ow)+'</span>':'')+
+  var l=(it.links||[]).filter(forUser),st=stepOf(it),ow=owner(it),away=!!it.hidden,pr=(it.pr||[]).slice(-1)[0],other=busyElse(it,ow);
+  var h='<div class="ci"><span class="bdg'+(held(it)?" warn":"")+'">'+(away?"치운 카드":held(it)?heldWord(it)+" 기다림":STATE[it.state]||it.state)+'</span>'+(st?'<span>'+e(st)+'</span>':'')+
+    (ow?'<span class="sep">·</span><span class="o">'+(window.BoardKinds&&BoardKinds.face?BoardKinds.face(ow):"")+'<span>'+e(ow)+'</span></span>':'')+(pr?'<span class="sep">·</span><span>PR #'+e(pr)+'</span>':'')+
     '<button type="button" class="cb ghost sm more" data-info aria-expanded="'+INFO+'">'+(INFO?"접기":"자세히")+'</button></div>'+
+    // one worker, several cards: say which card it is on now, and that this one comes after
+    (other?'<div class="cw">'+e(ow)+'는 지금 <button type="button" class="lnk" data-goto="'+other.no+'">'+other.no+'번 「'+e(clean(other.title))+'」</button>을 하는 중입니다. 이 카드는 그다음입니다.</div>':'')+
     (l.length?'<div class="cl">'+l.map(function(x){return '<a class="cb out sm" href="'+e(x.href)+'" target="_blank" rel="noopener" data-view>'+e(x.label)+'</a>'}).join("")+'</div>':'')+
     (it.decide?'<div class="cd"><b>정할 것</b> '+e(clean(it.decide))+actsHtml(it)+'</div>':'')+
     // a finished card can be put away from here too (index.html setAway; the card stays in status.json)
@@ -336,6 +344,7 @@ $("chList").addEventListener("keydown",function(ev){var bs=[].slice.call(this.qu
   var j=ev.key==="ArrowDown"?i+1:ev.key==="ArrowUp"?i-1:ev.key==="Home"?0:ev.key==="End"?bs.length-1:-9;if(j===-9)return;ev.preventDefault();(bs[Math.max(0,Math.min(bs.length-1,j))]).focus()});
 $("chCard").addEventListener("click",function(ev){var b=ev.target.closest("[data-info]");if(b){INFO=!INFO;SV("chatInfo",INFO);drawCard();return}
   if(b=ev.target.closest("[data-cchide]")){window.setAway([+b.dataset.cchide],true);return}
+  if(b=ev.target.closest("[data-goto]")){pick(+b.dataset.goto,false);if(window.boardSelect)window.boardSelect(+b.dataset.goto);return}
   var a=ev.target.closest("a[data-view]");if(a&&window.boardView&&!(ev.metaKey||ev.ctrlKey)){ev.preventDefault();window.boardView(a.getAttribute("href"),a.textContent,CONV+"번")}});
 $("chCompose").addEventListener("click",function(ev){var u=ev.target.closest("[data-unpic]");if(u){PICS.splice(+u.dataset.unpic,1);drawPics();TA.focus();return}
   if(ev.target.closest("#chToX")){pick(0,true);return}

@@ -67,7 +67,8 @@ function papers(label){var s="";for(var i=4;i>=0;i--)s+='<path d="M'+(124+i*1.5)
 // the card the board's chat panel is on: its desk is marked (the board posts {board:"sel",no})
 var SELNO=0;
 addEventListener("message",function(e){if(e.origin!==location.origin||!e.data||e.data.board!=="sel")return;SELNO=+e.data.no||0;
-  [].forEach.call(document.querySelectorAll(".desk[data-desk],.desk[data-lead]"),function(b){var on=b.dataset.lead?leadSel():SELNO&&b.dataset.desk===String(SELNO);b.classList.toggle("sel",!!on);if(on)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")})});
+  [].forEach.call(document.querySelectorAll(".job[data-job]"),function(j){var on=SELNO&&j.dataset.job===String(SELNO);if(on)j.setAttribute("aria-current","true");else j.removeAttribute("aria-current")});
+  [].forEach.call(document.querySelectorAll(".desk[data-desk],.desk[data-lead]"),function(b){var on=b.dataset.lead?leadSel():SELNO&&(b.dataset.desk===String(SELNO)||(" "+(b.dataset.cards||"")+" ").indexOf(" "+SELNO+" ")>=0);b.classList.toggle("sel",!!on);if(on)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")})});
 // inside the board with the chat on 「전체」 (no card): the talk is with the lead, so the lead's card is the selected one
 function leadSel(){return parent!==window&&!SELNO}
 function deskSvg(o){if(ART)return artDesk(o);var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">';
@@ -128,7 +129,8 @@ function flatMug(x){return '<g><rect x="'+x+'" y="86" width="13" height="14" rx=
   '<g class="steam" stroke="#B9C0CB" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M'+(x+4)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M'+(x+9)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>'}
 function flatPapers(x,n,label){var s="";for(var i=0;i<n;i++)s+='<rect x="'+x+'" y="'+(97-i*3)+'" width="36" height="3" rx="1" fill="'+(i%2?"#F3F4F6":"#fff")+'" stroke="#C9CDD5" stroke-width=".8"/>';
   return s+(label?'<text x="'+(x+18)+'" y="'+(88-n*3)+'" text-anchor="middle" font-size="10" font-weight="600" fill="#3F4451">'+esc(label)+'</text>':'')}
-function artDesk(o){var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">',w=ART.workers||[],stem=w.length?w[o.no%w.length]:"";
+function artDesk(o){var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">',w=ART.workers||[],nm=o.who||(o.it?memberOf(o.it):"")||(o.no?"":o.title),
+    stem=!w.length?"":nm?BoardKinds.lookStem(nm,w):w[o.no%w.length]; // one worker, one look everywhere (server /people)
   if(k!=="empty"&&stem)s+=artImg(stem,k==="work"&&o.step==="검사"?"check":k,110);
   s+=flatDesk(4,192,k==="hand"?"#DC2626":"")+flatMonitor(8,k==="empty"?"":o.step,k==="empty"?"none":o.bad?"bad":k==="rest"?(o.step==="합침"||o.step==="끝남"?"done":"off"):"on");
   if(k==="empty")s+=flatPapers(150,5,"시작 전");
@@ -176,6 +178,18 @@ function desks(){var all=items(),today=new Date().toDateString(),held=function(i
   ((LV&&LV.workers)||[]).forEach(function(w,i){if(!cardOfWorker(w))out.push({no:0,key:"w"+i,title:w.title,kind:w.idle?"rest":"work",step:"",prs:[],why:"",it:null,disp:w.dispatch})});
   all.filter(function(it){return it.state==="todo"}).sort(function(a,b){return a.no-b.no}).forEach(function(it){out.push(deskOf(it))});
   return out}
+// one seat per worker: the cards one worker holds (server /people: same name or same Orca dispatch) sit together,
+// the card being worked on first; cards with no worker, cardless workers and today's finished desks keep a seat each
+function seats(ds){var out=[],by={};
+  ds.forEach(function(d){var w=!d.over&&d.no&&d.kind!=="empty"?memberOf(d.it):"";if(!w){out.push({one:d});return}
+    if(!by[w]){by[w]={who:w,jobs:[]};out.push(by[w])}by[w].jobs.push(d)});
+  out.forEach(function(x){if(!x.jobs)return;var work=x.jobs.filter(function(d){return d.kind==="work"}).sort(function(a,b){return String(b.it.since||"")>String(a.it.since||"")?1:-1});
+    x.cur=work[0]||null;x.rep=x.cur||x.jobs.filter(function(d){return d.kind==="hand"})[0]||x.jobs[0];
+    var r=function(d){return d===x.rep?0:d.kind==="hand"?1:2};x.jobs.sort(function(a,b){return r(a)-r(b)||a.no-b.no})});
+  return out}
+// a card row's state word on a worker seat: what is being done, else why it waits
+function jobWord(d){if(d.kind==="hand")return ["결정 기다림","warn"];if(d.held)return ["직접 할 일","warn"];if(d.bad)return ["검사 실패","danger"];
+  if(d.kind==="work")return [(d.step?d.step+" ":"")+"하는 중",""];if(d.calm)return ["할 일 없음",""];if(d.it&&d.it.state==="ready")return [d.step||"병합 대기",""];return ["대기",""]}
 // the card a live worker works for: its dispatch in a card's list (put-away cards too), a card naming its folder
 // (who · workers), the card of another live worker in the same folder, or a title that starts with the card number
 function cardOfWorker(w){var all=(D&&D.items)||[],folder=String(w.folder||""),hit=null;
@@ -189,27 +203,27 @@ function mine(){return items().filter(function(it){return it.state==="wait"||it.
 function leadMail(re){re=re||/^팀장 →/;var best=null;Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){if(re.test(m.dir)&&(!best||m.at>best.m.at))best={no:+no,m:m}})});return best}
 
 /* ---------- 서류함: card links are the outputs ---------- */
-var OKW={mock:"시안",doc:"문서",shot:"캡처",link:"링크"};
+var OKW={mock:"시안",doc:"문서",shot:"캡처",link:"웹"};
 function bare(h){return String(h).split("#")[0].split("?")[0]}
-function outKind(l){var h=bare(l.href),lab=l.label||"";
-  if(/^\/shots\.html/.test(l.href)||/\.(png|jpe?g|webp|gif)$/i.test(h)||/캡처|전후/.test(lab))return "shot";
-  if(/\.md$/i.test(h)||/보고서|문서|지시서/.test(lab))return "doc";
-  if(/^\/f\/.*\.html?$/i.test(h)||/시안/.test(lab))return "mock";
-  return "link"}
+// the kind comes from the address: a picture or the shots page is a 캡처, a .md a 문서, any other page on this Mac or
+// under /f/ a 시안, an address on the web (http) a 웹 link
+function outKind(l){var h=bare(l.href);
+  if(/^\/shots\.html/.test(l.href)||/\.(png|jpe?g|webp|gif|svg)$/i.test(h))return "shot";
+  if(/\.md$/i.test(h))return "doc";
+  if(/^https?:/i.test(h))return "link";
+  return "mock"}
 // the cabinet holds what the user reads; worker briefs and lead/worker working notes ("team": true) stay off it
 function forUser(l){return !l.team&&!/^지시서/.test(l.label||"")}
-function outs(){var list=[],O=OUT||{};items().forEach(function(it){(it.links||[]).forEach(function(l){if(!l||!l.href||!forUser(l))return;var o=O[l.href]||{};
-    var mem=memberOf(it);list.push({href:l.href,url:BoardKinds.link(l.href),label:l.label||l.href,no:it.no,title:it.title,done:it.state==="done",at:l.at||o.first||it.since||it.added||"",kind:outKind(l),mem:mem,by:l.by||mem||"팀장"})})});
+function outs(){var list=[],O=OUT||{};items().forEach(function(it){var seen={};(it.links||[]).forEach(function(l){if(!l||!l.href||!forUser(l))return;var o=O[l.href]||{};
+    // the same address twice on one card is one output (the later name wins)
+    if(seen[l.href]){seen[l.href].label=l.label||seen[l.href].label;return}
+    var mem=memberOf(it);list.push(seen[l.href]={href:l.href,url:BoardKinds.link(l.href),label:l.label||l.href,no:it.no,title:it.title,done:it.state==="done",at:l.at||o.first||it.since||it.added||"",kind:outKind(l),mem:mem,by:l.by||mem||"팀장"})})});
   return list.sort(function(a,b){return a.at<b.at?1:a.at>b.at?-1:b.no-a.no})}
 // who made a card's outputs: the card's member (its 「who」, its plain-mode worker name, else the worker its dispatch
 // names); none means the lead. A link's own "by" wins row by row.
-function memberOf(it){var w=String(it.who||"").replace(/^팀원\s*/,"").trim();if(w)return w;
+function memberOf(it){var p=BoardKinds.workerOf(it.no);if(p)return p;var w=String(it.who||"").replace(/^팀원\s*/,"").replace(/\s*\(\d+번과 같은 일꾼\)/,"").trim();if(w&&!/^\(일꾼 없음\)/.test(w))return w;
   if((it.workers||[]).length)return String(it.workers[0]);
   var ws=((LV&&LV.workers)||[]).filter(function(x){return BoardKinds.workersOf(it).indexOf(x.dispatch)>=0});return ws.length?clean(ws[0].title):""}
-// a small face in the office drawing's colours: a member by the card number like person(), the lead as on the lead desk
-function face(no,lead){var o={no:lead?3:no},sh=SHIRTS[o.no%SHIRTS.length],hr=HAIR[o.no%HAIR.length];
-  return '<svg class="face" viewBox="88 24 44 44" aria-hidden="true"><circle cx="110" cy="46" r="21" fill="#EEF0F3"/><path d="M93 68 Q93 56 110 55 Q127 56 127 68 Z" fill="'+sh+'"/>'+
-    '<circle cx="110" cy="41" r="10" fill="#F1D1B5"/><path d="M100 40 Q100.5 30 110 30 Q119.5 30 120 40 Q116 34.5 110 35.5 Q104 34.5 100 40 Z" fill="'+hr+'"/></svg>'}
 // what the user has opened: this browser only (localStorage); on the very first visit everything already there counts as read
 var RK="office.outputs.read";
 function readMap(){try{return JSON.parse(localStorage.getItem(RK)||"null")}catch(e){return null}}
@@ -217,6 +231,40 @@ function saveRead(m){try{localStorage.setItem(RK,JSON.stringify(m))}catch(e){}}
 function READ(){var m=readMap();if(!m){m={};outs().forEach(function(o){m[o.href]=1});if(D&&!DEMO)saveRead(m)}return m}
 function markRead(h){var m=readMap()||{};m[h]=1;saveRead(m)}
 
+// a seat for one card (no worker yet, a cardless worker, or a desk finished today)
+function cardSeat(d){var id=d.no||d.key,it=d.it||{};
+  var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
+  var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.over?"오늘 끝남":d.calm?d.step+" · 할 일 없음":d.held?"직접 할 일 기다림":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
+  var who=(d.no&&memberOf(it))||(d.no?"":clean(d.title)),
+    // under the card: one line, a badge and a few words; the question itself is the bubble's
+    line=d.kind==="hand"?'<span class="bd warning">결정 기다림</span>'+(it.decide?'':esc(clean(it.short||""))):
+      d.held?'<span class="bd warning">직접 할 일</span>'+esc(clean(it.short||"")):
+      d.bad?'<span class="bd danger">검사 실패</span>팀원이 고치는 중':
+      d.over?'<span class="bd">끝남</span>결과물은 서류함에':
+      d.kind==="empty"?esc(d.why||"시작 전"):
+      d.calm?esc(d.why):esc((who?who+" · ":"")+(d.step?d.step+" ":"")+KINDWORD[d.kind]);
+  var on=d.no&&d.no===SELNO;
+  return seatBubble([d],d,who)+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
+    '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span><span class="line">'+line+'</span></button>'+
+    (d.over&&d.no?'<button type="button" class="dx" data-dx="'+d.no+'" aria-label="'+d.no+'번 카드 치우기" title="화면에서 치웁니다. 카드는 지워지지 않습니다."><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>':'')}
+// above a seat: a question of any of its cards (stays), else what the worker's session is doing now (GET /worker-live),
+// else its newest word to the lead (fades, then goes)
+function seatBubble(jobs,rep,who){var q=jobs.filter(function(d){return d.it&&d.it.decide&&!d.over})[0];
+  if(q)return bubble({who:who||"팀장",note:"정할 것",html:esc(clean(q.it.decide)),desk:q.no,keep:true,cls:"ask",label:q.no+"번 정할 것: "+clean(q.it.decide)});
+  if(rep.over)return "";var wn=wkNow(rep);
+  if(wn)return bubble({who:who||"팀원",note:"지금 하는 일",html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(wn)+'</span>',desk:rep.no||rep.key,keep:true,cls:"typing",label:(rep.no?rep.no+"번 ":"")+(who||"팀원")+" 지금: "+wn});
+  var wm=null,wno=0;jobs.forEach(function(d){var m=d.no?lastFrom(d.no):null;if(m&&(!wm||m.at>wm.at)){wm=m;wno=d.no}});
+  return wm?bubble({who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:wno,fade:WFADE,label:wno+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):""}
+// a worker's seat: its picture at the desk of the card it works on (monitor · PR notes of that card), its name, and
+// one row per card it holds: the card being worked on dark, the rest quiet with why they wait; a row opens its card
+function workerSeat(x,maxJobs){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){return j.no}),on=SELNO&&nos.indexOf(SELNO)>=0;
+  var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
+  var label=who+" 자리 · "+x.jobs.map(function(j){return j.no+"번 "+clean(j.title)+" "+jobWord(j)[0]}).join(" · ");
+  var rows=x.jobs.map(function(j){var w=jobWord(j),lit=j===x.cur||(!x.cur&&j===d),cur=SELNO&&j.no===SELNO;
+    return '<button type="button" class="job'+(lit?" on":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span><span class="t">'+esc(clean(j.title))+'</span><span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span></button>'}).join("");
+  return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" style="--jobs:'+maxJobs+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who}))+memo+
+    '<span class="name"><span class="t">'+esc(who)+'</span>'+(x.jobs.length>1?'<span class="cnt">카드 '+x.jobs.length+'</span>':'')+'</span><span class="jspace" aria-hidden="true"></span></button>'+
+    '<div class="jobs" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+rows+'</div>'}
 function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
   $("sum").innerHTML='<span><i class="lg work"></i>하는 중 <b>'+c.work+'</b></span><span><i class="lg rest"></i>기다림 <b>'+c.rest+'</b></span><span class="'+(c.hand?"red":"")+'"><i class="lg hand"></i>정할 것 <b>'+c.hand+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+c.empty+'</b></span>';
   var lm=leadMail(),um=leadMail(/^사용자 → 팀장/),busy=c.work+c.hand>0,now=Date.now();
@@ -228,26 +276,9 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   $("leadzone").innerHTML='<div class="dwrap">'+lb+'<button type="button" class="desk seat lead'+(leadSel()?" sel":"")+'" data-lead="1"'+(leadSel()?' aria-current="true"':'')+' aria-label="팀장 자리">'+
     leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button></div>';
   // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
-  var live=ds.filter(function(d){return !d.over}),over=ds.filter(function(d){return d.over});
-  var h="";live.concat(over).forEach(function(d,i){var id=d.no||d.key,it=d.it||{},row2=over.length&&d===over[0]&&live.length;
-    var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
-    var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.over?"오늘 끝남":d.calm?d.step+" · 할 일 없음":d.held?"직접 할 일 기다림":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
-    var who=(d.no&&memberOf(it))||(d.no?"":clean(d.title)),
-      // under the card: one line, a badge and a few words; the question itself is the bubble's
-      line=d.kind==="hand"?'<span class="bd warning">결정 기다림</span>'+(it.decide?'':esc(clean(it.short||""))):
-        d.held?'<span class="bd warning">직접 할 일</span>'+esc(clean(it.short||"")):
-        d.bad?'<span class="bd danger">검사 실패</span>팀원이 고치는 중':
-        d.over?'<span class="bd">끝남</span>결과물은 서류함에':
-        d.kind==="empty"?esc(d.why||"시작 전"):
-        d.calm?esc(d.why):esc((who?who+" · ":"")+(d.step?d.step+" ":"")+KINDWORD[d.kind]);
-    // above the card: the member's question (stays), else what its session is doing now (GET /worker-live),
-    // else its last word to the lead (fades, then goes)
-    var wn=!it.decide&&!d.over?wkNow(d):"",wm=d.no&&!it.decide&&!d.over&&!wn?lastFrom(d.no):null,bub=it.decide?bubble({who:who||"팀장",note:"정할 것",html:esc(clean(it.decide)),desk:id,keep:true,cls:"ask",label:d.no+"번 정할 것: "+clean(it.decide)}):
-      wn?bubble({who:who||"팀원",note:"지금 하는 일",html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(wn)+'</span>',desk:id,keep:true,cls:"typing",label:(d.no?d.no+"번 ":"")+(who||"팀원")+" 지금: "+wn}):
-      wm?bubble({who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:id,fade:WFADE,label:d.no+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):"";
-    var on=d.no&&d.no===SELNO;h+='<div class="dwrap"'+(row2?' style="grid-column-start:1"':'')+'>'+bub+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
-      '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span><span class="line">'+line+'</span></button>'+
-      (d.over&&d.no?'<button type="button" class="dx" data-dx="'+d.no+'" aria-label="'+d.no+'번 카드 치우기" title="화면에서 치웁니다. 카드는 지워지지 않습니다."><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>':'')+'</div>'});
+  var live=seats(ds.filter(function(d){return !d.over})),over=ds.filter(function(d){return d.over}).map(function(d){return {one:d}});
+  var maxJobs=Math.max.apply(null,[1].concat(live.map(function(x){return x.jobs?x.jobs.length:1})));
+  var h="";live.concat(over).forEach(function(x){var row2=over.length&&x===over[0]&&live.length;h+='<div class="dwrap"'+(row2?' style="grid-column-start:1"':'')+'>'+(x.jobs?workerSeat(x,maxJobs):cardSeat(x.one))+'</div>'});
   $("team").innerHTML=h;$("team").style.setProperty("--cols",Math.max(live.length,over.length,1));
   // the user's last word floats beside the 사장 seat like the 팀장's answer does beside the lead desk
   var ub=um&&!wait&&now-Date.parse(um.m.at)<BUB_GONE?bubble({who:"사장",at:um.m.at,no:um.no,html:esc(clean(um.m.subject))}):"";
@@ -307,7 +338,7 @@ function checkOutputs(){var cur={};outs().forEach(function(o){cur[o.href]=o.no})
   if(KNOWN){var C=document.querySelector("[data-cab]"),n=0;Object.keys(cur).forEach(function(h){if(KNOWN[h]||n>=3)return;var f=deskEl(cur[h])||document.querySelector("[data-lead]");
     setTimeout(function(){fly(f,C,sheet())},n++*350)})}
   KNOWN=cur}
-function deskEl(no){return document.querySelector('.seat[data-desk="'+no+'"]')}
+function deskEl(no){return document.querySelector('.seat[data-desk="'+no+'"]')||document.querySelector('.seat[data-cards~="'+no+'"]')}
 function checkMail(){var ids={};Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){ids[m.id]=no})});
   if(SEEN){Object.keys(ids).forEach(function(id){if(SEEN[id])return;var no=ids[id],m=(FD[no]||[]).find(function(x){return x.id===id});if(!m)return;
     var L=document.querySelector("[data-lead]"),T=document.querySelector("[data-tray]"),W=deskEl(no);
@@ -316,7 +347,7 @@ function checkMail(){var ids={};Object.keys(FD).forEach(function(no){(FD[no]||[]
 
 /* ---------- panel ---------- */
 function markPressed(){document.querySelectorAll(".desk[aria-pressed]").forEach(function(e){e.removeAttribute("aria-pressed")});
-  if(!PANEL)return;var sel=PANEL.t==="desk"?'.seat[data-desk="'+PANEL.id+'"]':PANEL.t==="lead"?"[data-lead]":PANEL.t==="cab"?"[data-cab]":"[data-tray]";var e=document.querySelector(sel);if(e)e.setAttribute("aria-pressed","true")}
+  if(!PANEL)return;var sel=PANEL.t==="lead"?"[data-lead]":PANEL.t==="cab"?"[data-cab]":"[data-tray]";var e=PANEL.t==="desk"?deskEl(PANEL.id):document.querySelector(sel);if(e)e.setAttribute("aria-pressed","true")}
 function talkHtml(list){return list.length?'<div class="talk">'+list.map(function(x){return '<div><span>'+esc(hm(Date.parse(x.at)))+' · '+esc(x.dir)+'</span>'+esc(clean(x.subject))+'</div>'}).join("")+'</div>':'<div class="muted">주고받은 말 없음</div>'}
 var KINDWORD={work:"하는 중",rest:"기다림",hand:"정할 것 있음",empty:"시작 전"};
 function fillPanel(){var b=$("pbody"),t=$("ptitle"),say=$("psay");
@@ -339,39 +370,37 @@ function fillPanel(){var b=$("pbody"),t=$("ptitle"),say=$("psay");
   var my=mine();t.textContent="내 차례 "+my.length+"건";
   b.innerHTML=my.length?'<div class="mine">'+my.map(function(it){return '<button type="button" data-open="'+it.no+'">'+it.no+' '+esc(clean(it.title))+(it.decide?'<small>'+esc(clean(it.decide))+'</small>':'')+'</button>'}).join("")+'</div>':'<div class="muted">지금 정할 일이 없습니다.</div>';
   say.hidden=true}
-function canPreview(o){var h=bare(o.url||o.href);return /^\/(f|file)\/.*\.html?$/i.test(h)?"page":/^\/(f|file)\/.*\.(png|jpe?g|webp|gif)$/i.test(h)?"img":/^\/(f|file)\/.*\.md$/i.test(h)?"md":""}
-// the kind of an output as a small 16px line icon in front of its name (DS drive list: the type icon leads the row)
-var OKI={mock:'<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6h11"/>',
-  doc:'<path d="M4 2h5.5L12 4.5V14H4z"/><path d="M6 7h4M6 9.5h4M6 12h2.5"/>',
-  shot:'<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><circle cx="6" cy="6.5" r="1"/><path d="M3 12l3.5-3.5 2.5 2.5 1.5-1.5 2.5 2.5"/>',
-  link:'<path d="M7 9a2.5 2.5 0 0 0 3.5 0l2-2A2.5 2.5 0 0 0 9 3.5l-.8.8"/><path d="M9 7a2.5 2.5 0 0 0-3.5 0l-2 2A2.5 2.5 0 0 0 7 12.5l.8-.8"/>'};
-function okIcon(k){return '<svg class="oi" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(OKI[k]||OKI.link)+'</svg>'}
-// one output = one list row like the DS drive list: kind icon · (dot when not opened yet) name · a small preview ·
-// time on the right; under the name, a document's first heading or who made it when that is not the card's member
-function outRow(o,rd,pv){var nw=!rd[o.href],k=canPreview(o),u=o.url||o.href,p="",sub="";
-  if(pv&&k==="page")p='<span class="pv"><iframe src="'+esc(u)+'" loading="lazy" tabindex="-1" title="" sandbox="allow-same-origin allow-scripts"></iframe></span>';
-  else if(pv&&k==="img")p='<span class="pv img"><img src="'+esc(u)+'" loading="lazy" alt=""></span>';
-  if(k==="md")sub='<span class="om mdh" data-md="'+esc(u)+'">'+esc(MDH[u]||"")+'</span>';
-  else if(o.by!==(o.mem||"팀장"))sub='<span class="om">'+esc(clean(o.by))+' 만듦</span>';
-  return '<a class="out'+(nw?" new":"")+'" href="'+esc(u)+'" target="_blank" rel="noopener" data-out="'+esc(o.href)+'" data-no="'+o.no+'" aria-label="'+esc(OKW[o.kind]+" "+clean(o.label)+(nw?" · 아직 안 엶":""))+'">'+
-    okIcon(o.kind)+'<span class="ot"><span class="ol">'+(nw?'<i class="dot" aria-hidden="true"></i>':'')+'<span>'+esc(clean(o.label))+'</span></span>'+sub+'</span>'+p+
-    '<time class="oat">'+(o.at?esc(hm(Date.parse(o.at))):'')+'</time></a>'}
-// outputs grouped by card (number · title), the member who made them in quieter letters; groups by their newest output
+// the kind of an output as the product DS artifact icon (FileTypeIcon kind="artifact"): a grey rounded tile with a white
+// mark per format (page · document · picture · web); a not-opened output wears a small brand dot on the tile's corner,
+// so every name starts at the same place
+var OKI={mock:'<rect width="18" height="7" x="3" y="3" rx="1"/><rect width="9" height="7" x="3" y="14" rx="1"/><rect width="5" height="7" x="16" y="14" rx="1"/>',
+  doc:'<path d="M13 4v16M17 4v16M19 4H9.5a4.5 4.5 0 0 0 0 9H13"/>',
+  shot:'<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+  link:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'};
+function okIcon(k,nw){return '<span class="oi">'+(nw?'<i class="nd" aria-hidden="true"></i>':'')+'<svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="var(--ds-color-neutral-400)"/><g transform="translate(5.5 5.5) scale(0.5417)" stroke="var(--ds-color-icon-on-fill,#fff)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">'+(OKI[k]||OKI.link)+'</g></svg></span>'}
+function dayHm(at){var t=Date.parse(at);if(!t)return "";var d=new Date(t),n=new Date();return d.toDateString()===n.toDateString()?hm(t):(d.getMonth()+1)+"/"+d.getDate()+" "+hm(t)}
+// one output = one row of the DS drive list (최근): icon · name, and under it 「kind · time」 (a document's first heading,
+// or who made it when that is not the card's member, follows)
+function outRow(o,rd){var nw=!rd[o.href],u=o.url||o.href,k=o.kind,
+    sub=esc(OKW[k])+(o.at?" · "+esc(dayHm(o.at)):"")+(k==="doc"?'<span data-md="'+esc(u)+'">'+(MDH[u]?" · "+esc(MDH[u]):"")+'</span>':"")+(o.by!==(o.mem||"팀장")?" · "+esc(clean(o.by))+" 만듦":"");
+  return '<a class="out'+(nw?" new":"")+'" href="'+esc(u)+'" target="_blank" rel="noopener" data-out="'+esc(o.href)+'" data-no="'+o.no+'" aria-label="'+esc(OKW[k]+" "+clean(o.label)+(nw?" · 아직 안 엶":""))+'">'+
+    okIcon(k,nw)+'<span class="ot"><span class="ol">'+esc(clean(o.label))+'</span><span class="om">'+sub+'</span></span></a>'}
+// outputs grouped by card (number · title), the worker (its face and name) on the right; groups by their newest output
 function groups(list){var g={},order=[];list.forEach(function(o){if(!g[o.no]){g[o.no]=[];order.push(o.no)}g[o.no].push(o)});return order.map(function(n){return g[n]})}
-function groupHtml(os,rd,pvLeft){var o=os[0];
-  return '<section class="og" data-no="'+o.no+'"><div class="oh"><span class="bno">'+o.no+'</span><span class="oht">'+esc(clean(o.title))+'</span><span class="ohw">'+esc(o.mem?clean(o.mem):"팀장")+'</span></div><div class="outs">'+
-    os.map(function(x){var pv=pvLeft&&pvLeft.n>0&&canPreview(x)&&canPreview(x)!=="md";if(pv)pvLeft.n--;return outRow(x,rd,pv)}).join("")+'</div></section>'}
-function fillMd(b){b.querySelectorAll("[data-md]").forEach(function(e){var h=e.dataset.md;if(MDH[h]!=null){e.textContent=MDH[h];return}MDH[h]="";
+function groupHtml(os,rd){var o=os[0],w=o.mem?clean(o.mem):"팀장";
+  return '<section class="og" data-no="'+o.no+'"><div class="oh"><span class="bno">'+o.no+'</span><span class="oht">'+esc(clean(o.title))+'</span><span class="ohw">'+(o.mem?BoardKinds.face(o.mem):"")+'<span>'+esc(w)+'</span></span></div><div class="outs">'+
+    os.map(function(x){return outRow(x,rd)}).join("")+'</div></section>'}
+function fillMd(b){b.querySelectorAll("[data-md]").forEach(function(e){var h=e.dataset.md;if(MDH[h]!=null){e.textContent=MDH[h]?" · "+MDH[h]:"";return}MDH[h]="";
     fetch(bare(h)+"?raw=1").then(function(r){return r.ok?r.text():""}).then(function(x){var m=/^\s*#{1,3}\s+(.+)$/m.exec(x)||/^\s*(\S.*)$/m.exec(x);MDH[h]=m?m[1].trim().slice(0,90):"";
-      document.querySelectorAll("[data-md]").forEach(function(z){if(z.dataset.md===h)z.textContent=MDH[h]})}).catch(function(){})})}
-// the 서류함 panel: everyone's outputs, finished cards folded under 「지난 결과물」. Redrawn only when something
-// changed, so the small page previews don't reload on every refresh.
-function fillCab(t,b){var os=outs(),rd=READ(),act=os.filter(function(o){return !o.done}),old=os.filter(function(o){return o.done}),nNew=os.filter(function(o){return !rd[o.href]}).length;
-  var sig=JSON.stringify(os.map(function(o){return o.href+o.at+o.no+o.by+!!rd[o.href]+o.done}));
-  t.textContent="서류함 · 결과물 "+os.length+"건";
-  if(sig===CABSIG&&b.querySelector(".og,.muted"))return;var wasOpen=b.querySelector("details[open]");CABSIG=sig;var left={n:6};
-  b.innerHTML='<div><h3>진행 중인 일</h3>'+(act.length?groups(act).map(function(g){return groupHtml(g,rd,left)}).join(""):'<div class="muted">진행 중인 일의 결과물이 없습니다.</div>')+'</div>'+
-    (old.length?'<details class="past"'+(wasOpen?" open":"")+'><summary>지난 결과물 '+old.length+'건</summary>'+groups(old).map(function(g){return groupHtml(g,rd,null)}).join("")+'</details>':'');
+      document.querySelectorAll("[data-md]").forEach(function(z){if(z.dataset.md===h)z.textContent=MDH[h]?" · "+MDH[h]:""})}).catch(function(){})})}
+// the 서류함 panel: two tabs, 진행 중 (cards not done) and 끝남; redrawn only when something changed
+var CABTAB=0;
+function fillCab(t,b){var os=outs(),rd=READ(),act=os.filter(function(o){return !o.done}),old=os.filter(function(o){return o.done});
+  var sig=CABTAB+JSON.stringify(os.map(function(o){return o.href+o.at+o.no+o.by+o.label+o.mem+!!rd[o.href]+o.done}));
+  t.textContent="서류함";
+  if(sig===CABSIG&&b.querySelector(".otabs"))return;CABSIG=sig;var l=CABTAB?old:act;
+  b.innerHTML='<div class="otabs" role="tablist" aria-label="서류함 보기"><button type="button" role="tab" class="otab" data-cabtab="0" aria-selected="'+!CABTAB+'">진행 중<span class="c">'+act.length+'</span></button><button type="button" role="tab" class="otab" data-cabtab="1" aria-selected="'+!!CABTAB+'">끝남<span class="c">'+old.length+'</span></button></div>'+
+    '<div class="olist" role="tabpanel">'+(l.length?groups(l).map(function(g){return groupHtml(g,rd)}).join(""):'<div class="muted">'+(CABTAB?"끝난 일의 결과물이 없습니다.":"진행 중인 일의 결과물이 없습니다.")+'</div>')+'</div>';
   fillMd(b)}
 // inside the board the right chat panel is the one place to talk; only the 서류함 opens its own panel here
 function openPanel(p,from){if(parent!==window&&p.t!=="cab"){try{parent.postMessage(p.t==="tray"?{board:"mine"}:{board:"pick",no:p.t==="desk"?+p.id||0:0},location.origin)}catch(e){}return}
@@ -386,7 +415,8 @@ document.addEventListener("auxclick",opened);
 var LIT=null;function lite(no){if(LIT){LIT.classList.remove("lit");LIT=null}var w=no&&PANEL&&PANEL.t==="cab"?deskEl(no):null;if(w){w.classList.add("lit");LIT=w}}
 ["mouseover","focusin"].forEach(function(ev){$("pbody").addEventListener(ev,function(e){var g=e.target.closest("[data-no]");lite(g?g.dataset.no:0)})});
 $("pbody").addEventListener("mouseleave",function(){lite(0)});$("pbody").addEventListener("focusout",function(e){if(!$("pbody").contains(e.relatedTarget))lite(0)});
-document.addEventListener("click",function(e){if(e.target.closest("[data-out]"))return opened(e);var c=e.target.closest("[data-cab]");if(c)return openPanel({t:"cab",id:0},c);
+document.addEventListener("click",function(e){if(e.target.closest("[data-out]"))return opened(e);var tb=e.target.closest("[data-cabtab]");if(tb){CABTAB=+tb.dataset.cabtab;fillPanel();var f=document.querySelector('[data-cabtab="'+CABTAB+'"]');if(f)f.focus();return}var c=e.target.closest("[data-cab]");if(c)return openPanel({t:"cab",id:0},c);
+  var j=e.target.closest("[data-job]");if(j){openPanel({t:"desk",id:j.dataset.job},deskEl(j.dataset.job));return}
   var d=e.target.closest("[data-desk]"),l=e.target.closest("[data-lead]"),t=e.target.closest("[data-tray]"),o=e.target.closest("[data-open]");
   if(d)openPanel({t:"desk",id:d.dataset.desk},d);else if(l)openPanel({t:"lead",id:0},l);else if(t)openPanel({t:"tray",id:0},t);
   else if(o){var w=deskEl(o.dataset.open);if(w)openPanel({t:"desk",id:o.dataset.open},w);else location.href="/"}});

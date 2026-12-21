@@ -403,6 +403,74 @@ def usage():
     return out
 
 
+# Who works on each card, and one look (a picture set of the office) per worker that stays the same everywhere:
+# GET /people -> {"cards": {"<no>": "<worker>"}, "looks": {"<worker>": <look index>}, "n": <looks there are>}.
+# A worker is the card's worker name (plain "workers", else "who" without 「팀원」 and 「(N번과 같은 일꾼)」); cards that
+# share an Orca dispatch id are one worker. A worker seen for the first time takes the first look no live worker
+# wears; people.json (this machine's data) keeps the choice so the look never changes.
+PEOPLE = os.path.join(HERE, "people.json")
+SAME_WORKER = re.compile(r"\s*\(\d+번과 같은 일꾼\)")
+
+
+def worker_name(it):
+    w = ((it.get("workers") or [""])[0] or it.get("who") or "").strip()
+    if w.startswith("(일꾼 없음)"):
+        return ""
+    w = SAME_WORKER.sub("", re.sub(r"^팀원\s*", "", w)).strip()
+    return "" if w in ("", "팀장") else w
+
+
+def look_count():
+    for d in ("art/local", "art/penguin"):
+        try:
+            n = len(json.load(open(os.path.join(HERE, d, "manifest.json"))).get("workers") or [])
+            if n:
+                return n
+        except Exception:
+            pass
+    return 5
+
+
+def people():
+    try:
+        items = [it for it in json.load(open(STATUS)).get("items", []) if isinstance(it.get("no"), int) and it["no"] > 0]
+    except Exception:
+        items = []
+    items.sort(key=lambda it: it["no"])
+    by_dispatch = {}
+    for it in items:
+        n = worker_name(it)
+        for d in it.get("dispatch") or []:
+            if n:
+                by_dispatch.setdefault(d, n)
+    cards = {}
+    for it in items:
+        n = next((by_dispatch[d] for d in it.get("dispatch") or [] if d in by_dispatch), "") or worker_name(it)
+        if n:
+            cards[str(it["no"])] = n
+    try:
+        looks = json.load(open(PEOPLE))
+        assert isinstance(looks, dict)
+    except Exception:
+        looks = {}
+    live = []
+    for it in items:
+        n = cards.get(str(it["no"]))
+        if n and it.get("state") != "done" and n not in live:
+            live.append(n)
+    count, changed = look_count(), False
+    for n in live:
+        if n in looks:
+            continue
+        used = {looks[x] % count for x in live if x in looks}
+        free = [i for i in range(count) if i not in used]
+        looks[n] = free[0] if free else len(looks) % count
+        changed = True
+    if changed:
+        write_json(PEOPLE, looks)
+    return {"cards": cards, "looks": looks, "n": count}
+
+
 def collect():
     live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"]}
     if CFG["usage"]:
@@ -1313,6 +1381,8 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if name == "people":
+            return self.reply_json(200, people())
         if self.path == "/events":  # one line each time status.json changes, so the board redraws at once
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")

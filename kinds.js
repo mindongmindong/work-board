@@ -6,9 +6,20 @@ var K={code:CODE};
 // where branches land (config.json "envs", passed on in live.json): [{branch, name, waits}]
 var ENVS=[{branch:"develop",name:"dev"},{branch:"release/",name:"staging",waits:true}],SHIP=null;
 function J(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
-function load(){return Promise.all([J("kinds.json"),J("live.json")]).then(function(x){if(x[0]&&x[0].code)K=x[0];if(x[1]&&x[1].envs&&x[1].envs.length){ENVS=x[1].envs;SHIP=null}})}
+function load(){return Promise.all([J("kinds.json"),J("live.json"),J("people"),art()]).then(function(x){if(x[0]&&x[0].code)K=x[0];if(x[1]&&x[1].envs&&x[1].envs.length){ENVS=x[1].envs;SHIP=null}if(x[2]&&x[2].cards)PEOPLE=x[2]})}
+// who works on a card and the one look that worker wears everywhere (server GET /people, people.json keeps it)
+var PEOPLE={cards:{},looks:{},n:5},ARTM=null,ARTQ=null;
+function workerOf(no){return PEOPLE.cards[String(no)]||""}
+function lookIdx(name){if(!name)return -1;var i=PEOPLE.looks[name];if(i!=null)return i;for(var h=0,k=0;k<name.length;k++)h=(h*31+name.charCodeAt(k))|0;return Math.abs(h)}
+// the office's pictures: art/local (this computer's own) first, else our penguins
+function art(){if(!ARTQ)ARTQ=J("art/local/manifest.json").then(function(m){return m&&m.workers?Object.assign({base:"art/local/"},m):J("art/penguin/manifest.json").then(function(p){return p&&p.workers?Object.assign({base:"art/penguin/"},p):null})}).then(function(m){ARTM=m;return m});return ARTQ}
+function lookStem(name,ws){ws=ws||(ARTM&&ARTM.workers)||[];var i=lookIdx(name);return i<0||!ws.length?"":ws[i%ws.length]}
+// a worker's small face (its picture's head) for list heads and the chat; nothing when there are no pictures
+function face(name,cls){var st=lookStem(name);if(!st)return "";return '<span class="face'+(cls?" "+cls:"")+'" style="background-image:url(\''+ARTM.base+st+'-work.png\')" aria-hidden="true"></span>'}
 function rx(s){return s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}
-function shipRe(){return SHIP||(SHIP=new RegExp(["운영","develop 합침"].concat(ENVS.filter(function(e){return e.name}).map(function(e){return rx(e.name)+(e.waits?" 전":" 배포")})).join("|")))}
+// a merge said at the start of short or of one of its parts (the server writes 「develop 합침(#N)」 first); a plan
+// later in the line (「검사 통과면 develop 합침」) is not a merge
+function shipRe(){return SHIP||(SHIP=new RegExp("(?:^|[·,.→]\\s*)(?:"+["운영","develop 합침"].concat(ENVS.filter(function(e){return e.name}).map(function(e){return rx(e.name)+(e.waits?" 전":" 배포")})).join("|")+")"))}
 function of(it){return K[(it&&it.kind)||"code"]||K.code||CODE}
 // merged or deployed (server.py SHIPPED): only kinds that go through a PR
 function shipped(it){return it.state==="run"&&of(it).pr&&shipRe().test(it.short||"")}
@@ -37,7 +48,7 @@ function link(h){h=String(h||"");var m=/^file:\/\/(?:localhost)?(\/.*)$/i.exec(h
 function safeDec(x){try{return decodeURIComponent(x)}catch(e){return x}}
 // a topic card (kinds.json "topic"): a long-lived chat room only, never on the kanban · office · graph
 function topic(it){return !!(it&&it.kind&&K[it.kind]&&K[it.kind].topic)}
-return {link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
+return {workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
 // any link on a board page that names a file on this Mac (cards, the 서류함, links inside the talk) is pointed at the
 // board's /file/ before the click goes on, and opens in a new tab (the browser refuses file:// from an http page
 // without a word); the page's own click handling (read marks) still runs
