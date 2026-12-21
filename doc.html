@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>문서</title>
+<!-- Shows one Markdown file from the features folder: /doc.html?f=/f/<path>.md (the server sends /f/*.md links here). -->
+<style>
+body{margin:0;background:#F4F5F7;color:#1F2430;font:15px/1.7 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard",sans-serif}
+.bar{position:sticky;top:0;background:#fff;border-bottom:1px solid #E2E4E8;padding:10px 24px;display:flex;gap:12px;align-items:center;font-size:13px;color:#5B6170;z-index:1}
+.bar .path{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar a{color:#1D4ED8;text-decoration:none}
+.bar a:hover{text-decoration:underline}
+main{max-width:880px;margin:24px auto 80px;background:#fff;border:1px solid #E2E4E8;border-radius:12px;padding:32px 40px}
+main h1{font-size:24px;line-height:1.35;margin:0 0 16px}
+main h2{font-size:19px;margin:32px 0 10px;padding-top:12px;border-top:1px solid #ECEEF1}
+main h3{font-size:16px;margin:24px 0 8px}
+main h4{font-size:15px;margin:18px 0 6px}
+main p{margin:0 0 12px}
+main ul,main ol{margin:4px 0 12px;padding-left:24px}
+main li{margin:3px 0}
+main code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:#EEF0F3;border-radius:4px;padding:1px 5px}
+main pre{background:#1F2430;color:#E6E8EC;border-radius:8px;padding:12px 14px;overflow:auto;font-size:13px;line-height:1.55}
+main pre code{background:none;padding:0;color:inherit}
+main blockquote{margin:8px 0 12px;padding:2px 0 2px 14px;border-left:3px solid #C9CDD5;color:#3F4451}
+main .tw{overflow-x:auto;margin:8px 0 16px}
+main table{border-collapse:collapse;font-size:14px}
+main th,main td{border:1px solid #DADDE2;padding:6px 10px;text-align:left;vertical-align:top}
+main th{background:#F7F8FA;font-weight:600}
+main a{color:#1D4ED8}
+main hr{border:0;border-top:1px solid #E2E4E8;margin:24px 0}
+.err{color:#B91C1C}
+</style>
+</head>
+<body>
+<div class="bar"><span class="path" id="path"></span><a id="raw" target="_blank" rel="noopener">원문</a></div>
+<main id="doc">불러오는 중</main>
+<script src="md.js"></script>
+<script>
+(function(){
+  var f=new URLSearchParams(location.search).get("f")||"";
+  var main=document.getElementById("doc");
+  if(!/^\/f\/[^?#]+\.md$/.test(f)){main.innerHTML='<p class="err">문서 주소가 틀렸습니다. 현황판의 문서 링크로 다시 여세요.</p>';return}
+  var raw=f+"?raw=1",dir=f.slice(0,f.lastIndexOf("/")+1);
+  document.getElementById("path").textContent=decodeURIComponent(f.slice(3));
+  document.getElementById("raw").href=raw;
+  fetch(raw,{cache:"no-store"}).then(function(r){if(!r.ok)throw r.status;return r.text()}).then(function(t){
+    main.innerHTML=BoardMd.md(t,true);
+    var h=main.querySelector("h1,h2");if(h)document.title=h.textContent;
+    // links written relative to the document's own folder (reports/x.md) resolve from that folder
+    main.querySelectorAll("a[href]").forEach(function(a){var u=a.getAttribute("href");
+      if(!/^(https?:|\/|#)/.test(u))u=dir+u.replace(/^\.\//,"");
+      if(/^\/f\/[^?#]+\.md$/.test(u))u="/doc.html?f="+encodeURIComponent(u).replace(/%2F/g,"/");
+      a.setAttribute("href",u)});
+  }).catch(function(s){main.innerHTML='<p class="err">'+(s===404?"문서가 없습니다. 옮겨졌거나 지워졌습니다.":"문서를 불러오지 못했습니다. 현황판 서버가 켜져 있는지 확인하세요.")+"</p>"});
+})();
+</script>
+</body>
+</html>
