@@ -29,7 +29,7 @@ function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){retu
   var kind=it.state==="todo"?"empty":it.decide?"hand":(it.state==="ready"||shipped(it)||idle||BoardKinds.isWait(it,step))?"rest":"work";
   // merged but not shipped: nothing for anyone to do until the next release is put together, and the lead asks then
   var calm=!it.decide&&!bad&&shipped(it);
-  var why=it.decide?clean(it.decide):bad?"검사 실패 · 팀원이 고치는 중":calm?"할 일 없음 · 다음 배포 고를 때 팀장이 물음":"";
+  var why=it.decide?clean(it.decide):bad?"검사 실패 · 팀원이 고치는 중":calm?((/(\S+) 합침/.exec(it.short||"")||[])[1]?(/(\S+) 합침/.exec(it.short)[1]+"에 들어감 · "):"")+"할 일 없음 · 다음 배포 고를 때 팀장이 물음":"";
   return {no:it.no,title:it.title,kind:kind,step:step,prs:it.state==="todo"?[]:prs,why:why,bad:bad&&!it.decide,calm:calm,it:it}}
 
 /* ---------- drawing ---------- */
