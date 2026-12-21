@@ -19,6 +19,21 @@ button{font-family:inherit}
 .bar .sp{flex:1}
 .sub{font-size:13px;line-height:18px;color:var(--ds-color-text-subtlest)}
 .err{color:var(--ds-color-text-danger)}
+/* Claude usage in the top bar (live.json "usage"); the button opens a table of every account and window */
+.usew{position:relative;display:inline-flex;align-items:center}
+.usew[hidden]{display:none}
+.use{height:32px;display:inline-flex;align-items:center;gap:6px;padding:0 8px;border:0;background:none;border-radius:var(--ds-shape-radius-100);font:inherit;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);cursor:pointer;white-space:nowrap}
+.use:hover{background:var(--ds-color-fill-subtle-hover)}
+.use b{font-weight:600;color:var(--ds-color-text-strong)}
+.use .bd{height:20px;padding:0 6px;font-size:12px}
+.usepop{position:absolute;top:40px;right:0;z-index:30;min-width:520px;padding:12px 16px 16px;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-150);box-shadow:var(--ds-effect-shadow-md)}
+.usepop[hidden]{display:none}
+.usepop h2{margin:0 0 8px;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
+.usepop table{width:100%;border-collapse:collapse;font-size:13px;line-height:18px}
+.usepop th{text-align:left;font-weight:500;color:var(--ds-color-text-subtle);padding:6px 12px 6px 0;border-bottom:1px solid var(--ds-color-border-subtle);white-space:nowrap}
+.usepop td{padding:8px 12px 8px 0;border-bottom:1px solid var(--ds-color-border-subtlest);color:var(--ds-color-text-base);white-space:nowrap}
+.usepop td.n{font-variant-numeric:tabular-nums}
+.usepop p{margin:8px 0 0;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
 .ib{width:32px;height:32px;border:0;background:none;border-radius:var(--ds-shape-radius-100);color:var(--ds-color-text-subtle);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
 .ib:hover{background:var(--ds-color-fill-subtle-hover)}
 .tabrow{height:40px;flex:none;display:flex;align-items:stretch;gap:16px;padding:0 20px;border-bottom:1px solid var(--ds-color-border-subtle)}
@@ -123,8 +138,8 @@ body{padding-bottom:150px}
 <body>
 <div class="page">
   <div class="bar">
-    <h1>작업 현황판</h1><span class="sp"></span><span class="sub" id="upd">불러오는 중</span>
-    <button type="button" class="ib" aria-label="현황판 안내" title="바뀌면 바로 반영됩니다. 줄이나 카드를 누르면 오른쪽 대화가 그 일로 바뀝니다. 목록 · 칸반에서 끌어 다른 묶음으로 옮길 수 있습니다."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg></button>
+    <h1>작업 현황판</h1><span class="sp"></span><span class="usew" id="usew" hidden><button type="button" class="use" id="use" aria-expanded="false" aria-controls="usepop"></button><div class="usepop" id="usepop" role="dialog" aria-label="사용량" hidden></div></span><span class="sub" id="upd">불러오는 중</span>
+    <button type="button" class="ib" aria-label="현황판 안내" title="바뀌면 바로 반영됩니다. 줄이나 카드를 누르면 오른쪽 대화가 그 일로 바뀝니다. 칸반에서 카드를 끌어 다른 칸으로 옮길 수 있습니다."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg></button>
   </div>
   <div class="tabrow" role="tablist" aria-label="보기">
     <button type="button" role="tab" data-view="office">사무실</button><button type="button" role="tab" data-view="kanban">칸반</button><button type="button" role="tab" data-view="graph">그래프</button>
@@ -218,7 +233,27 @@ function render(d){
   if(!seen){seen={};var day=Date.now()-864e5;d.items.forEach(function(it){if(!(it.added&&Date.parse(it.added)>day))seen[it.no]=snap(it)});saveSeen()}
   var lu=Object.keys(FEED).reduce(function(m,k){var f=FEED[k];var x=f.length?Date.parse(f[f.length-1].at)||0:0;return x>m?x:m},0);lu=Object.keys(TOUCH).reduce(function(m,k){var x=Date.parse(TOUCH[k].at)||0;return x>m?x:m},Math.max(lu,Date.parse(d.updated||"")||0));
   document.getElementById("upd").textContent=lu?hm(lu)+" 갱신":"";
-  drawKanban(d);showView();if(window.boardMine)window.boardMine()}
+  drawKanban(d);drawUse();showView();if(window.boardMine)window.boardMine()}
+// Claude usage: the busiest Claude account's 5-hour and weekly use in the bar; the table lists every account · tool
+var USEWIN={session:"5시간",weekly:"주간",fableWeekly:"Fable 주간"},USETOOL={claude:"Claude",codex:"Codex"};
+function resetAt(sec){var d=new Date(sec*1000),n=new Date(),t=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+  return d.toDateString()===n.toDateString()?t:(d.getMonth()+1)+"월 "+d.getDate()+"일("+"일월화수목금토"[d.getDay()]+") "+t}
+function usePct(p){return p>=80?'<span class="bd warning">'+p+'%</span>':'<b>'+p+'%</b>'}
+function drawUse(){var U=(LIVE&&LIVE.usage)||[],w=document.getElementById("usew");if(!U.length){w.hidden=true;return}w.hidden=false;
+  var acc={},order=[];U.forEach(function(u){var k=u.tool+"|"+u.acct;if(!acc[k]){acc[k]={tool:u.tool,acct:u.acct,w:{}};order.push(k)}acc[k].w[u.win]=u});
+  var cl=order.map(function(k){return acc[k]}).filter(function(a){return a.tool==="claude"});
+  var top=cl.sort(function(a,b){return ((b.w.session||{}).pct||0)-((a.w.session||{}).pct||0)})[0],b=document.getElementById("use");
+  if(top){var se=top.w.session,wk=top.w.weekly;b.innerHTML='Claude'+(se?' 5시간 '+usePct(se.pct):'')+(wk?' · 주간 '+usePct(wk.pct):'')+(se&&se.reset?' · '+resetAt(se.reset)+' 다시 참':'')}
+  else b.textContent="사용량";
+  var n=0,names={};order.forEach(function(k){var a=acc[k];if(!names[a.tool])names[a.tool]=0;a.name=USETOOL[a.tool]||a.tool;if(order.filter(function(x){return acc[x].tool===a.tool}).length>1)a.name+=" 계정 "+(++names[a.tool])});
+  var wins=["session","weekly","fableWeekly"],rows=order.map(function(k){var a=acc[k];return '<tr><td title="'+esc(a.acct)+'">'+esc(a.name)+'</td>'+wins.map(function(x){var u=a.w[x];return '<td class="n">'+(u?usePct(u.pct)+(u.reset?' <span class="sub">'+esc(resetAt(u.reset))+' 다시 참</span>':''):'<span class="sub">없음</span>')+'</td>'}).join("")+'</tr>'}).join("");
+  var seen=U.reduce(function(m,u){return Math.max(m,u.seen||0)},0);
+  document.getElementById("usepop").innerHTML='<h2>사용량</h2><table><thead><tr><th>계정</th><th>5시간</th><th>주간</th><th>Fable 주간</th></tr></thead><tbody>'+rows+'</tbody></table><p>'+(seen?hm(seen*1000)+'에 읽음. ':'')+'Orca 창에서 Claude를 쓸 때마다 새로 읽습니다. 80%를 넘으면 노란 배지로 보입니다.</p>'}
+(function(){var b=document.getElementById("use"),p=document.getElementById("usepop");
+  function shut(){p.hidden=true;b.setAttribute("aria-expanded","false")}
+  b.addEventListener("click",function(e){e.stopPropagation();p.hidden=!p.hidden;b.setAttribute("aria-expanded",String(!p.hidden))});
+  document.addEventListener("click",function(e){if(!p.hidden&&!p.contains(e.target))shut()});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!p.hidden){shut();b.focus()}})})();
 // tabs: 사무실 (first) · 칸반 · 그래프; the last one picked is remembered. 내 차례 lives in the chat panel (chat.js)
 var SUB={office:"할 일마다 책상 하나 · 책상을 누르면 오른쪽 대화가 그 일로 바뀝니다",graph:"할 일마다 한 줄 · 병합 대기에서 같은 PR · 가지 · 배포 환경으로 모임",kanban:"왼쪽에서 오른쪽으로 진행 · 카드를 끌어 다른 칸으로 옮길 수 있습니다"};
 function showView(){[].forEach.call(document.querySelectorAll(".view"),function(v){v.hidden=v.dataset.v!==VIEW});

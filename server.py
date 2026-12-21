@@ -56,6 +56,8 @@ def load_config():
         "features": os.path.expanduser(c.get("features") or os.path.join(HERE, "features")),
         "envs": c.get("envs") or DEFAULT_ENVS,
         "port": int(c.get("port") or 7050),
+        # Claude/Codex rate-limit readings Orca keeps from the statusline (numbers only, no secrets); "" turns it off
+        "usage": os.path.expanduser(c.get("usage", "~/Library/Application Support/orca/orca-usage-readings.json") or ""),
     }
 
 
@@ -343,8 +345,31 @@ def sync_chat_names(chats):
                                capture_output=True, text=True, timeout=30, env=ENV)
 
 
+def usage():
+    """Latest use per tool · account · window from Orca's readings: [{tool, acct, win, minutes, pct, reset, seen}].
+    A window whose reset time has passed is left out (its percent is no longer true)."""
+    try:
+        series = json.load(open(CFG["usage"])).get("series") or {}
+    except Exception:
+        return []
+    out, now = [], time.time()
+    for key, v in series.items():
+        parts = key.split("|")
+        pts = (v or {}).get("points") or []
+        if len(parts) != 4 or not pts:
+            continue
+        seen, pct, reset = (pts[-1] + [None, None, None])[:3]
+        if not isinstance(pct, (int, float)) or (reset and reset < now):
+            continue
+        out.append({"tool": parts[1], "acct": parts[2], "win": parts[3], "minutes": v.get("windowMinutes"),
+                    "pct": round(pct), "reset": reset, "seen": seen})
+    return out
+
+
 def collect():
     live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"]}
+    if CFG["usage"]:
+        live["usage"] = usage()
     if not PLAIN:
         chats = collect_chats()
         if chats is not None:
