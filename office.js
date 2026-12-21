@@ -36,6 +36,7 @@ function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){retu
   // merged but not shipped: nothing for anyone to do until the next release is put together, and the lead asks then
   var calm=!it.decide&&!bad&&(shipped(it)||over),into=(/(\S+) 합침/.exec(it.short||"")||[])[1];
   var why=nobody&&!it.decide?"아직 팀원 없음 · 시작 조건 기다림":it.decide?clean(it.decide):mine?(it.state==="wait"?"결정 기다림":"직접 할 일 기다림")+(it.short?" · "+clean(it.short):""):bad?"검사 실패 · 팀원이 고치는 중":over?"오늘 끝남 · 결과물은 서류함에":calm?(into?into+"에 들어감 · ":"")+"할 일 없음 · 다음 배포 고를 때 팀장이 물음":"";
+  if(it.state==="todo"&&it.short)why=clean(it.short); // not started or waiting on other work: say what it waits for, not 「시작 전」
   return {no:it.no,title:it.title,kind:kind,step:step,prs:it.state==="todo"?[]:prs,why:why,bad:bad&&!it.decide,calm:calm,held:mine&&kind==="rest",over:over,it:it}}
 
 /* ---------- drawing ---------- */
