@@ -82,11 +82,9 @@ body.chat-open .chat-panel{display:flex}
 .md th,.md td{border:1px solid #DADDE2;padding:4px 8px;text-align:left;vertical-align:top}
 .md th{background:#F7F8FA;font-weight:600;white-space:nowrap}
 .md a{color:#1D4ED8}
-.md.cut>*:last-child{-webkit-mask-image:linear-gradient(#000 40%,rgba(0,0,0,.35));mask-image:linear-gradient(#000 40%,rgba(0,0,0,.35))}
 .md.dec{border-top:1px solid #DADDE2;margin-top:8px;padding-top:8px}
 .md.dec>p:first-child{font-weight:700;margin-bottom:2px}
 .md.dec:first-child{border-top:0;margin-top:0;padding-top:0}
-.morebtn{font:inherit;font-size:12.5px;font-weight:600;color:#1D4ED8;background:none;border:0;padding:4px 0 0;cursor:pointer}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 2px 0}
 .chips button{font:inherit;font-size:12.5px;padding:5px 11px;border-radius:16px;border:1px solid #C9CDD5;background:#fff;color:#1A1C21;cursor:pointer}
 .chips button.pri{background:#1E4FD8;border-color:#1E4FD8;color:#fff}

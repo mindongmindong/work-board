@@ -7,8 +7,7 @@ var K=DEMO?"demo-":"";
 var LS=function(k,d){try{var v=JSON.parse(localStorage.getItem(K+k));return v==null?d:v}catch(e){return d}};
 var SV=function(k,v){try{localStorage.setItem(K+k,JSON.stringify(v))}catch(e){}};
 var OPEN=LS("chatOpen",true),CONV=LS("chatConv",0),MODE=LS("chatMode","conv"),SEEN=LS("chatSeen",null),DONE=LS("chatChips",{});
-var PEND=[],PICS=[],EXP={},MAILX={},DRAFT={},lastSig="",lastCount={},demoFeed=null;
-var LONG_LINES=10,LONG_CHARS=600;
+var PEND=[],PICS=[],MAILX={},DRAFT={},lastSig="",lastCount={},demoFeed=null;
 function $(id){return document.getElementById(id)}
 function e(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function pad(n){return ("0"+n).slice(-2)}
@@ -52,10 +51,6 @@ function md(src){var L=String(src||"").replace(/\r/g,"").split("\n"),out=[],i=0;
     if(!l.trim()){i++;continue}
     var p=[];while(i<L.length&&L[i].trim()&&!(p.length&&isBlock(i)))p.push(inline(L[i++]));out.push("<p>"+p.join("<br>")+"</p>")}
   return out.join("")}
-// where a long reply folds: the last blank line (outside a code block) before LONG_LINES lines, so a table or code block shows whole or not at all
-function foldAt(src){var L=src.split("\n");if(L.length<=LONG_LINES&&src.length<=LONG_CHARS)return src.length;var pos=0,fence=false,best=-1;
-  for(var i=0;i<L.length;i++){if(/^```/.test(L[i]))fence=!fence;if(!fence&&!L[i].trim()&&i>0&&i<=LONG_LINES&&pos<=LONG_CHARS)best=pos;pos+=L[i].length+1}
-  if(best<=0){best=0;for(var j=0;j<Math.min(6,L.length);j++)best+=L[j].length+1}return Math.min(best,src.length)}
 // 「정할 것」 다음에 번호 항목이 있으면 그 수 (빠른 답 칩)
 function decisions(src){var s=String(src||""),k=s.search(/정할 것/);if(k<0)return 0;var m=s.slice(k).match(/^\s*\d+[.)]\s+/gm);return m?m.length:0}
 
@@ -120,12 +115,11 @@ function msgHtml(list){var h="",prev=null,lu=lastUser(list);TYPING="";
       h+='<div class="msg me msgf'+cls+(cont?" cont":"")+'" tabindex="-1" data-id="'+e(id)+'" aria-label="'+e("내 말 "+hhmm(x.at))+'">'+(cont?"":'<div class="meta">'+e(hhmm(x.at))+"</div>")+
         (pics.length?'<div class="pics">'+pics.map(function(p){return '<a href="'+e(p)+'" target="_blank" rel="noopener"><img src="'+e(p)+'" alt="보낸 그림"></a>'}).join("")+"</div>":"")+
         (text?'<div class="bub">'+(x.act&&text.indexOf(x.act)<0?'<span class="act">'+e(x.act)+"</span>":"")+e(text)+"</div>":"")+st+"</div>";return}
-    var all=x.body||x.subject||"",n=decisions(all),k=n?all.search(/^.*정할 것/m):-1,src=k>0?all.slice(0,k).replace(/\s+$/,""):k===0?"":all,dec=k>=0?all.slice(k):"",open=!!EXP[id];
-    var cut=foldAt(src),long=cut<src.length;
+    var all=x.body||x.subject||"",n=decisions(all),k=n?all.search(/^.*정할 것/m):-1,src=k>0?all.slice(0,k).replace(/\s+$/,""):k===0?"":all,dec=k>=0?all.slice(k):"";
     var answered=list.slice(i+1).some(function(y){return who(y)!=="mail"})||Object.keys(FEED||{}).some(function(k){return (FEED[k]||[]).some(function(y){return /사용자 → 팀장/.test(y.dir||"")&&(y.at||"")>(x.at||"")})}); // any later word from the user, in any thread, answers it // chips only on the latest 팀장 answer, and only until the user says something after it
     var chips=n&&!answered&&!DONE[id]?'<div class="chips" role="group" aria-label="정할 것 빠른 답"><button type="button" class="pri msgf" tabindex="-1" data-chip="추천대로 해" data-for="'+e(id)+'" data-n="'+n+'">'+(n>1?"모두 추천대로 해":"추천대로 해")+'</button><button type="button" class="msgf" tabindex="-1" data-chip="보류" data-for="'+e(id)+'" data-n="'+n+'">보류</button><button type="button" class="msgf" tabindex="-1" data-chip="" data-for="'+e(id)+'">다르게 말하기</button></div>':"";
     h+='<div class="msg lead msgf'+(cont?" cont":"")+'" tabindex="-1" data-id="'+e(id)+'" aria-label="'+e("팀장 답 "+hhmm(x.at))+'">'+(cont?"":'<div class="meta">팀장 · '+e(hhmm(x.at))+"</div>")+
-      '<div class="bub">'+(src?'<div class="md'+(long&&!open?" cut":"")+'">'+md(long&&!open?src.slice(0,cut):src)+"</div>":"")+(long?'<button type="button" class="morebtn msgf" tabindex="-1" data-more="'+e(id)+'" aria-expanded="'+open+'">'+(open?"접기":"더 보기")+"</button>":"")+
+      '<div class="bub">'+(src?'<div class="md">'+md(src)+"</div>":"")+
       (dec?'<div class="md dec">'+md(dec)+"</div>":"")+"</div>"+chips+"</div>"});
   return h+TYPING}
 var TYPING="";
@@ -135,13 +129,13 @@ function convList(){var list=entries(CONV),by={};list.forEach(function(x){if(x.c
   PEND.forEach(function(p){if(p.no!==CONV)return;var f=by[p.cid];if(f)list[list.indexOf(f)]=p;else list.push(p)});return list}
 function nearBottom(){return LOG.scrollHeight-LOG.scrollTop-LOG.clientHeight<48}
 function toBottom(now){var b=LOG.style.scrollBehavior;if(now)LOG.style.scrollBehavior="auto";LOG.scrollTop=LOG.scrollHeight;LOG.style.scrollBehavior=b;$("chNew").hidden=true}
-function drawConv(force){var list=convList(),sig=CONV+"|"+JSON.stringify(list.map(function(x){return [x.cid||x.id,x.state||"",x.fail?1:0,(x.body||x.subject||"").length]}))+"|"+JSON.stringify(EXP)+JSON.stringify(MAILX)+JSON.stringify(DONE);
+function drawConv(force){var list=convList(),sig=CONV+"|"+JSON.stringify(list.map(function(x){return [x.cid||x.id,x.state||"",x.fail?1:0,(x.body||x.subject||"").length]}))+"|"+JSON.stringify(MAILX)+JSON.stringify(DONE);
   if(sig===lastSig&&!force)return;var grew=lastSig&&sig.split("|")[0]===lastSig.split("|")[0]&&list.length>(lastCount[CONV]||0);
   var newFromOthers=grew&&list.slice(lastCount[CONV]||0).some(function(x){return who(x)!=="me"});lastSig=sig;
-  var stick=nearBottom(),top=LOG.scrollTop,fid=document.activeElement&&LOG.contains(document.activeElement)?(document.activeElement.dataset.id||document.activeElement.dataset.more||document.activeElement.dataset.mail||document.activeElement.dataset.chip):null,fsel=fid!=null?document.activeElement.className:"";
+  var stick=nearBottom(),top=LOG.scrollTop,fid=document.activeElement&&LOG.contains(document.activeElement)?(document.activeElement.dataset.id||document.activeElement.dataset.mail||document.activeElement.dataset.chip):null,fsel=fid!=null?document.activeElement.className:"";
   LOG.innerHTML=list.length?msgHtml(list):'<div class="chat-empty">'+(CONV?"이 카드에 주고받은 말이 아직 없습니다.<br>아래에 쓰면 팀장에게 이 카드 이야기로 갑니다.":"카드를 고르지 않고 보낸 말과 팀장 답이 여기에 모입니다.")+"</div>";
   lastCount[CONV]=list.length;
-  if(fid!=null){var el=LOG.querySelector('[data-id="'+fid+'"],[data-more="'+fid+'"],[data-mail="'+fid+'"]');if(el)el.focus({preventScroll:true})}
+  if(fid!=null){var el=LOG.querySelector('[data-id="'+fid+'"],[data-mail="'+fid+'"]');if(el)el.focus({preventScroll:true})}
   if(stick||!grew)stick?toBottom(true):(LOG.scrollTop=top);else{LOG.scrollTop=top;if(newFromOthers)$("chNew").hidden=false}}
 function drawHead(tot){var no=CONV,list=MODE==="list";
   $("chTitle").innerHTML=list?"대화 목록":no?'<span class="n">'+no+"</span>"+e(title(no)):"전체";
@@ -199,7 +193,6 @@ P.addEventListener("drop",function(ev){if(!ev.dataTransfer.files.length)return;e
 LOG.addEventListener("scroll",function(){if(nearBottom())$("chNew").hidden=true});
 $("chNew").addEventListener("click",function(){toBottom();LOG.focus()});
 LOG.addEventListener("click",function(ev){var t=ev.target,b;
-  if(b=t.closest("[data-more]")){EXP[b.dataset.more]=!EXP[b.dataset.more];drawConv(true);return}
   if(b=t.closest("[data-mail]")){MAILX[b.dataset.mail]=!MAILX[b.dataset.mail];drawConv(true);return}
   if(b=t.closest("[data-retry]")){var p=PEND.filter(function(q){return q.cid===b.dataset.retry})[0];
     if(!p){var x=entries(CONV).filter(function(y){return (y.cid||y.id)===b.dataset.retry})[0];if(x)p={cid:x.cid||cid(),no:CONV,text:(x.body||x.subject||"").replace(/ \(팀장 창에 못 보냄\)$/,""),act:x.act||(x.kind==="결정"&&!x.body?x.subject.replace(/ \(팀장 창에 못 보냄\)$/,""):""),imgs:x.imgs||[],at:x.at}}
@@ -229,7 +222,7 @@ if(DEMO){var T=["주문 목록 정렬 고침","상품 표 열 구성 시안","�
   M(0,1,"사용자 → 팀장","지시","2번 시안 지금 볼 수 있어?");
   M(0,2,"팀장 → 사용자","답","네, 비교 페이지를 열어 두었습니다.","네, 비교 페이지를 열어 두었습니다: [비교 페이지](/f/board-chat/compare.html)\n\n| 안 | 바뀌는 것 | 추천 |\n| --- | --- | --- |\n| 지금 | 열 다섯 개 고정 | |\n| 새 안 | 맨 왼쪽 · 맨 오른쪽 고정, 가운데 접기 | **추천** |\n\n정할 것\n1. 새 안으로 갈까요? 추천: 새 안. 넓은 화면에서 이름 열이 안 잘립니다.");
   for(var i=0;i<6;i++)M(0,60*18+i*7,i%2?"팀장 → 사용자":"사용자 → 팀장",i%2?"답":"지시",i%2?"확인했습니다. "+["dev 에 올렸습니다.","팀원에게 넘겼습니다.","내일 아침에 다시 보겠습니다."][i>>1]:["dev 에 올려 줘","가입 비교 화면 마저 해 줘","오늘은 여기까지"][i>>1]);
-  M(0,60*18+50,"팀장 → 사용자","답","배포 순서를 적었습니다.","배포 순서를 적었습니다.\n\n```\nnpm ci\nnpm test\n```\n\n- 검사가 끝나면 `release/v1.2.0` 에 합칩니다\n- 앱 파일은 바뀌지 않아 **앱 새 판은 필요 없습니다**\n\n"+Array(14).join("이어지는 설명 줄입니다. 긴 답은 처음 몇 줄만 보이고 더 보기로 펼칩니다.\n"));
+  M(0,60*18+50,"팀장 → 사용자","답","배포 순서를 적었습니다.","배포 순서를 적었습니다.\n\n```\nnpm ci\nnpm test\n```\n\n- 검사가 끝나면 `release/v1.2.0` 에 합칩니다\n- 앱 파일은 바뀌지 않아 **앱 새 판은 필요 없습니다**\n\n"+Array(14).join("이어지는 설명 줄입니다. 긴 답도 접지 않고 다 보입니다.\n"));
   var left=50-[].concat.apply([],Object.keys(demoFeed).map(function(k){return demoFeed[k]})).length;
   for(var n=0;n<left;n++){var no=90+n%10,m=n*13+5,r=n%4;M(no,m,r===0?"팀장 → 팀원":r===1?"팀원 → 팀장":r===2?"사용자 → 팀장":"팀장 → 사용자",r===0?"지시":r===1?"소식":r===2?"지시":"답",
     r===0?"[조사] 원인 찾아서 알려 줘":r===1?"[고치기] 원인은 정렬 기준이 날짜 대신 이름인 것입니다. 고치는 중입니다.":r===2?"이거 언제 끝나?":"30분 안에 끝납니다. 검사까지 마치면 이 카드에 알리겠습니다.")}
