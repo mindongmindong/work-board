@@ -36,6 +36,7 @@ function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){retu
   // merged but not shipped: nothing for anyone to do until the next release is put together, and the lead asks then
   var calm=!it.decide&&!bad&&(shipped(it)||over),into=(/(\S+) 합침/.exec(it.short||"")||[])[1];
   var why=nobody&&!it.decide?"아직 팀원 없음 · 시작 조건 기다림":it.decide?clean(it.decide):mine?(it.state==="wait"?"결정 기다림":"직접 할 일 기다림")+(it.short?" · "+clean(it.short):""):bad?"검사 실패 · 팀원이 고치는 중":over?"오늘 끝남 · 결과물은 서류함에":calm?(into?into+"에 들어감 · ":"")+"할 일 없음 · 다음 배포 고를 때 팀장이 물음":"";
+  if(it.state==="todo"&&it.short)why=clean(it.short); // not started or waiting on other work: say what it waits for, not 「시작 전」
   return {no:it.no,title:it.title,kind:kind,step:step,prs:it.state==="todo"?[]:prs,why:why,bad:bad&&!it.decide,calm:calm,held:mine&&kind==="rest",over:over,it:it}}
 
 /* ---------- drawing ---------- */
@@ -264,7 +265,7 @@ function cardSeat(d){var id=d.no||d.key,it=d.it||{};
 function seatBubble(jobs,rep,who){var q=jobs.filter(function(d){return d.it&&d.it.decide&&!d.over})[0];
   if(q)return bubble({who:who||"팀장",note:"정할 것",html:esc(clean(q.it.decide)),desk:q.no,keep:true,cls:"ask",label:q.no+"번 정할 것: "+clean(q.it.decide)});
   if(rep.over)return "";var wn=wkNow(rep);
-  if(wn)return bubble({who:who||"팀원",note:"지금 하는 일",html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(wn)+'</span>',desk:rep.no||rep.key,keep:true,cls:"typing",label:(rep.no?rep.no+"번 ":"")+(who||"팀원")+" 지금: "+wn});
+  if(wn)return bubble({who:who||"팀원",html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(wn)+'</span>',desk:rep.no||rep.key,keep:true,cls:"typing",label:(rep.no?rep.no+"번 ":"")+(who||"팀원")+" 지금: "+wn});
   var wm=null,wno=0;jobs.forEach(function(d){var m=d.no?lastFrom(d.no):null;if(m&&(!wm||m.at>wm.at)){wm=m;wno=d.no}});
   return wm?bubble({who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:wno,fade:WFADE,label:wno+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):""}
 // a worker's seat: its picture at the desk of the card it works on (monitor · PR notes of that card), its name, and
