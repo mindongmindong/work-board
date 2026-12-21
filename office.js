@@ -127,12 +127,14 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
     var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
     var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.calm?d.step+" · 할 일 없음":d.held?"직접 할 일 기다림":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
     h+='<button type="button" class="desk '+d.kind+(d.held?" held":"")+'" data-desk="'+esc(id)+'" aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
-      '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span>'+(d.why?'<span class="why'+(d.bad?" bad":d.calm?" calm":d.held?" held":"")+'">'+esc(d.why)+'</span>':'')+'</button>'});
+      '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span>'+
+      (d.kind==="hand"||d.held?'<span class="bd warning">'+(d.held?"직접 할 일":"결정 기다림")+'</span>':d.bad?'<span class="bd danger">검사 실패</span>':'')+
+      (d.why&&!(d.kind==="hand"&&!d.it.decide)?'<span class="why'+(d.calm?" calm":"")+'">'+esc(d.kind==="hand"||d.held?clean(d.it&&d.it.decide||d.it&&d.it.short||""):d.bad?"팀원이 고치는 중":d.why)+'</span>':'')+'</button>'});
   $("team").innerHTML=h;
   // the user's last word floats over the 사장 seat like the 팀장's answer does over the lead desk
   $("entry").innerHTML='<button type="button" class="desk boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 내 차례 '+my.length+'건">'+
     (um?'<div class="bubble boss-say"><span class="k">'+(um.no?'<span class="bno">'+um.no+'</span>':'')+esc(hm(Date.parse(um.m.at)))+'</span><span class="s">'+esc(clean(um.m.subject))+'</span></div>':'')+bossSvg(my.length)+
-    '<span class="role">사장</span><span class="tl"><span class="cnt">'+my.length+'</span><span>'+(my.length?"내 차례 일":"내 차례 일 없음")+'</span></span></button>';
+    '<span class="role">사장</span>'+(my.length?'<span class="bd warning">내 차례 '+my.length+'</span><span class="tl">눌러서 보기</span>':'<span class="tl">내 차례 일 없음</span>')+'</button>';
   document.body.classList.toggle("anim",!RM.matches);
   document.querySelector(".page").classList.toggle("anim",!RM.matches);
   markPressed();
@@ -179,7 +181,7 @@ function fillPanel(){var b=$("pbody"),t=$("ptitle"),say=$("psay");
   var my=mine();t.textContent="내 차례 "+my.length+"건";
   b.innerHTML=my.length?'<div class="mine">'+my.map(function(it){return '<button type="button" data-open="'+it.no+'">'+it.no+' '+esc(clean(it.title))+(it.decide?'<small>'+esc(clean(it.decide))+'</small>':'')+'</button>'}).join("")+'</div>':'<div class="muted">지금 정할 일이 없습니다.</div>';
   say.hidden=true}
-function openPanel(p,from){if(parent!==window){try{parent.postMessage({board:"pick",no:p.t==="desk"?+p.id||0:0},location.origin)}catch(e){}return} // inside the board the right chat panel is the one place to talk
+function openPanel(p,from){if(parent!==window){try{parent.postMessage(p.t==="tray"?{board:"mine"}:{board:"pick",no:p.t==="desk"?+p.id||0:0},location.origin)}catch(e){}return} // inside the board the right chat panel is the one place to talk
   document.body.classList.add("popen");var same=PANEL&&PANEL.t===p.t&&String(PANEL.id)===String(p.id);PANEL=p;LASTFOCUS=from||document.activeElement;
   if(!same){$("ptext").value="";$("pmsg").textContent="";$("pmsg").className="pmsg"}
   fillPanel();markPressed();var el=$("panel");el.classList.add("open");el.setAttribute("aria-hidden","false");

@@ -49,54 +49,43 @@
  --ds-motion-duration-fast:150ms;--ds-motion-duration-normal:200ms;--ds-motion-easing-standard:cubic-bezier(.2,0,0,1);
 }
 :focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
-/* graph view parts, shared by index.html and graph.html */
-.gwrap{position:relative;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-subtle);border-radius:12px;padding:16px 20px;overflow-x:auto}
+/* graph view parts, shared by index.html (on the canvas) and graph.html: white cards with the DS line, steps as a neutral
+   stepper (past grey, now black, next open), one colour only for what waits on the person (warning) or a failed check */
+.gwrap{position:relative}
 .gwrap svg.gedges{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
-.gwrap .ggrid{position:relative;display:grid;grid-template-columns:minmax(190px,250px) auto minmax(200px,250px) minmax(120px,150px) minmax(150px,180px);column-gap:32px;align-items:start}
-.gwrap .colh{font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);font-weight:500;margin-bottom:12px}
-.gwrap .rows{display:flex;flex-direction:column;gap:12px}
-.gwrap .task{height:58px;border:1px solid var(--ds-color-border-base);border-radius:8px;padding:8px 12px;font-size:13px;line-height:18px;display:flex;flex-direction:column;justify-content:center;background:var(--ds-color-bg-base);overflow:hidden}
-.gwrap .task .no{color:var(--ds-color-text-subtlest);margin-right:5px}
-.gwrap .task .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.gwrap .task.block{border-color:var(--ds-color-fill-danger);background:var(--ds-color-bg-danger-subtle)}
-.gwrap .chain{height:58px;display:flex;align-items:center;gap:0}
-.gwrap .st{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:78px;height:46px;border-radius:8px;font-size:12px;border:1px dashed var(--ds-color-border-base);color:var(--ds-color-text-disabled);background:var(--ds-color-bg-base);text-align:center;line-height:1.25}
-.gwrap .st small{font-size:11px}
-.gwrap .st.done{border:1px solid var(--ds-color-border-success);background:var(--ds-color-bg-success-subtle);color:var(--ds-color-text-success)}
-.gwrap .st.cur{border:1px solid var(--ds-color-fill-brand);background:var(--ds-color-bg-brand-subtle);color:var(--ds-color-text-brand-strong);font-weight:600;box-shadow:0 0 0 3px var(--ds-color-fill-brand-subtle-hover)}
-.gwrap .st.cur small::before{content:"● ";animation:pulse 1.4s ease-in-out infinite}
-.gwrap .st.cur.wait{border-color:var(--ds-color-bg-purple-base);background:var(--ds-color-bg-purple-subtle);color:var(--ds-color-text-purple);box-shadow:none}
-.gwrap .st.cur.wait small::before{content:"";animation:none}
-/* waiting on the person (내 차례): amber, the same in the kanban and the office */
-.gwrap .st.hold{border:1px solid var(--ds-color-warning-500);background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning-strong);font-weight:600;box-shadow:0 0 0 3px var(--ds-color-fill-warning-subtle-hover)}
-.gwrap .task.hold{border-color:var(--ds-color-warning-500);background:var(--ds-color-bg-warning-subtle)}
-.gwrap .task.hold .t{-webkit-line-clamp:1}
-.gwrap .task.hold .why{color:var(--ds-color-text-warning-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gwrap .task.hold .why b{color:var(--ds-color-text-warning);font-weight:600}
-.gwrap .st.blocked{border:1px solid var(--ds-color-fill-danger);background:var(--ds-color-bg-danger-subtle);color:var(--ds-color-text-danger);font-weight:600;box-shadow:0 0 0 3px var(--ds-color-fill-danger-subtle-hover)}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
-@media (prefers-reduced-motion:reduce){.gwrap .st.cur small::before{animation:none}}
-.gwrap .ln{width:8px;height:2px;background:var(--ds-color-fill-base-hover);flex:none}
-.gwrap .ln.done{background:var(--ds-color-border-success)}
-.gwrap .n{border:1px solid var(--ds-color-border-base);border-radius:8px;background:var(--ds-color-bg-base);padding:8px 12px;font-size:13px;line-height:18px;margin-bottom:12px}
-.gwrap .n .k{font-size:11px;line-height:16px;color:var(--ds-color-text-subtlest);margin-bottom:4px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.gwrap .n.ok{border-color:var(--ds-color-fill-success);background:var(--ds-color-bg-success-subtle)}
-.gwrap .n.run{border-color:var(--ds-color-fill-brand);background:var(--ds-color-bg-brand-subtle)}
-.gwrap .n.block{border-color:var(--ds-color-fill-danger);background:var(--ds-color-bg-danger-subtle);box-shadow:0 0 0 3px var(--ds-color-fill-danger-subtle-hover)}
-.gwrap .badge{font-size:11px;line-height:16px;font-weight:500;padding:2px 6px;border-radius:4px}
-.gwrap .b-run{background:var(--ds-color-bg-brand-subtle);color:var(--ds-color-text-brand)}
-.gwrap .b-ok{background:var(--ds-color-fill-success-subtle-hover);color:var(--ds-color-text-success)}
-.gwrap .b-block{background:var(--ds-color-fill-danger-subtle-hover);color:var(--ds-color-text-danger)}
-.gwrap .b-gray{background:var(--ds-color-bg-neutral-subtle);color:var(--ds-color-text-subtle)}
-.gwrap .why{font-size:12px;line-height:16px;color:var(--ds-color-text-danger);margin-top:4px}
-.gwrap .dep{margin-top:4px;font-size:12px;color:var(--ds-color-text-brand)}
-.glegend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--ds-color-text-subtle);align-items:center}
+.gwrap .ggrid{position:relative;display:grid;grid-template-columns:240px auto 184px 120px 136px;column-gap:32px;align-items:start}
+.gwrap .colh{font-size:12px;line-height:16px;color:var(--ds-color-text-subtlest);font-weight:500;height:28px}
+.gwrap .rows{display:flex;flex-direction:column;gap:8px}
+.gwrap .task{height:64px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);padding:8px 12px;display:flex;flex-direction:column;justify-content:center;gap:2px;background:var(--ds-color-bg-base);overflow:hidden;cursor:pointer}
+.gwrap .task:hover{border-color:var(--ds-color-border-base)}
+.gwrap .task.sel{border-color:var(--ds-color-border-focus)}
+.gwrap .task .t{font-size:14px;line-height:20px;color:var(--ds-color-text-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gwrap .task .no{color:var(--ds-color-text-subtlest);margin-right:6px;font-variant-numeric:tabular-nums}
+.gwrap .task .kd{font-size:13px;color:var(--ds-color-text-subtlest);margin-left:6px}
+.gwrap .task .s{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gwrap .task .s .bd{height:20px;flex:none}
+.gwrap .sp2{height:64px;display:flex;align-items:flex-start;padding-top:12px}
+.gwrap .sp2 .s{width:76px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
+.gwrap .sp2 .s::before{content:"";position:absolute;top:6px;left:-50%;right:50%;height:1px;background:var(--ds-color-border-base)}
+.gwrap .sp2 .s:first-child::before{display:none}
+.gwrap .sp2 .s.d::before,.gwrap .sp2 .s.c::before{background:var(--ds-color-neutral-400)}
+.gwrap .sp2 .s.gap{visibility:hidden}
+.gwrap .o,.glegend .o{width:13px;height:13px;border-radius:50%;border:1px solid var(--ds-color-border-strong);background:var(--ds-color-bg-base);position:relative;z-index:1;display:inline-block;flex:none}
+.gwrap .d .o,.glegend .o.d{background:var(--ds-color-neutral-400);border-color:var(--ds-color-neutral-400)}
+.gwrap .c .o,.glegend .o.c{background:var(--ds-color-fill-strong);border-color:var(--ds-color-fill-strong)}
+.gwrap .sp2 em{font-style:normal;font-size:13px;line-height:18px;color:var(--ds-color-text-subtlest);white-space:nowrap}
+.gwrap .sp2 .d em{color:var(--ds-color-text-subtle)}
+.gwrap .sp2 .c em{color:var(--ds-color-text-strong);font-weight:600}
+.gwrap .sp2 small{font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);white-space:nowrap}
+.gwrap .sp2 .c small.h{color:var(--ds-color-text-warning)}
+.gwrap .n{border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-base);padding:8px 12px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);margin-bottom:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.gwrap .n b{font-size:14px;line-height:20px;font-weight:500;color:var(--ds-color-text-strong)}
+.gwrap .n .k{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.gwrap .n .dep{font-size:13px;color:var(--ds-color-text-base)}
+.gwrap .bd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-050);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;background:var(--ds-color-bg-neutral-subtle);color:var(--ds-color-text-base)}
+.gwrap .bd.warning{background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning)}
+.gwrap .bd.danger{background:var(--ds-color-bg-danger-subtle);color:var(--ds-color-text-danger)}
+.gwrap .sub{font-size:13px;color:var(--ds-color-text-subtlest)}
+.glegend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ds-color-text-subtle);align-items:center;margin-bottom:16px}
 .glegend>span{display:inline-flex;align-items:center;gap:6px}
-.glegend .st{display:inline-block;width:22px;height:16px;border-radius:6px;border:1px dashed var(--ds-color-border-base);background:var(--ds-color-bg-base)}
-.glegend .st.done{border:1px solid var(--ds-color-border-success);background:var(--ds-color-bg-success-subtle)}
-.glegend .st.cur{border:1px solid var(--ds-color-fill-brand);background:var(--ds-color-bg-brand-subtle)}
-.glegend .st.cur.wait{border-color:var(--ds-color-bg-purple-base);background:var(--ds-color-bg-purple-subtle)}
-.glegend .st.hold{border:1px solid var(--ds-color-warning-500);background:var(--ds-color-bg-warning-subtle)}
-.glegend .st.blocked{border:1px solid var(--ds-color-fill-danger);background:var(--ds-color-bg-danger-subtle)}
-.gwrap .task .kd{display:inline-block;font-size:11px;font-weight:500;color:var(--ds-color-text-subtle);background:var(--ds-color-bg-neutral-subtle);border-radius:4px;padding:0 4px;margin-right:5px;line-height:16px;vertical-align:1px}
-.gwrap .st.gap,.gwrap .ln.gap{visibility:hidden}
+.glegend .bd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-050);font-size:12px;font-weight:500;background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning)}

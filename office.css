@@ -147,3 +147,41 @@ body.popen .page{padding-right:428px}
 /* 사장 말풍선: warm edge so the two speakers read apart */
 .bubble.boss-say{border-color:var(--ds-color-border-warning);max-width:300px}
 .bubble.boss-say::after{border-color:var(--ds-color-border-warning)}
+
+/* Board look (the office is the board's first view): white ground, no grid pattern, no tinted desks or glow rings,
+   state as a DS badge under the name, labels 14, desks start on the page's 32 line. The drawing itself is unchanged. */
+body{background:var(--ds-color-bg-base)}
+.page{padding:20px 32px 40px;max-width:none}
+.floor{border:0;border-radius:0;padding:0;background:var(--ds-color-bg-base);overflow:visible}
+.front{grid-template-columns:repeat(auto-fill,minmax(224px,1fr));gap:24px;align-items:end;border-bottom:1px solid var(--ds-color-border-subtle);padding:0 0 24px;margin-bottom:24px;justify-items:start}
+.leadzone{justify-content:flex-start}
+.front>div:empty{display:none}
+.team{grid-template-columns:repeat(auto-fill,minmax(224px,1fr));gap:24px 24px;justify-items:start}
+.desk{gap:8px;padding:0 0 8px;border-radius:var(--ds-shape-radius-100);align-items:flex-start;text-align:left}
+.desk svg{margin-left:-4px}
+.desk:hover{background:none}
+.desk:hover .name .t{text-decoration:underline}
+.desk[aria-pressed="true"]{background:none;box-shadow:none}
+.desk[aria-pressed="true"] .name .t{font-weight:600}
+.desk.held,.desk.hand,.desk.said,.tray:not(.zero),.boss{background:none;box-shadow:none}
+.desk .name{font-size:14px;line-height:20px;max-width:220px;color:var(--ds-color-text-strong);gap:8px}
+.desk .name .no,.desk.hand .name .no{background:none;color:var(--ds-color-text-subtlest);padding:0;font-size:14px;font-weight:400;font-variant-numeric:tabular-nums}
+.desk .bd{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:var(--ds-shape-radius-075);font-size:12px;line-height:16px;font-weight:500;background:var(--ds-color-bg-neutral-subtle);color:var(--ds-color-text-base)}
+.desk .bd.warning{background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning)}
+.desk .bd.danger{background:var(--ds-color-bg-danger-subtle);color:var(--ds-color-text-danger)}
+.desk .why,.desk .why.calm{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);font-weight:400;text-align:left}
+.desk .mark,.anim .mark{display:none}
+.desk ellipse[fill^="rgba(220"]{fill:rgba(0,0,0,.06)}
+.desk [stroke="#DC2626"]{stroke:#D6C6AA;stroke-width:1}
+.memo,.memo+.memo{transform:none;background:var(--ds-color-bg-base);color:var(--ds-color-text-subtle);border:1px solid var(--ds-color-border-subtle);box-shadow:none;border-radius:var(--ds-shape-radius-075);font-size:12px}
+.memo.ok,.memo.run,.memo.bad,.memo.gone{background:var(--ds-color-bg-base);color:var(--ds-color-text-subtle)}
+.memo b{font-size:12px;color:var(--ds-color-text-strong)}
+.bubble,.bubble.boss-say{border-color:var(--ds-color-border-subtle);box-shadow:none;font-size:13px}
+.bubble::after,.bubble.boss-say::after{border-color:var(--ds-color-border-subtle)}
+.bno{background:none;color:var(--ds-color-text-subtlest);padding:0;font-size:12px}
+.lead .role,.boss .role{font-size:14px;font-weight:600;color:var(--ds-color-text-strong)}
+.boss .tl{font-size:13px;color:var(--ds-color-text-subtle)}
+.boss{align-items:flex-start;padding:0 0 8px}
+.lg.work{background:var(--ds-color-neutral-800)}.lg.rest{background:var(--ds-color-neutral-400)}.lg.hand{background:var(--ds-color-warning-500)}
+.sum .red b{color:var(--ds-color-text-warning)}
+html.embed .page{padding-top:24px}

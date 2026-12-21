@@ -7,10 +7,10 @@
 <link rel="stylesheet" href="graph.css">
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:var(--ds-color-bg-window);color:var(--ds-color-text-base);font-family:var(--ds-font-sans);word-break:keep-all;overflow-wrap:anywhere}
-.page{padding:24px 32px 48px;display:flex;flex-direction:column;gap:16px}
+body{margin:0;background-color:var(--ds-color-bg-subtlest);background-image:radial-gradient(var(--ds-color-border-base) 1px,transparent 1px);background-size:20px 20px;color:var(--ds-color-text-base);font-family:var(--ds-font-sans);word-break:keep-all;overflow-wrap:anywhere}
+.page{padding:20px 32px 48px;display:flex;flex-direction:column;gap:16px;width:max-content;min-width:100%}
 header{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-h1{margin:0;font-size:22px;line-height:32px;font-weight:700;color:var(--ds-color-text-strong)}
+h1{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
 a{color:var(--ds-color-text-link)}
 .sub{font-size:13px;color:var(--ds-color-text-subtle)}
 </style>
@@ -18,14 +18,7 @@ a{color:var(--ds-color-text-link)}
 <body>
 <div class="page">
   <header><h1>작업 현황판</h1><span class="sub" id="upd"></span><a class="sub" href="/" style="margin-left:auto">전체 현황판으로</a></header>
-  <div class="glegend">
-    <span><span class="st done" style="width:22px;height:16px"></span>지난 단계</span>
-    <span><span class="st cur" style="width:22px;height:16px;box-shadow:none"></span>지금 하는 단계</span>
-    <span><span class="st cur wait" style="width:22px;height:16px"></span>기다리는 단계</span>
-    <span><span class="st" style="width:22px;height:16px"></span>남은 단계</span>
-    <span><span class="st hold" style="width:22px;height:16px"></span>내 차례 기다림</span>
-    <span class="sub">할 일마다 한 줄 · 병합 대기에서 같은 PR · 가지 · 배포 환경으로 모임</span>
-  </div>
+  <div class="glegend"><span><i class="o d"></i>지난 단계</span><span><i class="o c"></i>지금 단계</span><span><i class="o"></i>남은 단계</span><span><span class="bd">내 차례</span>내가 정하거나 할 일</span><span class="sub">할 일마다 한 줄 · 병합 대기에서 같은 PR · 가지 · 배포 환경으로 모임</span></div>
   <div class="gwrap" id="g"><svg class="gedges"></svg><div class="ggrid"></div></div>
 </div>
 <script src="kinds.js"></script>
