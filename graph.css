@@ -1,4 +1,4 @@
-/* inAX DS(H.DOT) 토큰: inax-next packages/ui foundations 의 라이트 값을 옮겨 둔 것. index · graph · office 가 같이 씀 */
+/* DS(H.DOT) 토큰: 제품 packages/ui foundations 의 라이트 값을 옮겨 둔 것. index · graph · office 가 같이 씀 */
 :root{
  --ds-font-sans:'Pretendard Variable','Pretendard','Inter','SF Pro Display',-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Noto Sans KR',system-ui,sans-serif;
  --ds-font-mono:ui-monospace,SFMono-Regular,Menlo,monospace;
@@ -90,7 +90,7 @@
 .glegend>span{display:inline-flex;align-items:center;gap:6px}
 .glegend .bd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-050);font-size:12px;font-weight:500;background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning)}
 
-/* inAX canvas (canvas.js) for the 그래프 and the 사무실: — bg-subtlest + 20px dot grid, zoom bar top right, minimap bottom right, drag to move */
+/* DS canvas (canvas.js) for the 그래프 and the 사무실: — bg-subtlest + 20px dot grid, zoom bar top right, minimap bottom right, drag to move */
 .cvw{position:relative;overflow:hidden}
 .cvw .cv{position:absolute;inset:0;overflow:auto;background-color:var(--ds-color-bg-subtlest);background-image:radial-gradient(var(--ds-color-border-base) 1px,transparent 1px);background-size:20px 20px;cursor:grab}
 .cvw .cv.pan{cursor:grabbing;user-select:none}

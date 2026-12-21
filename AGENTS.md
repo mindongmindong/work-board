@@ -54,6 +54,11 @@ redraws within a second. Shape:
   | `local` | work outside the repository (no PR) | 접수 → 조사 → 만들기 → 확인 → 끝남 |
   | `research` | investigation only | 접수 → 조사 → 보고 → 끝남 |
   | `deploy` | a deploy | 준비 → DB → 앱 → 확인 → 끝남 |
+  | `topic` | a long-lived chat room for talk with no work card (현황판, 미리보기, 배포 …) | none: never on the kanban, office or graph |
+
+  Topic cards take numbers below 0 (-1, -2, …) so your next card number does not move; the server makes the default
+  ones at start (`config.json` `"topics"`, a list of names) and a new one when your answer mark names an unknown topic.
+  Do not move, finish or delete them.
 
   The first step is the card before `run`; `done` is 끝남. `ready` is 병합 대기 (a kind without it: the step before 끝남).
   Only `code`, `screen` and `tool` follow their PR (a running or passed check puts the card on 검사, a merge on 합침).
@@ -154,6 +159,11 @@ Answer on the board:
 
 If the mirror hook is installed (install.sh does it), your final answer of each turn is also copied to the board by
 itself; `reply.sh` is for extra answers, for example when you finish something later.
+
+Words sent to 전체 (no card) often are about one card or topic. When it is clear which, start your answer's first line
+with a mark: `[[93]]`, `[[93,96]]` or `[[현황판]]` (a topic name). The board strips the mark, puts the answer in those
+rooms and moves the person's unanswered words from 전체 along with it; 전체 keeps one line that opens the room. No mark
+when it is unclear or about the whole board. A mark naming an unknown topic makes that topic room, so reuse the names.
 
 With `config.json` `"lead_log"` set (your Claude Code transcript folder or glob), the board shows what you are doing
 while the person waits (GET `/lead-live`): your Bash `description`s, file names you Read/Edit/Write, your in-between

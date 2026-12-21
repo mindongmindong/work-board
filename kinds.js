@@ -35,7 +35,9 @@ function link(h){h=String(h||"");var m=/^file:\/\/(?:localhost)?(\/.*)$/i.exec(h
   if(/^\/(Users|Volumes|private|tmp)\//.test(h))return "/file"+h.replace(/[^\/?#]+/g,function(x){return encodeURIComponent(safeDec(x))});
   return h}
 function safeDec(x){try{return decodeURIComponent(x)}catch(e){return x}}
-return {link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,all:function(){return K}}})();
+// a topic card (kinds.json "topic"): a long-lived chat room only, never on the kanban · office · graph
+function topic(it){return !!(it&&it.kind&&K[it.kind]&&K[it.kind].topic)}
+return {link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
 // any link on a board page that names a file on this Mac (cards, the 서류함, links inside the talk) is pointed at the
 // board's /file/ before the click goes on, and opens in a new tab (the browser refuses file:// from an http page
 // without a word); the page's own click handling (read marks) still runs

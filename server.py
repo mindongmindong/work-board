@@ -47,7 +47,7 @@ def load_config():
         "notify": c.get("notify", True) is not False,
         "orca": os.path.expanduser(c.get("orca") or "/Applications/Orca.app/Contents/Resources/bin/orca"),
         "twg": os.path.expanduser(c.get("twg") or "~/.local/bin/twg"),
-        # inax: Bitbucket is read with this token file (user:token, never printed); twg only when the file is missing
+        # Bitbucket is read with this token file (user:token, never printed); twg only when the file is missing
         "bb_auth": os.path.expanduser(c.get("bb_auth") or "~/.config/bitbucket_auth"),
         "repo": c.get("repo") or "",
         "run": c.get("run") or "",
@@ -60,6 +60,8 @@ def load_config():
         # Claude/Codex rate-limit readings Orca keeps from the statusline (numbers only, no secrets); "" turns it off
         "usage": os.path.expanduser(c.get("usage", "~/Library/Application Support/orca/orca-usage-readings.json") or ""),
         "lead_log": os.path.expanduser(c.get("lead_log") or ""),
+        # topic cards made at start (kinds.json "topic"); [] makes none
+        "topics": c.get("topics") if isinstance(c.get("topics"), list) else None,
     }
 
 
@@ -261,7 +263,7 @@ def say_orca(subject, body):
 
 
 def bb_get(path):
-    """inax: GET https://api.bitbucket.org/2.0/<path> with the token file as basic auth; None on any failure."""
+    """GET https://api.bitbucket.org/2.0/<path> with the token file as basic auth; None on any failure."""
     import base64, urllib.request
     try:
         auth = open(BB_AUTH).read().strip()
@@ -304,7 +306,7 @@ STATE_WORD = {"working": "일하는 중", "waiting": "내 답 기다림", "block
 
 
 def collect_chats():
-    """inax (orca mode): every chat on this Orca, old ones too, so the person sees which are idle and can close them."""
+    """(orca mode) every chat on this Orca, old ones too, so the person sees which are idle and can close them."""
     d = sh_json(ORCA, "agent", "list", "--json")
     if d is None:
         return None
@@ -1134,8 +1136,112 @@ def add_feed(no, entry):
     write_json(FEED, feed)
 
 
+# Talk routed to a card. The lead answers words that came to 전체 (no card) with a mark on its first line,
+# 「[[93]]」, 「[[93,96]]」 or 「[[현황판]]」 (a topic card's name): the answer then lands in those cards' rooms, and the
+# person's words it answers (the ones in 전체 since the lead's last answer there) move along to the first of them.
+# The chat panel draws a moved run in 전체 as one line that opens the room. No mark: the answer stays where it came.
+MARK = re.compile(r"^\s*\[\[([^\[\]\n]{1,80})\]\]\s*")
+# Topic cards: long-lived rooms for talk that has no work card (kinds.json "topic"). Never on the kanban · office ·
+# graph, only in the chat list. These are made at start when missing; the lead's mark makes a new one by its name.
+# They take numbers below 0 (-1, -2, …), so the lead's next card number does not move.
+DEFAULT_TOPICS = ["현황판", "미리보기", "배포"]
+
+
+def split_mark(full):
+    """(the mark's tokens, the answer without the mark)."""
+    m = MARK.match(full or "")
+    if not m:
+        return [], full
+    toks = [t.strip() for t in re.split(r"[,·/]", m.group(1)) if t.strip()]
+    return toks, full[m.end():].lstrip("\n")
+
+
+def topic_key(s):
+    return re.sub(r"\s+", "", str(s or "")).lower()
+
+
+def ensure_topics(names, data):
+    """Topic cards for these names (made when missing) → their numbers. data is status.json, changed in place."""
+    have = {topic_key(it.get("title")): it["no"] for it in data["items"] if it.get("kind") == "topic"}
+    out = []
+    for n in names:
+        k = topic_key(n)
+        if not k:
+            continue
+        if k not in have:
+            no = min([it.get("no", 0) for it in data["items"]] + [0]) - 1  # below 0: card numbers stay the lead's
+            data["items"].append({"no": no, "title": str(n).strip()[:40], "kind": "topic", "state": "todo", "added": now_iso()})
+            have[k] = no
+        out.append(have[k])
+    return out
+
+
+def mark_targets(toks):
+    """Card numbers a mark names: a number of a card the board has, or a topic name (a new one is made)."""
+    if not toks:
+        return []
+    with LOCK:
+        data = json.load(open(STATUS))
+        nos = {it.get("no") for it in data["items"]}
+        out, names = [], []
+        for t in toks:
+            d = re.fullmatch(r"(-?\d+)\s*번?", t)
+            if d:
+                if int(d.group(1)) in nos:
+                    out.append(int(d.group(1)))
+            elif len(t) <= 20:
+                names.append(t)
+        if names:
+            before = len(data["items"])
+            out += ensure_topics(names, data)
+            if len(data["items"]) != before:
+                write_json(STATUS, data, 2)
+    return list(dict.fromkeys(out))
+
+
+def route_reply(no, entry, targets):
+    """Puts the lead's answer on its card(s); answered words from 전체 move with it. Under LOCK."""
+    try:
+        feed = json.load(open(FEED))
+    except Exception:
+        feed = {}
+    rid = entry["id"]
+    for k in list(feed):  # the same turn answered again: its earlier copies go, wherever they landed
+        feed[k] = [x for x in feed[k] if x.get("id") != rid and not str(x.get("id", "")).startswith(rid + "@")]
+    if not targets:
+        feed.setdefault(str(no), []).append(entry)
+        del feed[str(no)][:-KEEP]
+        write_json(FEED, feed)
+        return
+    moved = []
+    if no == 0:
+        all0 = feed.get("0", [])
+        last = max([i for i, x in enumerate(all0) if x.get("dir") == "팀장 → 사용자"] + [-1])
+        moved = [x for x in all0[last + 1:] if str(x.get("dir", "")).startswith("사용자")]
+        if moved:
+            ids = {id(x) for x in moved}
+            feed["0"] = [x for x in all0 if id(x) not in ids]
+    for i, t in enumerate(targets):
+        lst = feed.setdefault(str(t), [])
+        for x in moved:
+            y = dict(x, moved=True)
+            if i:  # a copy in a second room keeps its own id
+                y["id"] = str(x.get("id")) + "@" + str(t)
+                y.pop("cid", None)
+            lst.append(y)
+        y = dict(entry)
+        if i:
+            y["id"] = rid + "@" + str(t)
+        if len(targets) > 1:
+            y["rooms"] = targets
+        lst.append(y)
+        lst.sort(key=lambda x: str(x.get("at", "")))
+        del lst[:-KEEP]
+    write_json(FEED, feed)
+
+
 def say_to_lead(no, title, text, act, full="", pics=()):
-    where = f"{no}번 「{title}」" if no else "카드 없음(전체)"
+    where = (f"주제 「{title}」({no}번)" if no < 0 else f"{no}번 「{title}」") if no else "카드 없음(전체)"
     said = full if full and "\n" in full else text
     body = (f"현황판에서 사용자가 보냄 · {where}\n" + (f"단추: {act}\n" if act else "") + f"말: {said}\n"
             + "".join(f"그림: {os.path.join(HERE, p)}\n" for p in pics) + "\n" + RULE)
@@ -1323,18 +1429,15 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             stamp = now_iso()
             if self.path == "/reply":
-                first = next((l.strip() for l in full.splitlines() if l.strip()), text)
+                toks, full = split_mark(full)
+                targets = mark_targets(toks)
+                first = next((l.strip() for l in full.splitlines() if l.strip()), "")
+                if not first:
+                    self.send_error(400)
+                    return
                 entry = {"id": "reply-" + (key or stamp), "at": stamp, "dir": "팀장 → 사용자", "kind": "답", "subject": first[:160], "body": full}
                 with LOCK:
-                    if key:  # the same turn answered again (a guard hook made it rewrite): replace, do not add
-                        try:
-                            feed = json.load(open(FEED))
-                        except Exception:
-                            feed = {}
-                        for k in list(feed):
-                            feed[k] = [x for x in feed[k] if x.get("id") != entry["id"]]
-                        write_json(FEED, feed)
-                    add_feed(no, entry)
+                    route_reply(no, entry, targets)
                 self.send_response(204)
                 self.end_headers()
                 return
@@ -1442,6 +1545,12 @@ class Handler(SimpleHTTPRequestHandler):
 if __name__ == "__main__":
     if not os.path.exists(STATUS):
         write_json(STATUS, {"updated": "", "items": []})
+    with LOCK:
+        _d = json.load(open(STATUS))
+        _n = len(_d["items"])
+        ensure_topics(DEFAULT_TOPICS if CFG["topics"] is None else CFG["topics"], _d)
+        if len(_d["items"]) != _n:
+            write_json(STATUS, _d, 2)
     threading.Thread(target=collector, daemon=True).start()
     threading.Thread(target=toucher, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

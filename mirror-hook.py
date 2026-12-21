@@ -52,7 +52,7 @@ def main():
     answer = "\n\n".join(texts).strip()
     if not answer:
         return
-    m = re.search(r"\[현황판\] (\d+)번:", prompt or "")
+    m = re.search(r"\[현황판\] (-?\d+)번:", prompt or "")
     no = int(m.group(1)) if m else 0
     if not m:  # a board message the inbox hook showed during this turn (plain mode, delivery "hook")
         try:

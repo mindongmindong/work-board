@@ -68,7 +68,7 @@ if [ -n "$REPO" ]; then
 try: print(os.path.expanduser(json.load(open(sys.argv[1])).get("bb_auth") or "~/.config/bitbucket_auth"))
 except Exception: print(os.path.expanduser("~/.config/bitbucket_auth"))' "$CONF")"
   if [ -f "$BB_AUTH" ]; then
-    : # inax: the token file reads Bitbucket; twg is not needed
+    : # with the token file: reads Bitbucket; twg is not needed
   elif [ ! -x "$TWG" ]; then
     say "주의: twg 도 Bitbucket 토큰 파일($BB_AUTH)도 없습니다. 그 전에는 PR · 파이프라인이 안 보입니다."
   elif ! "$TWG" bb pipeline query -r "$REPO" --limit 1 -o json >/dev/null 2>&1; then

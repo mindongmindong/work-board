@@ -6,7 +6,7 @@
 <title>작업 현황판</title>
 <link rel="stylesheet" href="graph.css">
 <style>
-/* inAX page-header (top bar 48 · tab row 40, outer line 20) over one view: 사무실 · 목록 (data-table grouped by state) ·
+/* DS page-header (top bar 48 · tab row 40, outer line 20) over one view: 사무실 · 목록 (data-table grouped by state) ·
    그래프 (canvas) · 칸반. Content starts on the 32 line. The chat panel on the right comes from chat.css / chat.js. */
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -371,7 +371,7 @@ P.addEventListener("drop",function(e){if(dragNo===null||!last)return;var z=zone(
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function load(){if(dragNo!==null)return;Promise.all([getJSON("live.json"),getJSON("touched.json"),getJSON("status.json"),getJSON("feed.json"),getJSON("stages.json"),BoardKinds.load()]).then(function(x){LIVE=x[0];TOUCH=x[1]||{};FEED=x[3]||{};STG=x[4]||{};
   if(!x[2]){document.getElementById("upd").innerHTML='<span class="err">현황 파일을 읽지 못했습니다. 30초 뒤 다시 읽습니다.</span>';return}
-  var d=x[2];AWAY=d.items.filter(BoardKinds.away);d.items=d.items.filter(function(it){return !BoardKinds.away(it)});render(d)})}
+  var d=x[2];window.TOPICS=d.items.filter(BoardKinds.topic);d.items=d.items.filter(function(it){return !BoardKinds.topic(it)});AWAY=d.items.filter(BoardKinds.away);d.items=d.items.filter(function(it){return !BoardKinds.away(it)});render(d)})}
 showView();load();setInterval(load,30000);
 // changes reach the board within a second through the server's event line; the 30 s reload stays as a fallback
 try{new EventSource("events").onmessage=function(){load()}}catch(e){}
