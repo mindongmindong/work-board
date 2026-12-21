@@ -41,6 +41,47 @@ flowchart LR
 - 팀장 → 팀원: 팀장이 팀원 창에 직접 지시합니다. plain 방식에서 현황판은 이 길을 거치지 않습니다.
 - 팀원 → 현황판: 팀원이 단계가 바뀔 때마다 스스로 알립니다. 현황판은 그걸로 카드의 단계와 자리 그림을 바꿉니다.
 
+## 워크트리
+
+git 워크트리는 저장소 하나에서 가지(branch)마다 따로 꺼낸 작업 폴더입니다.
+커밋 기록은 원래 저장소와 같이 쓰고, 파일이 놓인 폴더만 다릅니다.
+
+**팀원마다 워크트리 하나를 줍니다.** 에이전트 여럿이 한 폴더에서 같이 고치면 서로의 고침을 덮어씁니다.
+폴더와 가지를 팀원마다 따로 두면 서로 부딪치지 않고, 끝난 일은 그 가지에서 PR 로 올라갑니다.
+
+```sh
+# 팀원 하나 몫: 새 가지 login-fix 를 develop 에서 따서 ../login-fix 폴더에 꺼냄
+git -C <저장소> worktree add -b login-fix ../login-fix origin/develop
+# 그 폴더에서 팀원 에이전트를 띄움
+cd ../login-fix && claude        # 또는 codex 등
+# 일이 끝나 합쳐진 뒤 정리
+git -C <저장소> worktree remove ../login-fix
+git -C <저장소> worktree list    # 남은 워크트리 보기
+```
+
+현황판이 워크트리로 하는 일:
+
+- **팀원 이름**: plain 방식에서 팀원 이름은 `board.sh` 를 부른 워크트리 폴더 이름입니다. 그래서 폴더 이름을 하는 일로 지으면 현황판에서 알아보기 쉽습니다.
+- **폴더 찾기**: 설정의 `worktrees` 에 저장소(또는 저장소들이 있는 폴더)를 적으면, 서버가 `git worktree list` 로 팀원 이름에 맞는 폴더와 가지를 찾아 팀원 목록에 보여 줍니다.
+- **PR 이어 붙이기**: Bitbucket `repo` 를 넣었으면, 팀원 워크트리의 가지에서 열린 PR 을 그 팀원의 카드에 저절로 붙입니다. 팀장이 PR 번호를 따로 적지 않아도 됩니다.
+- orca 방식에서는 Orca 가 팀원 워크트리를 만들고 지웁니다. 현황판은 Orca 가 알려 준 폴더에서 가지만 읽습니다.
+
+### 현황판 자체를 고칠 때
+
+이 폴더가 지금 켜져 있는 현황판이기도 합니다. 큰 고침은 이 저장소의 워크트리를 따로 만들어 다른 포트로 띄워 시험합니다.
+
+```sh
+git -C <이 폴더> worktree add -b board-change ../board-change main
+cd ../board-change
+cp config.example.json config.json         # "port" 를 다른 값(예: 7051)으로, "agents" 는 "plain" 으로
+cp status.example.json status.json         # 시험용 카드
+python3 server.py                          # http://127.0.0.1:7051 에서 확인
+```
+
+켜져 있는 현황판의 `config.json` 을 그대로 베끼지 않습니다. 그러면 시험 서버도 진짜 팀장에게 말을 보내고 진짜 카드를 고칩니다.
+
+다 되면 main 에 합치고, 켜져 있는 현황판 서버를 다시 켭니다. 카드 · 대화 · 설정 파일은 저장소에 올라가지 않습니다(`.gitignore` 가 코드 파일만 허용).
+
 ## 에이전트 연결 방식 두 가지
 
 설정 파일(`config.json`)의 `"agents"` 로 고릅니다. 기본은 `plain` 입니다.
