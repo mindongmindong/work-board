@@ -22,6 +22,10 @@ function stageOf(it){var k=of(it),s=k.steps,last=s[s.length-1];
   return s[0]}
 // the steps the graph draws on a card's line: a PR kind stops at 병합 대기 (합침 goes on to the PR column), done cards are not drawn
 function shown(it){var k=of(it);return k.steps.filter(function(x){return x!=="끝남"&&x!=="합침"})}
-function workersOf(it){return (it.dispatch||[]).concat(it.workers||[])}
+// a lone id written as a string (not a list) still counts as one
+function ids(x){return x==null||x===""?[]:Array.isArray(x)?x:[x]}
+function workersOf(it){return ids(it.dispatch).concat(ids(it.workers))}
 function isWait(it,step){return of(it).wait.indexOf(step)>=0}
-return {envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,all:function(){return K}}})();
+// a finished card the user put out of sight (status.json "hidden"); a card that is not done again shows despite it
+function away(it){return it.state==="done"&&!!it.hidden}
+return {envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,all:function(){return K}}})();

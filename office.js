@@ -113,7 +113,7 @@ function sheet(){return '<svg viewBox="0 0 24 28" width="22" height="26"><path d
 function plane(){return '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M2 11 L22 3 L15 21 L11 13 Z" fill="#fff" stroke="#1E4FD8" stroke-width="1.4" stroke-linejoin="round"/><path d="M11 13 L22 3" stroke="#1E4FD8" stroke-width="1.2"/></svg>'}
 
 /* ---------- page ---------- */
-function items(){return (D&&D.items)||[]}
+function items(){return ((D&&D.items)||[]).filter(function(it){return !BoardKinds.away(it)})}
 function desks(){var all=items(),today=new Date().toDateString(),act=all.filter(function(it){return it.state==="run"||it.state==="ready"||it.state==="user"||it.state==="wait"||(it.state==="done"&&it.since&&new Date(it.since).toDateString()===today)}).sort(function(a,b){return ((a.state==="done")-(b.state==="done"))||(!!b.decide-!!a.decide)||a.no-b.no});
   var out=act.map(deskOf),used={};all.forEach(function(it){BoardKinds.workersOf(it).forEach(function(x){used[x]=1})});
   // a worker no card names still gets a desk, so nobody working is missing

@@ -74,6 +74,8 @@ redraws within a second. Shape:
   (`"팀장"` or the worker's name; default the card's worker, else 팀장) — and `"at"` — when it was made (else the time the
   server first saw the href, kept in `outputs.json`). Give each new output its own href so it shows as new.
 - `env` (optional): an environment name from `config.json` `envs` for deploy cards; they show in the 배포 환경 column.
+- `hidden` (written by the board, `POST /hide`): the person put this `done` card out of sight. Never delete a hidden card
+  and never set or clear `hidden` yourself; keep it when you rewrite the card. Moving the card out of `done` shows it again.
 - `since`: when `state` last changed. Update it whenever you change `state`.
 - Optional top-level `now`: `{"steps": [{"pr": 123}, {"worker": "login-fix"}]}` (`dispatch` in orca mode) — the steps
   before a staging deploy; the server marks a step `done` when its PR merges or its worker reports done, and the

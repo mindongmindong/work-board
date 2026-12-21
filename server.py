@@ -317,7 +317,8 @@ def sync_mail():
         cards = {}
         ks = kinds()
         for it in data["items"]:
-            for d in it.get("dispatch") or []:
+            ds = it.get("dispatch") or []
+            for d in [ds] if isinstance(ds, str) else ds:
                 cards[d] = it
         moved = False
         added = False
@@ -820,6 +821,40 @@ class Handler(SimpleHTTPRequestHandler):
                 add_feed(no, entry)
             self.send_response(204 if ok else 502)
             self.end_headers()
+            return
+        if self.path == "/hide":
+            # the user puts finished cards out of sight (or back): {"nos": [..]} or {"all": true}, {"hidden": bool}.
+            # Only a done card is put away; nothing is deleted, and the board shows a card again once it is not done.
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                hide = bool(body.get("hidden", True))
+                every = body.get("all") is True
+                nos = set() if every else {int(x) for x in body["nos"]}
+                assert every or nos
+            except Exception:
+                self.send_error(400)
+                return
+            with LOCK:
+                data = json.load(open(STATUS))
+                changed = []
+                for it in data["items"]:
+                    if not (every or it.get("no") in nos):
+                        continue
+                    if hide and it.get("state") != "done":
+                        continue
+                    if bool(it.get("hidden")) == hide:
+                        continue
+                    if hide:
+                        it["hidden"] = True
+                    else:
+                        it.pop("hidden", None)
+                    changed.append(it.get("no"))
+                if changed:
+                    now = time.strftime("%Y-%m-%d %H:%M")
+                    write_json(STATUS, data, 2)
+                    with open(LOG, "a") as f:
+                        f.write(f"{now} 사용자 {'치움' if hide else '다시 보임'} {', '.join(map(str, changed))}\n")
+            self.reply_json(200, {"nos": changed})
             return
         if self.path != "/move":
             self.send_error(404)

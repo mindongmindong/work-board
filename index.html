@@ -110,6 +110,21 @@ h2 .c{color:#C2410C}
 .asked{border-top:1px dashed #E3E5E9;padding-top:6px}
 .more .rlinks{margin:4px 0 6px}
 .empty{font-size:13px;color:#5B616E;padding:4px}
+/* 끝난 카드 치우기 */
+.card.dn .cbody{padding-right:46px}
+.card .hide{position:absolute;top:8px;right:8px;font-size:12px;color:#5B616E;background:#fff;border:1px solid #D5D8DE;border-radius:6px;padding:2px 7px;cursor:pointer}
+.card .hide:hover{color:#1A1C21;border-color:#9AA0AA}
+.ch .hideall{margin-left:auto;font-size:12px;color:#5B616E;background:none;border:none;cursor:pointer;padding:0}
+.ch .hideall+.fold{margin-left:10px}
+.awayt{font-size:12.5px;color:#3F4451;background:none;border:1px dashed #B7BDC7;border-radius:8px;padding:7px 10px;cursor:pointer;text-align:left}
+.awl{display:flex;flex-direction:column;gap:4px}
+.aw{display:flex;align-items:center;gap:8px;background:#F7F8FA;border:1px solid #E3E5E9;border-radius:8px;padding:6px 8px;font-size:12.5px;color:#3F4451}
+.aw .no{flex:none;color:#5B616E}
+.aw .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aw button{flex:none;font-size:12px;background:#fff;border:1px solid #D5D8DE;border-radius:6px;padding:2px 7px;cursor:pointer;color:#1A1C21}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:20;background:#1A1C21;color:#fff;border-radius:10px;padding:10px 14px;font-size:13px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.toast[hidden]{display:none}
+.toast button{background:none;border:0;color:#93C5FD;font:inherit;font-weight:600;cursor:pointer;padding:0}
 .viewer{position:fixed;top:0;right:0;bottom:0;left:0;background:#fff;display:none;flex-direction:column;z-index:10}
 .viewer.on{display:flex}
 .vhead{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #E3E5E9}
@@ -180,6 +195,7 @@ body{padding-bottom:150px}
 var COLS=[["todo","시작 전","#9AA0AA"],["run","하는 중","#2563EB"],["ready","합치기 기다림","#7C3AED"],["ship","반영됨","#0F766E"],["done","완료","#16A34A"]];
 var NAME={wait:"내 차례(결정)",user:"내 차례(작업)",todo:"시작 전",run:"하는 중",ready:"합치기 기다림",done:"완료"};
 var open={},last=null,LIVE=null,TOUCH={},FEED={},STG={},VIEW=localStorage.getItem("boardView")||"graph",dragNo=null,dragging=false,onlyChg=false;
+var AWAY=[],showAway=false,toastT=0;
 var shutDone=localStorage.getItem("boardDoneOpen")!=="1";
 // seen[no] = {sig, state, short, decide} as last read; an old plain-string entry still compares by sig
 var seen=JSON.parse(localStorage.getItem("boardSeen")||"null");
@@ -219,7 +235,7 @@ var SORT_OLD=function(a,b){return t(a)-t(b)||a.no-b.no},SORT_NEW=function(a,b){r
 function row(it){var dec=!!it.decide||it.state==="wait";return '<div class="row'+(open[it.no]?" open":"")+'" draggable="true" data-no="'+it.no+'">'+ageHtml(it)+
   '<span class="kind '+(dec?"k-dec":"k-job")+'">'+(dec?"결정":"작업")+'</span><div class="rbody"><div class="rt"><span class="no">'+it.no+'</span>'+esc(it.title)+'</div>'+
   '<div class="todo">'+esc(it.decide||it.short||"")+'</div>'+marks(it)+acts(it)+'</div>'+links(it)+more(it,false)+'</div>'}
-function card(it,k){return '<div class="card'+(open[it.no]?" open":"")+'" draggable="true" data-no="'+it.no+'">'+ageHtml(it)+'<div class="cbody"><div class="ct"><span class="no">'+it.no+'</span>'+kindTag(it)+esc(it.title)+'</div>'+
+function card(it,k){return '<div class="card'+(open[it.no]?" open":"")+(k==="done"?" dn":"")+'" draggable="true" data-no="'+it.no+'">'+(k==="done"?'<button type="button" class="hide" data-hide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button>':"")+ageHtml(it)+'<div class="cbody"><div class="ct"><span class="no">'+it.no+'</span>'+kindTag(it)+esc(it.title)+'</div>'+
   (k==="run"?liveLine(it):"")+((k==="run"||k==="ready")?mailLine(it):"")+marks(it)+more(it,true)+'</div></div>'}
 // live work read by the server (live.json): workers, my open PRs, running deploys, so nothing in progress is missing
 function autoCards(k){var L=LIVE;if(!L)return "";var r=[];
@@ -245,12 +261,25 @@ function render(d){
   var mv=mine.filter(keep);
   document.getElementById("mine").innerHTML=mv.length?mv.map(row).join(""):'<div class="row" style="cursor:default"><span class="sub">'+(mine.length?"바뀐 것 없음":"없음")+'</span></div>';
   document.getElementById("cols").innerHTML=COLS.map(function(c){var k=c[0],all=d.items.filter(function(it){return keyOf(it)===k}).sort(SORT_ADDED),its=all.filter(keep);
-    var head='<div class="ch" style="border-color:'+c[2]+'"><b>'+c[1]+'</b><span class="n">'+all.length+'</span>'+(k==="done"&&!shutDone?'<button type="button" class="fold" data-fold="1">접기</button>':"")+'</div>';
-    if(k==="done"&&shutDone)return '<div class="col shut" data-state="done" data-key="done">'+head+'<button type="button" class="btn" data-fold="0" style="justify-content:center">펼치기</button></div>';
+    var head='<div class="ch" style="border-color:'+c[2]+'"><b>'+c[1]+'</b><span class="n">'+all.length+'</span>'+(k==="done"&&!shutDone&&all.length?'<button type="button" class="hideall" data-hideall="1">모두 치우기</button>':"")+(k==="done"&&!shutDone?'<button type="button" class="fold" data-fold="1">접기</button>':"")+'</div>';
+    if(k==="done"&&shutDone)return '<div class="col shut" data-state="done" data-key="done">'+head+'<button type="button" class="btn" data-fold="0" style="justify-content:center">펼치기</button>'+awayBox()+'</div>';
     var body=((k==="run"||k==="ready")&&!onlyChg?autoCards(k):"")+its.map(function(it){return card(it,k)}).join("");
-    return '<div class="col" data-state="'+(k==="ship"?"run":k)+'" data-key="'+k+'">'+head+(body||'<div class="empty">없음</div>')+'</div>'}).join("");
+    return '<div class="col" data-state="'+(k==="ship"?"run":k)+'" data-key="'+k+'">'+head+(body||'<div class="empty">없음</div>')+(k==="done"?awayBox():"")+'</div>'}).join("");
   showView();
 }
+// cards the user put away: a toggle under 완료, each with 「다시 보이기」
+function awayBox(){if(!AWAY.length)return "";var l=AWAY.slice().sort(SORT_ADDED);
+  return '<button type="button" class="awayt" data-away="1">'+(showAway?"치운 카드 접기":"치운 카드 "+AWAY.length+"장 보기")+'</button>'+
+    (showAway?'<div class="awl">'+l.map(function(it){return '<div class="aw"><span class="no">'+it.no+'</span><span class="tt" title="'+esc(it.title)+'">'+esc(it.title)+'</span><button type="button" data-unhide="'+it.no+'">다시 보이기</button></div>'}).join("")+'</div>':"")}
+// put cards away (hide) or back; the board changes at once and the server keeps it in status.json "hidden"
+function setAway(nos,hide,undo){if(!last||!nos.length)return;var set={};nos.forEach(function(n){set[n]=1});
+  if(hide){var go=last.items.filter(function(it){return set[it.no]&&it.state==="done"});last.items=last.items.filter(function(it){return !(set[it.no]&&it.state==="done")});go.forEach(function(it){it.hidden=true});AWAY=AWAY.concat(go);nos=go.map(function(it){return it.no})}
+  else{var back=AWAY.filter(function(it){return set[it.no]});AWAY=AWAY.filter(function(it){return !set[it.no]});back.forEach(function(it){delete it.hidden});last.items=last.items.concat(back);if(!AWAY.length)showAway=false}
+  if(!nos.length)return;render(last);
+  fetch("hide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nos:nos,hidden:hide})}).then(function(r){if(!r.ok)throw 0}).catch(function(){document.getElementById("upd").innerHTML='<span class="err">'+(hide?"치운 것":"다시 보이게 한 것")+'을 저장하지 못했습니다. 다시 누르세요.</span>';load()});
+  if(!undo)toast(hide?(nos.length>1?"끝난 카드 "+nos.length+"장을 치웠습니다.":nos[0]+"번 카드를 치웠습니다."):(nos.length>1?nos.length+"장을 다시 보입니다.":nos[0]+"번 카드를 다시 보입니다."),function(){setAway(nos,!hide,true)})}
+function toast(text,undo){var T=document.getElementById("toast");T.querySelector("span").textContent=text;T.hidden=false;T.onclick=function(e){if(!e.target.closest("button"))return;T.hidden=true;clearTimeout(toastT);undo()};
+  clearTimeout(toastT);toastT=setTimeout(function(){T.hidden=true},6000)}
 // 팀 작업: 그래프(할 일마다 한 줄, 기본) or 칸반
 function showView(){var g=VIEW==="graph",o=VIEW==="office";document.getElementById("cols").style.display=(g||o)?"none":"flex";document.getElementById("gbox").style.display=g?"flex":"none";
   var ob=document.getElementById("obox");ob.style.display=o?"block":"none";if(o&&!ob.src)ob.src="office.html?embed=1";
@@ -271,6 +300,10 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&V.classList
 P.addEventListener("click",function(e){
   var la=e.target.closest("a.lk");if(la){if(e.metaKey||e.ctrlKey||/^https?:/.test(la.getAttribute("href")))return; // outside pages (claude.ai) refuse to show inside another page: new window
     e.preventDefault();view(la);return}
+  var hb=e.target.closest("[data-hide]");if(hb){setAway([+hb.dataset.hide],true);return}
+  var ub=e.target.closest("[data-unhide]");if(ub){setAway([+ub.dataset.unhide],false);return}
+  if(e.target.closest("[data-away]")){showAway=!showAway;render(last);return}
+  if(e.target.closest("[data-hideall]")){var dn=last.items.filter(function(it){return it.state==="done"});if(dn.length&&confirm("끝난 카드 "+dn.length+"장을 화면에서 치울까요?"))setAway(dn.map(function(it){return it.no}),true);return}
   var f=e.target.closest("[data-fold]");if(f){shutDone=f.dataset.fold==="1";localStorage.setItem("boardDoneOpen",shutDone?"0":"1");render(last);return}
   var el=e.target.closest("[data-no]");if(!el||dragging)return;var id=el.dataset.no;open[id]=!open[id];el.classList.toggle("open",open[id]);readOne(el)});
 // drag a card or row to another column (내 차례 list = 결정): the server keeps the move
@@ -287,11 +320,13 @@ P.addEventListener("drop",function(e){if(dragNo===null||!last)return;var z=zone(
   fetch("move",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({no:no,state:st,before:null})}).then(function(r){if(!r.ok)throw 0}).catch(function(){document.getElementById("upd").innerHTML='<span class="err">옮긴 것을 저장하지 못했습니다. 다시 옮기세요.</span>';load()})});
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function load(){if(dragNo!==null)return;Promise.all([getJSON("live.json"),getJSON("touched.json"),getJSON("status.json"),getJSON("feed.json"),getJSON("stages.json"),BoardKinds.load()]).then(function(x){LIVE=x[0];TOUCH=x[1]||{};FEED=x[3]||{};STG=x[4]||{};
-  if(!x[2]){document.getElementById("upd").innerHTML='<span class="err">현황 파일을 읽지 못했습니다. 30초 뒤 다시 읽습니다.</span>';return}render(x[2])})}
+  if(!x[2]){document.getElementById("upd").innerHTML='<span class="err">현황 파일을 읽지 못했습니다. 30초 뒤 다시 읽습니다.</span>';return}
+  var d=x[2];AWAY=d.items.filter(BoardKinds.away);d.items=d.items.filter(function(it){return !BoardKinds.away(it)});render(d)})}
 load();setInterval(load,30000);
 // changes reach the board within a second through the server's event line; the 30 s reload stays as a fallback
 try{new EventSource("events").onmessage=function(){load()}}catch(e){}
 </script>
+<div class="toast" id="toast" role="status" hidden><span></span><button type="button">되돌리기</button></div>
 <div class="say" id="say"><div class="log" id="saylog"></div><div class="in"><span class="to" id="sayto"><b id="saytob">전체</b><button type="button" id="sayclr" title="카드 고르기 풀기" hidden>×</button></span><textarea id="saytext" rows="1" placeholder="팀장에게 지시하세요. 카드를 고르면 그 일에 말합니다. Enter 보내기 · Shift+Enter 줄 바꿈" aria-label="팀장에게 지시"></textarea><button type="button" class="send" id="saysend">보내기</button></div><div class="msg" id="saymsg"></div></div>
 <script>
 // 현황판에서 팀장에게 말하기: /say 가 팀장 창으로 보내고 카드 대화 줄에 남김
