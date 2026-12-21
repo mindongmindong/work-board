@@ -154,3 +154,9 @@ Answer on the board:
 
 If the mirror hook is installed (install.sh does it), your final answer of each turn is also copied to the board by
 itself; `reply.sh` is for extra answers, for example when you finish something later.
+
+With `config.json` `"lead_log"` set (your Claude Code transcript folder or glob), the board shows what you are doing
+while the person waits (GET `/lead-live`): your Bash `description`s, file names you Read/Edit/Write, your in-between
+words and mail subjects, never a command, tool result or file contents. So give every Bash call a short `description`
+in the person's language. In orca mode a card's room and desk show its worker's session the same way (GET `/worker-live?d=<dispatch>`),
+found under the same projects folder by the worker's folder name and its dispatch id.

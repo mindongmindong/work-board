@@ -197,3 +197,7 @@ body.popen .page{padding-right:428px}
 .otoast[hidden],.otoast button[hidden]{display:none}
 .otoast button{background:none;border:0;color:#93C5FD;font:inherit;font-weight:600;cursor:pointer;padding:0}
 .bubble.typing .lvnow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* a working member's bubble: what its session is doing now (office.js wkNow) */
+.bubble.wkb{position:absolute;left:50%;top:-18px;transform:translateX(-50%);z-index:2;max-width:250px;padding:4px 10px;font-size:12px;border-color:#D5DCE8;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.bubble.wkb::after{border-color:#D5DCE8;width:9px;height:9px;bottom:-6px}
+.bubble.wkb .s{display:flex;align-items:center;gap:6px;color:#4B5160;white-space:nowrap}

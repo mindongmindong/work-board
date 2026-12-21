@@ -649,7 +649,7 @@ RULE = ("현황판 말은 사용자 지시로 받습니다. 단 스테이징 · 
 import glob as _glob
 
 LEAD_TAIL = 2 * 1024 * 1024
-LEAD_CACHE = {"key": None, "out": None, "imgs": []}
+LIVE_CACHE = {}  # file → ((file, mtime, size), progress, picture paths)
 IMG_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 # tool name → (noun with counter, done verb, running verb)
 TOOL_WORD = {"Bash": ("명령", "개", "실행함", "실행 중"), "Read": ("파일", "개", "읽음", "읽는 중"),
@@ -692,7 +692,7 @@ def lead_file():
                 LEAD_SEEN[key] = False
             if len(LEAD_SEEN) > 200:
                 LEAD_SEEN.clear()
-        if LEAD_SEEN.get(key):
+        if LEAD_SEEN.get(key) and os.path.basename(f) not in WORKER_FILE.values():
             return f
     return files[0][0] if files else None
 
@@ -818,29 +818,113 @@ def lead_parse(lines):
     return {"ok": True, "start": t0, "at": at, "done": done, "steps": out_steps[-60:], "now": now}, imgs
 
 
-def lead_live():
-    f = lead_file()
-    if not f:
-        return {"ok": False}
+def live_of(f):
+    """The progress of one transcript, parsed again only when the file changed. None when unreadable."""
     try:
         st = os.stat(f)
     except OSError:
-        return {"ok": False}
+        return None
     key = (f, st.st_mtime, st.st_size)
     with LOCK:
-        if LEAD_CACHE["key"] == key:
-            return LEAD_CACHE["out"]
+        hit = LIVE_CACHE.get(f)
+        if hit and hit[0] == key:
+            return hit[1], hit[2]
     try:
         lines = lead_tail(f, st).decode("utf-8", "replace").splitlines()
         if st.st_size > LEAD_TAIL:
             lines = lines[1:]  # the first line is cut in half
         out, imgs = lead_parse(lines)
     except Exception:
-        out, imgs = {"ok": False}, []
+        return None
     with LOCK:
-        LEAD_CACHE.update(key=key, out=out, imgs=imgs)
-    return out
+        if len(LIVE_CACHE) > 20:
+            LIVE_CACHE.clear()
+        LIVE_CACHE[f] = (key, out, imgs)
+    return out, imgs
 
+
+def lead_live():
+    try:  # workers started in the lead's own folder write beside it: learn their files first, so they are not taken for the lead
+        for w in json.load(open(LIVE)).get("workers") or []:
+            if w.get("dispatch") and w["dispatch"] not in WORKER_FILE:
+                worker_file(w["dispatch"])
+    except Exception:
+        pass
+    f = lead_file()
+    r = live_of(f) if f else None
+    return r or ({"ok": False}, [])
+
+
+# ---------- a worker's live progress (GET /worker-live?d=<dispatch>) ----------
+# Claude Code keeps a session under projects/<its folder with every other character turned into "-">. A worker's
+# folder comes from live.json (orca mode); its transcript there is the one that holds its dispatch id (the brief).
+WORKER_FILE = {}  # dispatch → transcript file name (the session can sit under several profiles)
+
+
+def projects_roots():
+    if not LEAD_LOG:
+        return []
+    base = LEAD_LOG.rstrip("/")
+    root = os.path.dirname(base if os.path.isdir(base) else os.path.dirname(base))
+    return [r for r in _glob.glob(root) if os.path.isdir(r)]
+
+
+def holds(f, needle, st):
+    """Whether the transcript names needle: its head and tail first, the whole file only when they do not."""
+    try:
+        with open(f, "rb") as fh:
+            if needle in fh.read(512 * 1024) or needle in lead_tail(f, st):
+                return True
+            fh.seek(0)
+            prev = b""
+            while True:
+                chunk = fh.read(4 * 1024 * 1024)
+                if not chunk:
+                    return False
+                if needle in prev + chunk:
+                    return True
+                prev = chunk[-len(needle):]
+    except OSError:
+        return False
+
+
+def worker_file(dispatch):
+    try:
+        live = json.load(open(LIVE))
+    except Exception:
+        return None
+    w = next((x for x in live.get("workers") or [] if x.get("dispatch") == dispatch), None)
+    if not w or not w.get("path"):
+        return None
+    folder = w["path"].split("::")[-1]
+    enc = re.sub(r"[^A-Za-z0-9]", "-", folder)
+    newest = {}
+    for r in projects_roots():
+        for f in _glob.glob(os.path.join(_glob.escape(os.path.join(r, enc)), "*.jsonl")):
+            try:
+                st = os.stat(f)
+            except OSError:
+                continue
+            b = os.path.basename(f)
+            if time.time() - st.st_mtime < 86400 and (b not in newest or st.st_mtime > newest[b][1].st_mtime):
+                newest[b] = (f, st)
+    known = WORKER_FILE.get(dispatch)
+    if known in newest:
+        return newest[known][0]
+    needle = dispatch.encode()
+    for b, (f, st) in sorted(newest.items(), key=lambda x: -x[1][1].st_mtime)[:30]:
+        if holds(f, needle, st):
+            WORKER_FILE[dispatch] = b
+            return f
+    return None
+
+
+def worker_live(dispatch):
+    if not re.fullmatch(r"[A-Za-z0-9_:-]{1,80}", dispatch or ""):
+        return {"ok": False}, []
+    f = worker_file(dispatch)
+    r = live_of(f) if f else None
+    return r or ({"ok": False}, [])
 
 def pic_kind(head):
     for magic, ext in PICS.items():
@@ -893,13 +977,13 @@ class Handler(SimpleHTTPRequestHandler):
         if name in ("config.json", "lead.txt", "inbox.jsonl", "inbox.cursor", "agents.json") or name.endswith(".py") or name.endswith(".sh"):
             self.send_error(404)  # this machine's settings and the lead's inbox are not pages
             return
-        if name == "lead-live":
-            return self.reply_json(200, lead_live())
-        if name == "lead-live/img":  # only a picture the lead's current turn read, by its number
-            lead_live()
+        if name in ("lead-live", "lead-live/img", "worker-live", "worker-live/img"):
             q = dict(x.partition("=")[::2] for x in self.path.partition("?")[2].split("&") if x)
-            try:
-                fp = LEAD_CACHE["imgs"][int(q.get("i", ""))]
+            out, imgs = worker_live(q.get("d", "")) if name.startswith("worker") else lead_live()
+            if not name.endswith("/img"):
+                return self.reply_json(200, out)
+            try:  # only a picture the current turn read, by its number
+                fp = imgs[int(q.get("i", ""))]
                 data = open(fp, "rb").read()
                 kind = pic_kind(data[:16])
                 assert kind

@@ -119,7 +119,7 @@ function items(){return ((D&&D.items)||[]).filter(function(it){return !BoardKind
 function desks(){var all=items(),today=new Date().toDateString(),act=all.filter(function(it){return it.state==="run"||it.state==="ready"||it.state==="user"||it.state==="wait"||(it.state==="done"&&it.since&&new Date(it.since).toDateString()===today)}).sort(function(a,b){return ((a.state==="done")-(b.state==="done"))||(!!b.decide-!!a.decide)||a.no-b.no});
   var out=act.map(deskOf),used={};all.forEach(function(it){BoardKinds.workersOf(it).forEach(function(x){used[x]=1})});
   // a worker no card names still gets a desk, so nobody working is missing
-  ((LV&&LV.workers)||[]).forEach(function(w,i){if(!used[w.dispatch])out.push({no:0,key:"w"+i,title:w.title,kind:w.idle?"rest":"work",step:"",prs:[],why:"",it:null})});
+  ((LV&&LV.workers)||[]).forEach(function(w,i){if(!used[w.dispatch])out.push({no:0,key:"w"+i,title:w.title,kind:w.idle?"rest":"work",step:"",prs:[],why:"",it:null,disp:w.dispatch})});
   all.filter(function(it){return it.state==="todo"}).sort(function(a,b){return a.no-b.no}).forEach(function(it){out.push(deskOf(it))});
   return out}
 // everything the user must answer: 내 차례 cards and desks with something to decide (one count, one place)
@@ -168,7 +168,9 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
     var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.calm?d.step+" · 할 일 없음":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
     // a finished desk gets an × beside its button (a button cannot hold another one): it puts the card away like 「치우기」
     var over=d.no&&(d.it||{}).state==="done";
-    h+='<div class="dwrap"><button type="button" class="desk '+d.kind+'" data-desk="'+esc(id)+'" aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
+    var wn=wkNow(d);
+    h+='<div class="dwrap"><button type="button" class="desk '+d.kind+'" data-desk="'+esc(id)+'" aria-label="'+esc(label+(wn?" · 지금 "+wn:""))+'">'+
+      (wn?'<div class="bubble wkb typing" aria-hidden="true"><span class="s"><span class="dots"><i></i><i></i><i></i></span><span class="lvnow">'+esc(wn)+'</span></span></div>':'')+deskSvg(d)+memo+
       '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span>'+(d.why?'<span class="why'+(d.bad?" bad":d.calm?" calm":"")+'">'+esc(d.why)+'</span>':'')+'</button>'+
       (over?'<button type="button" class="dx" data-dx="'+d.no+'" aria-label="'+d.no+'번 카드 치우기" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">×</button>':'')+'</div>'});
   $("team").innerHTML=h;
@@ -304,6 +306,15 @@ function liveNow(){return !DEMO&&LIVE&&LIVE.ok&&!LIVE.done?String(LIVE.now||"작
 function pollLive(){if(DEMO||document.hidden)return;var um=leadMail(/^사용자 → 팀장/),lm=leadMail();if(LIVE&&!(um&&(!lm||um.m.at>lm.m.at)))return;
   getJSON("lead-live").then(function(j){var a=liveNow();LIVE=j;if(liveNow()!==a&&D)render()})}
 setInterval(pollLive,3000);
+// each working member's session the same way (GET /worker-live?d=<dispatch>): the desk shows what it is doing now
+var WKL={};
+function deskDisp(d){return d.it?BoardKinds.workersOf(d.it):d.disp?[d.disp]:[]}
+function wkNow(d){if(DEMO)return "";var ds=deskDisp(d);for(var i=0;i<ds.length;i++){var L=WKL[ds[i]];if(L&&L.ok&&!L.done)return String(L.now||"작업 중").slice(0,60)}return ""}
+function pollWorkers(){if(DEMO||document.hidden||!LV)return;var live=(LV.workers||[]).filter(function(w){return w.dispatch&&!w.idle}).map(function(w){return w.dispatch});
+  Object.keys(WKL).forEach(function(k){if(live.indexOf(k)<0)delete WKL[k]});
+  live.forEach(function(k){getJSON("worker-live?d="+encodeURIComponent(k)+"&").then(function(j){var a=JSON.stringify(WKL[k]&&[WKL[k].ok,WKL[k].done,WKL[k].now]);WKL[k]=j;
+    if(JSON.stringify(j&&[j.ok,j.done,j.now])!==a&&D)render()})})}
+setInterval(pollWorkers,3000);
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load(),getJSON("outputs.json")]).then(function(x){if(!x[0])return;D=x[0];LV=x[1]||{};FD=x[2]||{};OUT=x[4]||{};render();checkMail();checkOutputs()})}
 function demo(kind){var T=Date.now(),iso=function(m){var d=new Date(T-m*6e4);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19)};

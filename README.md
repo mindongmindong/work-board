@@ -190,6 +190,7 @@ BOARD_PROJECT=~/작업/프로젝트 BOARD_PORT=7050 bash install.sh
 | `envs` | 가지가 닿는 환경(그래프의 배포 환경 칸) | `develop → dev`, `release/ → staging(기다림)` |
 | `features` | 현황판 `/f/` 로 보일 시안 · 캡처 · 문서 폴더. html 은 그대로, md 는 문서 보기(`doc.html`)로 열림 | 이 폴더의 `features` |
 | `orca` · `run` · `lead` | orca 방식의 명령 위치 · 실행 ID · 팀장 창 | |
+| `lead_log` | 팀장 Claude Code 대화 기록(JSONL) 위치. 폴더나 glob(예: `~/.claude/projects/<팀장 폴더>/*.jsonl`). 넣으면 대화창 · 사무실 보기에 「읽고 답을 쓰는 중」 대신 팀장이 지금 하는 일이 보입니다(`/lead-live`). orca 방식이면 카드 방 · 팀원 자리에 그 팀원이 하는 일도 보입니다(`/worker-live`). 명령 원문 · 도구 결과 · 파일 내용은 내보내지 않고 명령 설명 · 파일 이름 · 중간 글만 보입니다 | 비면 안 봄 |
 | `port` | 서버 포트 | 7050 |
 
 ## 켜고 끄기
