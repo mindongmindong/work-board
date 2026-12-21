@@ -20,13 +20,13 @@ function drawGraph(root,d,L,SG){
   function env(name){if(seenE[name])return;seenE[name]=1;var w=ENVS.some(function(e){return e.name===name&&e.waits}),st=w?(d.now&&d.now.steps||[]):[];var done=!st.length||st.every(function(s){return s.done});
     var dep=deploys.filter(function(it){return it.env===name}).map(function(it){return '<div class="dep">● '+it.no+' '+esc(it.title)+'</div>'}).join("");
     enN.push({id:"e:"+name,o:EN.indexOf(name),cls:done?"ok":"run",html:'<div class="k">배포 환경</div><b>'+esc(name)+'</b>'+(w&&!done?' <span class="badge b-gray">release 판 기다림</span>':'')+dep})}
-  function branch(b){if(seenB[b])return;seenB[b]=1;brN.push({id:"b:"+b,o:BR(b),cls:"",html:'<div class="k">가지</div>'+esc(b)});var e=envOf(b);if(e){env(e.name);edges.push(["b:"+b,"e:"+e.name,"#9AA0AA"])}}
+  function branch(b){if(seenB[b])return;seenB[b]=1;brN.push({id:"b:"+b,o:BR(b),cls:"",html:'<div class="k">가지</div>'+esc(b)});var e=envOf(b);if(e){env(e.name);edges.push(["b:"+b,"e:"+e.name,"#9ca3af"])}}
   var ids={};tasks.forEach(function(it){(it.pr||[]).forEach(function(n){ids[n]=1})});Object.keys(prs).forEach(function(n){ids[n]=1});
   Object.keys(ids).forEach(function(n){var p=prs[n]||{title:"(닫힘 · 합쳐짐)",dest:"",check:""},bad=/실패|멈춤/.test(p.check),ok=p.check==="검사 통과";
     prN.push({id:"p:"+n,o:(p.dest?BR(p.dest):2)*1e5-n,cls:bad?"block":ok?"ok":p.check?"run":"",html:'<div class="k">PR #'+esc(n)+(p.check?' <span class="badge '+(bad?"b-block":ok?"b-ok":"b-run")+'">'+esc(p.check)+'</span>':'')+(p.dest?' → '+esc(p.dest):'')+'</div>'+esc(p.title)+(bad?'<div class="why">막힘: 자동 검사 실패</div>':'')});
-    if(p.dest){branch(p.dest);edges.push(["p:"+n,"b:"+p.dest,ok?"#16A34A":"#9AA0AA"])}});
+    if(p.dest){branch(p.dest);edges.push(["p:"+n,"b:"+p.dest,ok?"#1f8d39":"#9ca3af"])}});
   var inDev=tasks.filter(function(it){return shipped(it)&&!(it.pr||[]).length});
-  if(inDev.length){prN.push({id:"p:indev",o:1.5e5,cls:"ok",html:'<div class="k"><span class="badge b-ok">합침</span> → '+esc(mainB)+'</div>이미 '+esc(mainB)+' 에 들어간 일 '+inDev.length+'건'});branch(mainB);edges.push(["p:indev","b:"+mainB,"#16A34A"])}
+  if(inDev.length){prN.push({id:"p:indev",o:1.5e5,cls:"ok",html:'<div class="k"><span class="badge b-ok">합침</span> → '+esc(mainB)+'</div>이미 '+esc(mainB)+' 에 들어간 일 '+inDev.length+'건'});branch(mainB);edges.push(["p:indev","b:"+mainB,"#1f8d39"])}
   [prN,brN,enN].forEach(function(a){a.sort(function(x,y){return x.o-y.o})});
   var po={};prN.forEach(function(n,i){po[n.id]=i});
   tasks.sort(function(a,b){return b.no-a.no});
@@ -42,8 +42,8 @@ function drawGraph(root,d,L,SG){
       var sm=i<cur?(t?hm(t):"✓"):i===cur?(bad?"막힘":first?"시작 전":idle?"기다림"+(t?" · "+hm(t)+"부터":""):"하는 중"+(t?" · "+hm(t)+"부터":"")):"";
       return (i?'<span class="ln'+(i<=cur?" done":"")+'"></span>':'')+'<div class="st '+c+'"'+(i===STEPS.length-1?' data-id="s:'+it.no+'"':'')+'>'+esc(s)+(sm?'<small>'+esc(sm)+'</small>':'')+'</div>'}).join("")+
       new Array(Math.max(0,width-STEPS.length)+1).join('<span class="ln gap"></span><div class="st gap"></div>')+'</div>';
-    (it.pr||[]).forEach(function(n){edges.push(["s:"+it.no,"p:"+n,cur>=STEPS.length-1?"#16A34A":"#C7CBD2"])});
-    if(merged&&!(it.pr||[]).length)edges.push(["s:"+it.no,"p:indev","#16A34A"])});
+    (it.pr||[]).forEach(function(n){edges.push(["s:"+it.no,"p:"+n,cur>=STEPS.length-1?"#1f8d39":"#d1d5db"])});
+    if(merged&&!(it.pr||[]).length)edges.push(["s:"+it.no,"p:indev","#1f8d39"])});
   function stack(a){return a.map(function(n){return '<div class="n '+n.cls+'" data-id="'+esc(n.id)+'">'+n.html+'</div>'}).join("")||'<div class="sub">없음</div>'}
   root.querySelector(".ggrid").innerHTML='<div><div class="colh">할 일</div><div class="rows">'+(col0||'<div class="sub">없음</div>')+'</div></div><div><div class="colh">단계</div><div class="rows">'+col1+'</div></div>'+
     '<div><div class="colh">PR</div>'+stack(prN)+'</div><div><div class="colh">가지</div>'+stack(brN)+'</div><div><div class="colh">배포 환경</div>'+stack(enN)+'</div>';
@@ -53,7 +53,7 @@ function drawGraph(root,d,L,SG){
   var sx=root.scrollLeft,out="";
   function box(id){var e=G.querySelector('[data-id="'+id+'"]');return e?e.getBoundingClientRect():null}
   edges.forEach(function(e){var a=box(e[0]),b=box(e[1]);if(!a||!b)return;var x1=a.right-W.left+sx,y1=a.top+a.height/2-W.top,x2=b.left-W.left+sx,y2=b.top+b.height/2-W.top,mx=(x1+x2)/2;
-    out+='<path d="M'+x1+' '+y1+' C'+mx+' '+y1+' '+mx+' '+y2+' '+(x2-6)+' '+y2+'" fill="none" stroke="'+e[2]+'" stroke-width="1.6"/><path d="M'+(x2-8)+' '+(y2-4)+' L'+(x2-1)+' '+y2+' L'+(x2-8)+' '+(y2+4)+'" fill="none" stroke="'+e[2]+'" stroke-width="1.6"/>'});
+    out+='<path d="M'+x1+' '+y1+' C'+mx+' '+y1+' '+mx+' '+y2+' '+(x2-6)+' '+y2+'" fill="none" stroke="'+e[2]+'" stroke-width="1.75"/><path d="M'+(x2-8)+' '+(y2-4)+' L'+(x2-1)+' '+y2+' L'+(x2-8)+' '+(y2+4)+'" fill="none" stroke="'+e[2]+'" stroke-width="1.75"/>'});
   S.innerHTML=out;
   return tasks.length}
 
