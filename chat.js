@@ -108,7 +108,7 @@ function decideParts(it){var c=window.BoardKinds&&BoardKinds.choices?BoardKinds.
   var m=/[(\s,·]*추천\s*[:：]?\s*([^)/?]+?)\s*[)]?\s*$/.exec(d)||/추천\s*[:：]\s*([^/?.]+)/.exec(d);
   return {c:null,q:m?d.replace(m[0],"").replace(/[\s,·(]+$/,""):d,rec:m?m[1].trim():""}}
 function pickerHtml(it){var p=decideParts(it),c=p.c;
-  var acts=function(main){return '<div class="dacts acts">'+main+'<span class="dsub"><button type="button" class="lnk2" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="lnk2" data-talk="'+it.no+'">다르게 말하기</button></span></div>'};
+  var acts=function(main){return '<div class="dacts acts"><span class="dsub"><button type="button" class="lnk2" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="lnk2" data-talk="'+it.no+'">다르게 말하기</button></span>'+main+'</div>'};
   if(!c)return '<div class="dq">'+e(p.q)+'</div>'+(p.rec?'<div class="drec"><span class="rec">추천</span>'+e(p.rec)+'</div>':'')+
     acts(p.rec?'<button type="button" class="cb brand sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 하기</button>':'<button type="button" class="cb brand sm" data-talk="'+it.no+'">답 쓰기</button>');
   var cur=PICK[it.no+"|"+it.decide];if(cur==null){var r=c.opts.filter(function(o){return o.rec})[0];cur=r?r.v:""}
@@ -119,7 +119,7 @@ function pickerHtml(it){var p=decideParts(it),c=p.c;
     (c.more?'<div class="pm">그리고: '+e(c.more)+'</div>':'')+
     acts('<button type="button" class="cb brand sm" data-picksend="'+it.no+'"'+(cur?'':' disabled')+'>'+(cur==="미결정"?"미결정으로 답하기":cur?"안 "+e(cur)+"로 답하기":"안을 골라 주세요")+'</button>')}
 function decideHtml(it){return '<div class="lh">정할 것</div>'+pickerHtml(it)}
-function actsHtml(it){return it.decide?'<div class="acts"><button type="button" class="cb pri sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 해</button><button type="button" class="cb ghost sm" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="cb ghost sm" data-talk="'+it.no+'">다르게 말하기</button></div>':""}
+function actsHtml(it){return it.decide?'<div class="acts"><button type="button" class="cb ghost sm" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="cb ghost sm" data-talk="'+it.no+'">다르게 말하기</button><button type="button" class="cb pri sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 해</button></div>':""}
 function drawMine(){var m=mine(),s=$("chMine");
   s.hidden=!m.length||MODE==="mine";if(m.length)s.innerHTML='<span class="bdg warn">내 차례 '+m.length+'</span><span class="t">'+e(m[0].no+" "+m[0].title)+'</span><span class="w">'+e(waited(m[0]))+'</span>'+ICON.right;
   s.setAttribute("aria-label","내 차례 "+m.length+"건 보기");
@@ -286,7 +286,7 @@ function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false
         (text?'<div class="bub"><div class="bt'+(EXP[id]?"":" clip")+'">'+(x.act&&text.indexOf(x.act)<0?'<span class="act">'+e(x.act)+"</span>":"")+e(text)+'</div><button type="button" class="fold msgf" tabindex="-1" data-fold="'+e(id)+'" aria-expanded="'+!!EXP[id]+'" hidden>'+(EXP[id]?"내 말 접기":"내 말 펼치기")+"</button></div>":"")+stt+"</div>";return}
     var src0=x.body||x.subject||"",n=decisions(src0),k=n?src0.search(/^.*정할 것/m):-1,src=k>0?src0.slice(0,k).replace(/\s+$/,""):k===0?"":src0,dec=k>=0?src0.slice(k):"",op=!!EXP[id];
     var answered=list.slice(i+1).some(function(y){var v=who(y);return v!=="mail"&&v!=="sys"})||Object.keys(feed()).some(function(kk){return (feed()[kk]||[]).some(function(y){return /^사용자 →/.test(y.dir||"")&&(y.at||"")>(x.at||"")})}); // any later word from the user, in any thread, answers it
-    var chips=n&&!answered&&!DONE[id]?'<div class="acts" role="group" aria-label="정할 것 빠른 답"><button type="button" class="cb pri sm msgf" tabindex="-1" data-chip="추천대로 해" data-for="'+e(id)+'" data-no="'+no+'" data-n="'+n+'">'+(n>1?"모두 추천대로 해":"추천대로 해")+'</button><button type="button" class="cb ghost sm msgf" tabindex="-1" data-chip="보류" data-for="'+e(id)+'" data-no="'+no+'" data-n="'+n+'">보류</button><button type="button" class="cb ghost sm msgf" tabindex="-1" data-chip="" data-for="'+e(id)+'" data-no="'+no+'">다르게 말하기</button></div>':"";
+    var chips=n&&!answered&&!DONE[id]?'<div class="acts" role="group" aria-label="정할 것 빠른 답"><button type="button" class="cb ghost sm msgf" tabindex="-1" data-chip="보류" data-for="'+e(id)+'" data-no="'+no+'" data-n="'+n+'">보류</button><button type="button" class="cb ghost sm msgf" tabindex="-1" data-chip="" data-for="'+e(id)+'" data-no="'+no+'">다르게 말하기</button><button type="button" class="cb pri sm msgf" tabindex="-1" data-chip="추천대로 해" data-for="'+e(id)+'" data-no="'+no+'" data-n="'+n+'">'+(n>1?"모두 추천대로 해":"추천대로 해")+'</button></div>':"";
     h+='<div class="msg lead msgf" tabindex="-1" data-id="'+e(id)+'" aria-label="'+e(sd+" 답 "+hhmm(x.at))+'">'+(src?'<div class="md">'+md(src)+"</div>":"")+
       (dec?'<div class="md dec">'+md(dec)+"</div>":"")+chips+"</div>"});
   if(h.slice(-14)==="<!--wl-open-->")h+="</div>";close();

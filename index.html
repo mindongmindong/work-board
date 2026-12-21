@@ -86,7 +86,7 @@ button{font-family:inherit}
 .no{color:var(--ds-color-text-subtlest);font-variant-numeric:tabular-nums;margin-right:8px}
 .kd{font-size:13px;color:var(--ds-color-text-subtlest);white-space:nowrap;margin-left:8px}
 .chg{display:block;font-size:13px;line-height:18px;color:var(--ds-color-text-brand)}
-.acts{display:flex;gap:4px;margin-top:12px;flex-wrap:wrap}
+.acts{display:flex;gap:4px;margin-top:12px;flex-wrap:wrap;justify-content:flex-end;align-items:center} /* the main action last, at the right end */
 .dragging{opacity:.4}
 .blank{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px}
 .blank h3{margin:0;font-size:16px;line-height:24px;font-weight:600;color:var(--ds-color-text-strong)}
@@ -386,7 +386,7 @@ try{new EventSource("events").onmessage=function(){load()}}catch(e){}
 <script>
 // 현황판에서 팀장에게 말하기: /say 가 팀장 창으로 보내고 카드 대화 줄에 남김
 var SAYNO=0;
-function acts(it){if(!it.decide)return "";return '<div class="acts"><button type="button" class="b pri sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 해</button><button type="button" class="b ghost sm" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="b ghost sm" data-talk="'+it.no+'">다르게 말하기</button></div>'}
+function acts(it){if(!it.decide)return "";return '<div class="acts"><button type="button" class="b ghost sm" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="b ghost sm" data-talk="'+it.no+'">다르게 말하기</button><button type="button" class="b pri sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 해</button></div>'}
 function sayTarget(no){SAYNO=no||0;var it=no&&last?last.items.find(function(x){return x.no===no}):null;
   document.getElementById("saytob").textContent=it?it.no+" "+it.title:"전체";document.getElementById("sayclr").hidden=!it;
   document.querySelectorAll(".task.target").forEach(function(e){e.classList.remove("target")});if(it){var t=document.querySelector('.task[data-id="c:'+no+'"]');if(t)t.classList.add("target")}
