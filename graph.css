@@ -26,6 +26,7 @@
  --ds-color-border-warning:color-mix(in srgb,var(--ds-color-warning-500) 28%,transparent);
  --ds-color-border-danger:color-mix(in srgb,var(--ds-color-danger-500) 28%,transparent);
  /* background */
+ --ds-color-overlay-black-060:rgba(0,0,0,.6);--ds-color-bg-dim:var(--ds-color-overlay-black-060);
  --ds-color-bg-base:var(--ds-color-neutral-0);--ds-color-bg-subtlest:var(--ds-color-neutral-50);--ds-color-bg-subtle:var(--ds-color-neutral-100);
  --ds-color-bg-window:var(--ds-color-neutral-100);--ds-color-bg-neutral-subtle:var(--ds-color-neutral-100);--ds-color-bg-inverse:var(--ds-color-neutral-950);
  --ds-color-bg-brand-subtle:var(--ds-color-brand-50);--ds-color-bg-success-subtle:var(--ds-color-success-50);--ds-color-bg-warning-subtle:var(--ds-color-warning-50);
