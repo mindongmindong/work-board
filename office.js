@@ -173,7 +173,7 @@ function desks(){var all=items(),today=new Date().toDateString(),held=function(i
   var out=act.map(deskOf);
   // a worker no card names still gets a desk, so nobody working is missing; one that belongs to a card (a new
   // dispatch of it) sits at that card's desk instead of a desk of its own
-  ((LV&&LV.workers)||[]).forEach(function(w,i){if(!cardOfWorker(w))out.push({no:0,key:"w"+i,title:w.title,kind:w.idle?"rest":"work",step:"",prs:[],why:"",it:null})});
+  ((LV&&LV.workers)||[]).forEach(function(w,i){if(!cardOfWorker(w))out.push({no:0,key:"w"+i,title:w.title,kind:w.idle?"rest":"work",step:"",prs:[],why:"",it:null,disp:w.dispatch})});
   all.filter(function(it){return it.state==="todo"}).sort(function(a,b){return a.no-b.no}).forEach(function(it){out.push(deskOf(it))});
   return out}
 // the card a live worker works for: its dispatch in a card's list (put-away cards too), a card naming its folder
@@ -223,7 +223,7 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   // the user's word newer than the lead's last answer: the bubble says it is being answered, not the old answer
   var wait=um&&(!lm||um.m.at>lm.m.at)&&now-Date.parse(um.m.at)<30*60e3;if(wait)busy=true;
   // 팀장: the last answer beside the seat (fading after 10 minutes, gone after an hour), or 「답 쓰는 중」
-  var lb=wait?bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>사장 말을 읽고 답을 쓰는 중',cls:"typing",keep:true}):
+  var lb=wait?bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(liveNow()||"사장 말을 읽고 답을 쓰는 중")+'</span>',cls:"typing",keep:true}):
     lm&&now-Date.parse(lm.m.at)<BUB_GONE?bubble({who:"팀장",at:lm.m.at,no:lm.no,html:esc(clean(lm.m.subject))}):"";
   $("leadzone").innerHTML='<div class="dwrap">'+lb+'<button type="button" class="desk seat lead'+(leadSel()?" sel":"")+'" data-lead="1"'+(leadSel()?' aria-current="true"':'')+' aria-label="팀장 자리">'+
     leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button></div>';
@@ -240,8 +240,10 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
         d.over?'<span class="bd">끝남</span>결과물은 서류함에':
         d.kind==="empty"?esc(d.why||"시작 전"):
         d.calm?esc(d.why):esc((who?who+" · ":"")+(d.step?d.step+" ":"")+KINDWORD[d.kind]);
-    // above the card: the member's question (stays), else its last word to the lead (fades, then goes)
-    var wm=d.no&&!it.decide&&!d.over?lastFrom(d.no):null,bub=it.decide?bubble({who:who||"팀장",note:"정할 것",html:esc(clean(it.decide)),desk:id,keep:true,cls:"ask",label:d.no+"번 정할 것: "+clean(it.decide)}):
+    // above the card: the member's question (stays), else what its session is doing now (GET /worker-live),
+    // else its last word to the lead (fades, then goes)
+    var wn=!it.decide&&!d.over?wkNow(d):"",wm=d.no&&!it.decide&&!d.over&&!wn?lastFrom(d.no):null,bub=it.decide?bubble({who:who||"팀장",note:"정할 것",html:esc(clean(it.decide)),desk:id,keep:true,cls:"ask",label:d.no+"번 정할 것: "+clean(it.decide)}):
+      wn?bubble({who:who||"팀원",note:"지금 하는 일",html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(wn)+'</span>',desk:id,keep:true,cls:"typing",label:(d.no?d.no+"번 ":"")+(who||"팀원")+" 지금: "+wn}):
       wm?bubble({who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:id,fade:WFADE,label:d.no+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):"";
     var on=d.no&&d.no===SELNO;h+='<div class="dwrap"'+(row2?' style="grid-column-start:1"':'')+'>'+bub+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
       '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span><span class="line">'+line+'</span></button>'+
@@ -405,6 +407,22 @@ RM.addEventListener&&RM.addEventListener("change",render);
 var OC=BoardCanvas({cv:$("ocv"),zs:$("ozs"),bar:document.querySelector(".ocvw .zb"),mm:$("omm"),key:"officeView",parts:".seat",skip:"input,textarea,select",home:"#leadzone .seat"});
 
 /* ---------- data ---------- */
+// what the lead is doing right now (server GET /lead-live); empty when the transcript is not set or not readable
+var LIVE=null;
+function liveNow(){return !DEMO&&LIVE&&LIVE.ok&&!LIVE.done?String(LIVE.now||"작업 중").slice(0,80):""}
+function pollLive(){if(DEMO||document.hidden)return;var um=leadMail(/^사용자 → 팀장/),lm=leadMail();if(LIVE&&!(um&&(!lm||um.m.at>lm.m.at)))return;
+  getJSON("lead-live").then(function(j){var a=liveNow();LIVE=j;if(liveNow()!==a&&D)render()})}
+setInterval(pollLive,3000);
+// each working member's session the same way (GET /worker-live?d=<dispatch>): the desk shows what it is doing now
+var WKL={};
+function deskDisp(d){if(!d.it)return d.disp?[d.disp]:[];var ids=BoardKinds.workersOf(d.it).slice();
+  ((LV&&LV.workers)||[]).forEach(function(w){if(w.dispatch&&ids.indexOf(w.dispatch)<0&&cardOfWorker(w)===d.it)ids.push(w.dispatch)});return ids}
+function wkNow(d){if(DEMO)return "";var ds=deskDisp(d);for(var i=0;i<ds.length;i++){var L=WKL[ds[i]];if(L&&L.ok&&!L.done)return String(L.now||"작업 중").slice(0,60)}return ""}
+function pollWorkers(){if(DEMO||document.hidden||!LV)return;var live=(LV.workers||[]).filter(function(w){return w.dispatch&&!w.idle}).map(function(w){return w.dispatch});
+  Object.keys(WKL).forEach(function(k){if(live.indexOf(k)<0)delete WKL[k]});
+  live.forEach(function(k){getJSON("worker-live?d="+encodeURIComponent(k)+"&").then(function(j){var a=JSON.stringify(WKL[k]&&[WKL[k].ok,WKL[k].done,WKL[k].now]);WKL[k]=j;
+    if(JSON.stringify(j&&[j.ok,j.done,j.now])!==a&&D)render()})})}
+setInterval(pollWorkers,3000);
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 // read once: art/local (this computer's own pictures, never committed) first, then the penguins in art/penguin;
 // ?art=0 shows the drawings even when pictures are there

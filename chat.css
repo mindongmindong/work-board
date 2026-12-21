@@ -219,3 +219,34 @@ body.chat-resizing iframe{pointer-events:none}
 .msg.me .fold[hidden]{display:none}
 .msg.me .fold:hover{background:var(--ds-color-fill-subtle-hover);color:var(--ds-color-text-strong)}
 .grp .src .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+/* what the lead (GET /lead-live) or a card's member (GET /worker-live) is doing now: in place of 「읽고 답을 쓰는 중」 */
+.grp>.lv{margin-left:32px}
+.lv{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;overflow:hidden;font-size:14px;line-height:20px;color:var(--ds-color-text-base)}
+.lv>*,.lv-group>*{min-width:0;max-width:100%}
+.lv-time{font-size:12px;line-height:16px;color:var(--ds-color-text-subtle)}
+.lv-group{display:flex;flex-direction:column;gap:4px}
+.lv-tools{display:flex;align-items:center;gap:6px;max-width:100%;height:28px;margin-left:-8px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;color:var(--ds-color-text-base);cursor:pointer;text-align:left}
+.lv-tools:hover{background:var(--ds-color-fill-subtle-hover)}
+.lv-tools:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.lv-tools svg{flex:none;color:var(--ds-color-text-subtle)}
+.lv-tools .l{flex:none;font-weight:500}
+.lv-tools .nw,.lv-tools .ok,.lv-tools .c{color:var(--ds-color-text-subtle)}
+.lv-tools .nw{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-tools .c{flex:none;font-size:11px}
+.lv-items{margin:0 0 0 22px;padding:0;list-style:none;font-size:13px;line-height:20px;color:var(--ds-color-text-subtle)}
+.lv-items li{overflow-wrap:anywhere}
+.lv-imgs{display:flex;flex-wrap:wrap;gap:8px;margin-left:22px}
+.lv-imgs a{display:block;overflow:hidden;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100)}
+.lv-imgs img{display:block;width:84px;height:84px;object-fit:cover}
+.lv-text{overflow-wrap:anywhere}
+.lv-text p{margin:0 0 4px}
+.lv-mail{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px}
+.lv-mail svg{flex:none;color:var(--ds-color-text-subtle)}
+.lv-mail b{flex:none;font-weight:600;color:var(--ds-color-text-strong)}
+.lv-mail span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-color-text-subtle)}
+.lv-now{display:flex;align-items:center;gap:8px;min-width:0;font-size:13px;color:var(--ds-color-text-subtle)}
+.lv-now span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-now .spin{flex:none;width:12px;height:12px;border:2px solid var(--ds-color-border-base);border-top-color:var(--ds-color-text-subtle);border-radius:50%;animation:lvspin .9s linear infinite}
+@keyframes lvspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.lv-now .spin{animation:none}}

@@ -333,3 +333,5 @@ button.bub:hover{border-color:var(--ds-color-border-strong)}
 .front .bub{left:calc(100% + 16px);top:24px;width:288px}
 .front .bub::before{right:100%;top:20px;border-right-color:var(--ds-color-border-base)}
 .front .bub::after{right:calc(100% - 1px);top:20px;border-right-color:var(--ds-color-bg-base)}
+/* what a session is doing now (GET /lead-live · /worker-live): one line in the typing bubble */
+.bub .lvnow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
