@@ -79,6 +79,10 @@ says 「<name> 배포」 (or 「<waiting name> 전」, 「develop 합침」, 「
 
 ## 2. Workers (plain)
 
+Give every worker its own git worktree and branch (`git -C <repo> worktree add -b <branch> <folder> <base>`), named after
+its job: the folder name is the worker's name on the board, and its branch is how the board finds the worker's PR.
+Remove the worktree once its work is merged. README 「워크트리」 has the commands.
+
 Put these lines in every worker's instructions, with its card number:
 
 ```
