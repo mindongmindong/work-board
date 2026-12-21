@@ -64,8 +64,13 @@ REPO="$(ask BOARD_REPO "Bitbucket 저장소(작업공간/저장소, 비우면 PR
 NAME=""; TWG="$(cur twg)"; TWG="${BOARD_TWG:-${TWG:-$HOME/.local/bin/twg}}"; TWG="${TWG/#\~/$HOME}"
 if [ -n "$REPO" ]; then
   NAME="$(ask BOARD_NAME "Bitbucket 에 보이는 내 이름(내 PR 만 보이게)" "$(cur me)")"
-  if [ ! -x "$TWG" ]; then
-    say "주의: twg 가 없습니다($TWG). 그 전에는 PR · 파이프라인이 안 보입니다."
+  BB_AUTH="$("$PY" -c 'import json,os,sys
+try: print(os.path.expanduser(json.load(open(sys.argv[1])).get("bb_auth") or "~/.config/bitbucket_auth"))
+except Exception: print(os.path.expanduser("~/.config/bitbucket_auth"))' "$CONF")"
+  if [ -f "$BB_AUTH" ]; then
+    : # inax: the token file reads Bitbucket; twg is not needed
+  elif [ ! -x "$TWG" ]; then
+    say "주의: twg 도 Bitbucket 토큰 파일($BB_AUTH)도 없습니다. 그 전에는 PR · 파이프라인이 안 보입니다."
   elif ! "$TWG" bb pipeline query -r "$REPO" --limit 1 -o json >/dev/null 2>&1; then
     say "주의: twg 로 Bitbucket($REPO)을 읽지 못했습니다. 터미널에서 twg login 을 실행하세요."
   fi

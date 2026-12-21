@@ -54,6 +54,13 @@ h2 .c{color:#C2410C}
 .list.over{outline:2px dashed #2563EB;outline-offset:-2px}
 .row{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding:14px 18px;border-top:1px solid #EEF0F3;cursor:pointer}
 .row:first-child{border-top:none}
+.crow{cursor:default;gap:8px 14px}
+.crow .ct{font-size:14px;font-weight:600;min-width:220px}
+.crow .cb{font-size:13px;color:#5B616E}
+.crow .cl{flex-basis:100%;font-size:13px;color:#3F4451;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cs{font-size:13px;padding:2px 8px;border-radius:999px;background:#EEF0F3;color:#3F4451}
+.cs.working{background:#DBEAFE;color:#1D4ED8}
+.cs.waiting,.cs.blocked{background:#FDE4D3;color:#9A3412}
 .row:hover{background:#FAFBFC}
 .age{min-width:52px;text-align:center;padding:6px 8px;border-radius:8px;font-size:15px;font-weight:700}
 .a3{background:#FDE4D3;color:#9A3412;border:1px solid #FDE4D3}
@@ -162,6 +169,10 @@ body{padding-bottom:150px}
     <div class="sh"><h2>내 차례 <span class="c" id="nmine">0</span></h2><span class="sub">오래 기다린 순 · 결정이 필요한 일과 직접 할 일을 한 목록에</span></div>
     <div class="list" id="mine" data-state="wait" data-key="wait"></div>
   </section>
+  <section id="chatsec" hidden>
+    <div class="sh"><h2>대화방 <span class="c" id="nchats">0</span></h2><span class="sub">Orca 에 열린 대화방 전부 · 최근 움직인 순 · 「쉼」인 방은 닫아도 됩니다</span></div>
+    <div class="list" id="chats"></div>
+  </section>
   <section>
     <div class="sh"><h2>팀 작업</h2><span class="sub" id="teamsub">왼쪽에서 오른쪽으로 진행 · 열 안은 오래된 순</span>
       <span class="vseg" role="group" aria-label="보기"><button type="button" data-view="graph">그래프</button><button type="button" data-view="kanban">칸반</button><button type="button" data-view="office">사무실</button></span></div>
@@ -232,6 +243,9 @@ function autoCards(k){var L=LIVE;if(!L)return "";var r=[];
 // a kind other than code says its kind and step (kinds.json); a code card looks as before
 function kindTag(it){var K=BoardKinds.of(it);return K.tag?'<span class="ktag" title="'+esc(K.name)+'">'+esc(K.tag)+'</span>':""}
 function counts(){}
+// inax (orca mode): every Orca chat, so idle old ones are visible and can be closed
+function drawChats(){var cs=(LIVE&&LIVE.chats)||[];document.getElementById("chatsec").hidden=!(LIVE&&LIVE.agents==="orca");document.getElementById("nchats").textContent=cs.length;
+  document.getElementById("chats").innerHTML=cs.length?cs.map(function(c){return '<div class="row crow"><span class="cs '+esc(c.state)+'">'+esc(c.word||c.state||"모름")+'</span><span class="ct">'+esc(c.title||"제목 없음")+'</span><span class="cb">'+esc(c.folder)+(c.branch&&c.branch!==c.folder?" · "+esc(c.branch):"")+'</span>'+(c.last?'<span class="cl">'+esc(c.last)+'</span>':'')+'</div>'}).join(""):'<div class="row crow"><span class="sub">대화방을 읽지 못했습니다</span></div>'}
 function render(d){
   last=d;
   var E=BoardKinds.envs(),go=E.filter(function(e){return !e.waits})[0],wt=E.filter(function(e){return e.waits})[0];
@@ -243,6 +257,7 @@ function render(d){
   var mine=d.items.filter(function(it){return it.state==="wait"||it.state==="user"}).sort(SORT_OLD);
   document.getElementById("nmine").textContent=mine.length;
   var mv=mine.filter(keep);
+  drawChats();
   document.getElementById("mine").innerHTML=mv.length?mv.map(row).join(""):'<div class="row" style="cursor:default"><span class="sub">'+(mine.length?"바뀐 것 없음":"없음")+'</span></div>';
   document.getElementById("cols").innerHTML=COLS.map(function(c){var k=c[0],all=d.items.filter(function(it){return keyOf(it)===k}).sort(SORT_ADDED),its=all.filter(keep);
     var head='<div class="ch" style="border-color:'+c[2]+'"><b>'+c[1]+'</b><span class="n">'+all.length+'</span>'+(k==="done"&&!shutDone?'<button type="button" class="fold" data-fold="1">접기</button>':"")+'</div>';

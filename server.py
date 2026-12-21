@@ -46,6 +46,8 @@ def load_config():
         "notify": c.get("notify", True) is not False,
         "orca": os.path.expanduser(c.get("orca") or "/Applications/Orca.app/Contents/Resources/bin/orca"),
         "twg": os.path.expanduser(c.get("twg") or "~/.local/bin/twg"),
+        # inax: Bitbucket is read with this token file (user:token, never printed); twg only when the file is missing
+        "bb_auth": os.path.expanduser(c.get("bb_auth") or "~/.config/bitbucket_auth"),
         "repo": c.get("repo") or "",
         "run": c.get("run") or "",
         "me": c.get("me") or "",
@@ -66,6 +68,7 @@ ME = CFG["me"]
 PORT = CFG["port"]
 PLAIN = CFG["agents"] == "plain"
 FEATURES = os.path.realpath(CFG["features"])
+BB_AUTH = CFG["bb_auth"]
 ENV = dict(os.environ, PATH="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", "/usr/bin:/bin"))
 
 
@@ -252,8 +255,104 @@ def say_orca(subject, body):
     return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
 
 
+def bb_get(path):
+    """inax: GET https://api.bitbucket.org/2.0/<path> with the token file as basic auth; None on any failure."""
+    import base64, urllib.request
+    try:
+        auth = open(BB_AUTH).read().strip()
+        req = urllib.request.Request("https://api.bitbucket.org/2.0/" + path,
+                                     headers={"Authorization": "Basic " + base64.b64encode(auth.encode()).decode()})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read())
+    except Exception:
+        return None
+
+
+def bb_open_prs():
+    if not os.path.exists(BB_AUTH):
+        return sh_json(TWG, "bb", "prs", "query", "-r", REPO, "--state", "OPEN", "-o", "json")
+    d = bb_get(f"repositories/{REPO}/pullrequests?state=OPEN&pagelen=50")
+    return None if d is None else d.get("values", [])
+
+
+def bb_pr_check(p):
+    """The newest build status on the PR's head commit."""
+    if not os.path.exists(BB_AUTH):
+        g = sh_json(TWG, "bb", "prs", "get", "-r", REPO, str(p["id"]), "--statuses", "-o", "json") or {}
+        h = ((g.get("source") or {}).get("commit") or {}).get("hash", "")[:10]
+        st = [x.get("state") for x in g.get("_statuses", []) if ((x.get("commit") or {}).get("hash") or "")[:10] == h]
+        return st[0] if st else ""
+    head = ((p.get("source") or {}).get("commit") or {}).get("hash", "")
+    d = bb_get(f"repositories/{REPO}/commit/{head}/statuses?pagelen=20") if head else None
+    vals = sorted((d or {}).get("values", []), key=lambda x: x.get("updated_on") or "", reverse=True)
+    return vals[0].get("state", "") if vals else ""
+
+
+def bb_pipelines():
+    if not os.path.exists(BB_AUTH):
+        return sh_json(TWG, "bb", "pipeline", "query", "-r", REPO, "--limit", "20", "-o", "json")
+    d = bb_get(f"repositories/{REPO}/pipelines/?sort=-created_on&pagelen=20")
+    return None if d is None else d.get("values", [])
+
+
+STATE_WORD = {"working": "일하는 중", "waiting": "내 답 기다림", "blocked": "내 답 기다림", "done": "쉼"}
+
+
+def collect_chats():
+    """inax (orca mode): every chat on this Orca, old ones too, so the person sees which are idle and can close them."""
+    d = sh_json(ORCA, "agent", "list", "--json")
+    if d is None:
+        return None
+    r = d.get("result", d)
+    out = []
+    for a in (r.get("agents") if isinstance(r, dict) else r) or []:
+        last = next((l.strip(" #*-") for l in (a.get("lastAssistantMessage") or "").splitlines() if l.strip(" #*-")), "")
+        last = re.sub(r"\*\*|`", "", last)
+        out.append({"id": a.get("orcaSessionId", ""), "title": a.get("title") or "", "state": a.get("state") or "",
+                    "word": STATE_WORD.get(a.get("state") or "", ""), "branch": a.get("workspace") or "",
+                    "folder": (a.get("worktreeId") or "").split("::")[-1].rsplit("/", 1)[-1],
+                    "last": last[:160], "at": int(a.get("updatedAt") or 0)})
+    out.sort(key=lambda c: -c["at"])
+    return out
+
+
+def chat_name(it):
+    """A card's chat is named 「<no> · <title>」, with 「끝 · 」 in front once the card is done."""
+    name = f"{it.get('no')} · {it.get('title') or ''}".strip()
+    return ("끝 · " + name if it.get("state") == "done" else name)[:60]
+
+
+def sync_chat_names(chats):
+    """Rename the chats a card lists in "chats" when its number, title or doneness changed; never the lead's own chat."""
+    if not chats:
+        return
+    try:
+        lead = open(LEAD).read().strip()
+    except Exception:
+        lead = ""
+    lead = (lead or CFG["lead"]).split(":")[-1]
+    now = {c["id"]: c["title"] for c in chats}
+    with LOCK:
+        items = json.load(open(STATUS)).get("items", [])
+    for it in items:
+        want = chat_name(it)
+        for cid in it.get("chats") or []:
+            cid = str(cid).split(":")[-1]
+            if cid and cid != lead and cid in now and now[cid] != want:
+                subprocess.run([ORCA, "chat", "rename", "--session", cid, "--name", want, "--json"],
+                               capture_output=True, text=True, timeout=30, env=ENV)
+
+
 def collect():
-    live = {"workers": [], "prs": [], "pipes": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"]}
+    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"]}
+    if not PLAIN:
+        chats = collect_chats()
+        if chats is not None:
+            live["chats"] = [{k: v for k, v in c.items() if k != "at"} for c in chats]
+            try:
+                sync_chat_names(chats)
+            except Exception:
+                pass
     ws = plain_workers() if PLAIN else orca_workers()
     if ws is None:
         live["ok"] = False
@@ -261,19 +360,16 @@ def collect():
         live["workers"] = ws
     if not REPO:  # no Bitbucket repository set: PRs and pipelines are not read
         return live
-    prs = sh_json(TWG, "bb", "prs", "query", "-r", REPO, "--state", "OPEN", "-o", "json")
+    prs = bb_open_prs()
     if prs is None:
         live["ok"] = False
     else:
         for p in prs:
             if not ME or (p.get("author") or {}).get("display_name") != ME:
                 continue
-            g = sh_json(TWG, "bb", "prs", "get", "-r", REPO, str(p["id"]), "--statuses", "-o", "json") or {}
-            head = ((g.get("source") or {}).get("commit") or {}).get("hash", "")[:10]
-            st = [s.get("state") for s in g.get("_statuses", []) if ((s.get("commit") or {}).get("hash") or "")[:10] == head]
-            check = {"INPROGRESS": "검사 중", "SUCCESSFUL": "검사 통과", "FAILED": "검사 실패", "STOPPED": "검사 멈춤"}.get(st[0] if st else "", "검사 없음")
+            check = {"INPROGRESS": "검사 중", "SUCCESSFUL": "검사 통과", "FAILED": "검사 실패", "STOPPED": "검사 멈춤"}.get(bb_pr_check(p), "검사 없음")
             live["prs"].append({"id": p["id"], "title": p.get("title", ""), "dest": p["destination"]["branch"]["name"], "check": check, "src": ((p.get("source") or {}).get("branch") or {}).get("name", "")})
-    pl = sh_json(TWG, "bb", "pipeline", "query", "-r", REPO, "--limit", "20", "-o", "json")
+    pl = bb_pipelines()
     if pl is None:
         live["ok"] = False
     else:
@@ -644,9 +740,31 @@ def say_to_lead(no, title, text, act, full="", pics=()):
     return to_lead(no, subj, body)
 
 
+SELF_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=HERE, **kw)
+
+    def host_ok(self):
+        # another site's name pointed at 127.0.0.1 (DNS rebinding) must not read the cards, the talk or /f/
+        return (self.headers.get("Host") or "") in SELF_HOSTS
+
+    def write_ok(self):
+        """Every web page the person has open is also 127.0.0.1, so the address alone lets any site post here and
+        reach the lead. A write must come from the board page (a browser always sends Origin on a POST) or from a
+        local tool (board.sh, reply.sh, the hooks: no Origin, JSON body, which a page cannot send cross-site without
+        a preflight this server never answers)."""
+        if self.client_address[0] != "127.0.0.1" or not self.host_ok():
+            return False
+        origin = self.headers.get("Origin")
+        if origin is not None and origin not in {"http://" + h for h in SELF_HOSTS}:
+            return False
+        ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
+        if self.path == "/upload":
+            return origin is not None and ctype in ("image/png", "image/jpeg", "image/webp")
+        return ctype == "application/json"
 
     def log_message(self, *a):
         pass
@@ -658,6 +776,9 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
 
     def do_GET(self):
+        if not self.host_ok():
+            self.send_error(403)
+            return
         name = self.path.split("?")[0].lstrip("/")
         if name in ("config.json", "lead.txt", "inbox.jsonl", "inbox.cursor", "agents.json") or name.endswith(".py") or name.endswith(".sh"):
             self.send_error(404)  # this machine's settings and the lead's inbox are not pages
@@ -684,6 +805,9 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def do_HEAD(self):
+        if not self.host_ok():
+            self.send_error(403)
+            return
         if self.path.startswith("/f/"):
             self.directory = FEATURES
             self.path = self.path[2:]
@@ -698,7 +822,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(out)
 
     def do_POST(self):
-        if self.client_address[0] != "127.0.0.1":
+        if not self.write_ok():
             self.send_error(403)
             return
         if self.path == "/agent":
