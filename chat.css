@@ -253,3 +253,23 @@ body.chat-resizing iframe{pointer-events:none}
 .lv-now .spin{flex:none;width:12px;height:12px;border:2px solid var(--ds-color-border-base);border-top-color:var(--ds-color-text-subtle);border-radius:50%;animation:lvspin .9s linear infinite}
 @keyframes lvspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.lv-now .spin{animation:none}}
+/* 전체: a run of talk in a card room is one line that opens the room; a run of worker mail folds to one line */
+.sysl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.sysl .ptr,.sysl .fold2{display:inline-flex;align-items:center;gap:6px;min-height:28px;max-width:100%;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);cursor:pointer;text-align:left}
+.sysl .ptr{border:1px solid var(--ds-color-border-subtle)}
+.sysl .ptr:hover,.sysl .fold2:hover{background:var(--ds-color-fill-subtle-hover);color:var(--ds-color-text-strong)}
+.sysl .ptr b{font-weight:600;color:var(--ds-color-text-strong)}
+.sysl .ptr span:not(.c){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sysl .ptr svg{flex:none;color:var(--ds-color-text-subtlest)}
+.sysl .c,.sysl time{font-size:12px;color:var(--ds-color-text-subtlest);white-space:nowrap}
+.sysl .fold2 .ar{display:inline-flex;color:var(--ds-color-text-subtlest);transition:transform var(--ds-motion-duration-fast)}
+.sysl .fold2[aria-expanded=true] .ar{transform:rotate(90deg)}
+.sysl .more{display:inline-flex;gap:4px}
+.sysl .ptr:focus-visible,.sysl .fold2:focus-visible{outline-offset:-2px}
+/* 대화 목록: find box, topic tag, found words */
+.chat-find{flex:none;padding:12px 20px 8px;border-bottom:1px solid var(--ds-color-border-subtlest)}
+.chat-find input{width:100%;box-sizing:border-box;height:32px;padding:0 10px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);background:var(--ds-color-bg-base);font:inherit;font-size:13px;color:var(--ds-color-text-base)}
+.chat-find input:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-1px}
+.chat .tp{display:inline-flex;align-items:center;height:18px;padding:0 6px;margin-right:6px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-neutral-subtle);font-size:11px;font-weight:500;color:var(--ds-color-text-subtle);vertical-align:1px}
+.chat-item mark{background:var(--ds-color-bg-warning-subtle);color:inherit;border-radius:2px}
+.chat .hit{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px;border-radius:var(--ds-shape-radius-100)}

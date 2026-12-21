@@ -28,4 +28,6 @@ function workersOf(it){return ids(it.dispatch).concat(ids(it.workers))}
 function isWait(it,step){return of(it).wait.indexOf(step)>=0}
 // a finished card the user put out of sight (status.json "hidden"); a card that is not done again shows despite it
 function away(it){return it.state==="done"&&!!it.hidden}
-return {envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,all:function(){return K}}})();
+// a topic card (kinds.json "topic"): a long-lived chat room only, never on the kanban · office · graph
+function topic(it){return !!(it&&it.kind&&K[it.kind]&&K[it.kind].topic)}
+return {envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
