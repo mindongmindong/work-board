@@ -35,6 +35,7 @@ h1{margin:0;font-size:22px}
 .desk .name .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:left}
 .desk .why{font-size:12px;line-height:1.4;color:#B91C1C;font-weight:600;max-width:220px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .desk .why.bad{color:#B45309;font-weight:500}
+.desk .why.calm{color:#4B5563;font-weight:500}
 .desk.hand{background:#FEF2F2;box-shadow:inset 0 0 0 2px #DC2626}
 .desk.said{box-shadow:inset 0 0 0 2px #2563EB}
 .desk.hand .name .no{background:#FEE2E2;color:#B91C1C}

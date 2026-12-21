@@ -27,8 +27,10 @@ function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){retu
   if(it.kind==="deploy"&&(step==="DB"||step==="앱"))step+=" 배포"; // 「앱」 alone on a monitor says nothing
   // red and a raised hand only when the user must decide; a failed check is the member's to fix (orange)
   var kind=it.state==="todo"?"empty":it.decide?"hand":(it.state==="ready"||shipped(it)||idle||BoardKinds.isWait(it,step))?"rest":"work";
-  var why=it.decide?clean(it.decide):bad?"검사 실패 · 팀원이 고치는 중":"";
-  return {no:it.no,title:it.title,kind:kind,step:step,prs:it.state==="todo"?[]:prs,why:why,bad:bad&&!it.decide,it:it}}
+  // merged but not shipped: nothing for anyone to do until the next release is put together, and the lead asks then
+  var calm=!it.decide&&!bad&&shipped(it);
+  var why=it.decide?clean(it.decide):bad?"검사 실패 · 팀원이 고치는 중":calm?"할 일 없음 · 다음 배포 고를 때 팀장이 물음":"";
+  return {no:it.no,title:it.title,kind:kind,step:step,prs:it.state==="todo"?[]:prs,why:why,bad:bad&&!it.decide,calm:calm,it:it}}
 
 /* ---------- drawing ---------- */
 function person(o,raise,lean){var sh=SHIRTS[o.no%SHIRTS.length],hr=HAIR[o.no%HAIR.length],sk="#F1D1B5";
@@ -118,9 +120,9 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
     leadSvg(busy)+'<span class="role">팀장</span></button>';
   var h="";ds.forEach(function(d){var id=d.no||d.key;
     var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
-    var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
+    var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.calm?d.step+" · 할 일 없음":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
     h+='<button type="button" class="desk '+d.kind+'" data-desk="'+esc(id)+'" aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
-      '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span>'+(d.why?'<span class="why'+(d.bad?" bad":"")+'">'+esc(d.why)+'</span>':'')+'</button>'});
+      '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span>'+(d.why?'<span class="why'+(d.bad?" bad":d.calm?" calm":"")+'">'+esc(d.why)+'</span>':'')+'</button>'});
   $("team").innerHTML=h;
   // the user's last word floats over the 사장 seat like the 팀장's answer does over the lead desk
   $("entry").innerHTML='<button type="button" class="desk boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 내 차례 '+my.length+'건">'+
@@ -159,7 +161,7 @@ function fillPanel(){var b=$("pbody"),t=$("ptitle"),say=$("psay");
     if(!d){t.textContent="끝난 일";b.innerHTML='<div class="muted">이 자리의 일이 끝났습니다.</div>';say.hidden=true;return}
     var it=d.it||{},f=(FD[d.no]||[]).slice(-3).reverse(),links=(it.links||[]).map(function(x){return '<a href="'+esc(x.href)+'" target="_blank" rel="noopener">'+esc(x.label)+'</a>'}).join("");
     t.innerHTML=(d.no?'<span class="no">'+d.no+'</span>':'')+esc(clean(d.title));
-    b.innerHTML='<div><span class="chip '+d.kind+'">'+esc((d.step?d.step+" · ":"")+KINDWORD[d.kind])+'</span>'+d.prs.map(function(p){return ' <span class="chip '+(p.s==="bad"?"hand":p.s==="ok"?"empty":"work")+'">PR '+p.n+' '+PRWORD[p.s]+'</span>'}).join("")+'</div>'+
+    b.innerHTML='<div><span class="chip '+d.kind+'">'+esc((d.step?d.step+" · ":"")+(d.calm?"할 일 없음":KINDWORD[d.kind]))+'</span>'+d.prs.map(function(p){return ' <span class="chip '+(p.s==="bad"?"hand":p.s==="ok"?"empty":"work")+'">PR '+p.n+' '+PRWORD[p.s]+'</span>'}).join("")+'</div>'+
       (it.decide?'<div class="decide"><b>정할 것</b><br>'+esc(clean(it.decide))+'</div>':'')+
       (it.short?'<div><h3>요약</h3>'+esc(clean(it.short))+'</div>':'')+
       '<div><h3>최근 대화</h3>'+talkHtml(f)+'</div>'+
