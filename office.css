@@ -189,3 +189,19 @@ html.embed .page{padding-top:24px}
 /* the desk whose card the chat panel is on: a 2px strong line around it (DS selected), its name in 600; the others stay */
 .desk.sel{outline:2px solid var(--ds-color-fill-strong);outline-offset:6px;border-radius:var(--ds-shape-radius-150)}
 .desk.sel .name .t{font-weight:600}
+
+/* org chart: 사장 on top in the middle, 팀장 under, then the team rows, all centred; the two seats are the same size
+   with the same two text rows (role · one line); the speech bubbles sit to the right so they do not push the seats */
+.front{display:flex;flex-direction:column;align-items:center;gap:48px;border-bottom:0;padding:8px 0 0;margin-bottom:56px}
+.entry,.leadzone{display:flex;justify-content:center}
+.front .desk.boss,.front .desk.lead{position:relative;width:240px;min-width:0;align-items:center;text-align:center;padding:0 0 4px;gap:6px}
+.front .desk.boss svg,.front .desk.lead svg{width:240px;height:160px;margin:0}
+.front .role{font-size:14px;line-height:20px}
+.front .tl{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:24px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
+.front .bubble{position:absolute;left:calc(100% + 16px);top:28px;width:max-content;max-width:260px;margin:0}
+.front .bubble::after{left:-7px;top:18px;bottom:auto;transform:rotate(45deg);border-right:0;border-bottom:0;border-left:1px solid var(--ds-color-border-subtle);border-top:0;
+  border-bottom:1px solid var(--ds-color-border-subtle)}
+.team{grid-template-columns:repeat(auto-fit,224px);justify-content:center;justify-items:center}
+.team .desk{align-items:center;text-align:center}
+.team .desk .name{justify-content:center}
+#tree{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}

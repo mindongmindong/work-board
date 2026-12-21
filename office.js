@@ -126,7 +126,7 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   var wait=um&&(!lm||um.m.at>lm.m.at)&&Date.now()-Date.parse(um.m.at)<30*60e3;if(wait)busy=true;
   $("leadzone").innerHTML='<button type="button" class="desk lead" data-lead="1" aria-label="팀장 자리">'+
     (wait?'<div class="bubble typing"><span class="k">'+(um.no?'<span class="bno">'+um.no+'</span>':'')+'사장 말 · '+esc(hm(Date.parse(um.m.at)))+'</span><span class="s"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>읽고 답을 쓰는 중</span></div>':lm?'<div class="bubble"><span class="k"><span class="bno">'+lm.no+'</span>'+esc(hm(Date.parse(lm.m.at)))+'</span><span class="s">'+esc(clean(lm.m.subject))+'</span></div>':'<div class="bubble"><span class="s">할 일 기다림</span></div>')+
-    leadSvg(busy)+'<span class="role">팀장</span></button>';
+    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button>';
   var h="";ds.forEach(function(d){var id=d.no||d.key;
     var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
     var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.calm?d.step+" · 할 일 없음":d.held?"직접 할 일 기다림":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
@@ -138,13 +138,26 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   // the user's last word floats over the 사장 seat like the 팀장's answer does over the lead desk
   $("entry").innerHTML='<button type="button" class="desk boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 내 차례 '+my.length+'건">'+
     (um?'<div class="bubble boss-say"><span class="k">'+(um.no?'<span class="bno">'+um.no+'</span>':'')+esc(hm(Date.parse(um.m.at)))+'</span><span class="s">'+esc(clean(um.m.subject))+'</span></div>':'')+bossSvg(my.length)+
-    '<span class="role">사장</span>'+(my.length?'<span class="bd warning">내 차례 '+my.length+'</span><span class="tl">눌러서 보기</span>':'<span class="tl">내 차례 일 없음</span>')+'</button>';
+    '<span class="role">사장</span><span class="tl">'+(my.length?'<span class="bd warning">내 차례 '+my.length+'</span>눌러서 보기':'내 차례 일 없음')+'</span></button>';
   document.body.classList.toggle("anim",!RM.matches);
   document.querySelector(".page").classList.toggle("anim",!RM.matches);
   markPressed();
   // the desk the lead last spoke to gets a short blue outline
   if(lm&&lm.m.id!==LASTSAID){var w=deskEl(lm.no);if(w&&LASTSAID!==null){w.classList.add("said");setTimeout(function(){w.classList.remove("said")},2000)}LASTSAID=lm.m.id}
-  if(PANEL)fillPanel()}
+  if(PANEL)fillPanel();drawTree()}
+
+/* ---------- org chart lines: 사장 → 팀장 → a bar over the first row of desks, one drop to each ---------- */
+function drawTree(){var f=$("floor"),fr=f.getBoundingClientRect(),boss=document.querySelector("#entry .desk"),lead=document.querySelector("#leadzone .desk"),t=$("tree");
+  if(!t){t=document.createElementNS("http://www.w3.org/2000/svg","svg");t.id="tree";t.setAttribute("aria-hidden","true");f.insertBefore(t,f.firstChild)}
+  t.setAttribute("width",f.scrollWidth);t.setAttribute("height",f.scrollHeight);
+  if(!boss||!lead){t.innerHTML="";return}
+  function box(el){var r=el.getBoundingClientRect();return {x:r.left-fr.left+r.width/2,top:r.top-fr.top,bottom:r.bottom-fr.top}}
+  var b=box(boss),l=box(lead),ds=[].slice.call(document.querySelectorAll("#team .desk")),d="M"+b.x+" "+(b.bottom+6)+"V"+(l.top-6);
+  if(ds.length){var top=Math.min.apply(null,ds.map(function(x){return box(x).top})),row=ds.map(box).filter(function(x){return x.top<top+4}),y=(l.bottom+top)/2;
+    var xs=row.map(function(x){return x.x}).concat([l.x]);d+="M"+l.x+" "+(l.bottom+6)+"V"+y+"M"+Math.min.apply(null,xs)+" "+y+"H"+Math.max.apply(null,xs);
+    row.forEach(function(x){d+="M"+x.x+" "+y+"V"+(x.top-8)})}
+  t.innerHTML='<path d="'+d+'" fill="none" stroke="var(--ds-color-border-subtle)" stroke-width="1"/>'}
+addEventListener("resize",function(){drawTree()});
 
 /* ---------- paper plane on new mail ---------- */
 function center(el){var f=$("floor").getBoundingClientRect(),r=el.getBoundingClientRect();return {x:r.left-f.left+r.width/2,y:r.top-f.top+r.height*0.45}}
