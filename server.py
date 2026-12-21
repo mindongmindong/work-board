@@ -960,7 +960,8 @@ def lead_parse(lines):
             run_key = w[0] + w[2]
         parts = [f"{w[0]} {s['count'][k]}{w[1]} {w[3] if k == run_key else w[2]}" for k, w in s["order"]]
         g = {"k": "tools", "label": " 및 ".join(parts), "run": run_ix is not None,
-             "items": [i["line"] for i in s["items"]], "imgs": s["imgs"]}
+             "items": [i["line"] for i in s["items"]], "imgs": s["imgs"],
+             "imgn": [os.path.basename(imgs[n]) for n in s["imgs"]]}  # file names, shown when a picture cannot be opened
         if run_ix is not None:
             g["now"] = s["items"][run_ix]["line"]
         out_steps.append(g)

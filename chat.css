@@ -239,6 +239,9 @@ body.chat-resizing iframe{pointer-events:none}
 .lv-imgs{display:flex;flex-wrap:wrap;gap:8px;margin-left:22px}
 .lv-imgs a{display:block;overflow:hidden;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100)}
 .lv-imgs img{display:block;width:84px;height:84px;object-fit:cover}
+.lv-imgs .nf{display:none}
+.lv-imgs a.gone img{display:none}
+.lv-imgs a.gone .nf{display:flex;align-items:center;justify-content:center;width:84px;height:84px;padding:8px;box-sizing:border-box;background:var(--ds-color-bg-subtlest);font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);text-align:center;overflow:hidden;overflow-wrap:anywhere}
 .lv-text{overflow-wrap:anywhere}
 .lv-text p{margin:0 0 4px}
 .lv-mail{display:flex;align-items:center;gap:6px;min-width:0;font-size:13px}

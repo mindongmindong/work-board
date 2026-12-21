@@ -223,8 +223,14 @@ function liveHtml(L,src,tid){var st=L.start||"",pre=src+"|"+st;
     return '<div class="lv-group'+(s.run?" run":"")+'"><button type="button" class="lv-tools msgf" tabindex="-1" data-lvx="'+e(k)+'" aria-expanded="'+o+'">'+IC.tools+'<span class="l">'+e(s.label)+'</span>'+
       (s.run?'<span class="nw">'+e(s.now||"")+'</span>':'<span class="ok" aria-hidden="true">✓</span>')+'<span class="c" aria-hidden="true">'+(o?"▾":"▸")+'</span></button>'+
       (o?'<ul class="lv-items">'+s.items.map(function(t){return "<li>"+e(t)+"</li>"}).join("")+'</ul>':"")+
-      ((s.imgs||[]).length?'<div class="lv-imgs">'+s.imgs.map(function(n){var u=src.replace(/(\?|$)/,"/img$1")+(src.indexOf("?")<0?"?":"&")+"i="+n+"&s="+encodeURIComponent(st);return '<a href="'+e(u)+'" target="_blank" rel="noopener"><img src="'+e(u)+'" alt="그림 미리보기" loading="lazy"></a>'}).join("")+'</div>':"")+'</div>'}).join("")+
+      ((s.imgs||[]).length?'<div class="lv-imgs">'+s.imgs.map(function(n,j){var u=src.replace(/(\?|$)/,"/img$1")+(src.indexOf("?")<0?"?":"&")+"i="+n+"&s="+encodeURIComponent(st),nm=(s.imgn||[])[j]||"그림";
+        return '<a href="'+e(u)+'" target="_blank" rel="noopener" title="'+e(nm)+'"><img src="'+e(u)+'" alt="'+e(nm)+'" loading="lazy" data-try="0"><span class="nf">'+e(nm)+'</span></a>'}).join("")+'</div>':"")+'</div>'}).join("")+
     '<div class="lv-now"><span class="spin" aria-hidden="true"></span><span>'+e(L.now||"작업 중…")+'</span></div>'}
+// a picture the session is still writing (or one gone since) fails to load: try again a few times, then show its
+// file name in a plain tile instead of the browser's broken-image icon
+LOG.addEventListener("error",function(ev){var im=ev.target;if(!im||im.tagName!=="IMG"||!im.closest(".lv-imgs"))return;var n=+im.dataset.try||0;
+  if(n<3){im.dataset.try=n+1;setTimeout(function(){if(im.isConnected)im.src=im.src.replace(/&r=\d+$/,"")+"&r="+(n+1)},1500*(n+1));return}
+  im.parentNode.classList.add("gone")},true);
 function fill(id,L,src){var B=$(id);if(!B||!L)return;var h=liveHtml(L,src,id),sig=h.replace(/<div class="lv-time"[^>]*>[^<]*<\/div>/,"");
   if(sig===liveSigs[id]&&B.innerHTML)return;liveSigs[id]=sig;
   var stick=nearBottom(),f=document.activeElement&&B.contains(document.activeElement)?document.activeElement.dataset.lvx:null;B.innerHTML=h;
