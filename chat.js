@@ -172,7 +172,7 @@ function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false
       else if(x.state==="failed"||x.fail){cls=" failed";stt='<div class="st bad">보내지 못했습니다<button type="button" class="cb ghost sm" data-retry="'+e(id)+'" data-no="'+no+'">다시 보내기</button></div>'}
       else if(i===lu&&!list.slice(i+1).some(function(y){return who(y)==="lead"})){stt='<div class="st">팀장에게 감</div>';
         // until the 팀장's answer lands, one line says the word is being worked on
-        if(Date.now()-Date.parse(x.at||0)<30*60e3)TYPING='<div class="grp"><div class="src">'+avatar("lead")+'<span class="who">팀장</span>'+(all?chip(no):"")+'</div><div class="shim" role="status">팀장이 읽고 답을 쓰는 중</div></div>'}
+        if(Date.now()-Date.parse(x.at||0)<30*60e3)TYPING='<div class="grp"><div class="src">'+avatar("lead")+'<span class="who">팀장</span></div><div class="shim" role="status">팀장이 읽고 답을 쓰는 중</div></div>'}
       h+='<div class="msg me msgf'+cls+'" tabindex="-1" data-id="'+e(id)+'" aria-label="'+e("내 말 "+hhmm(x.at))+'">'+
         (pics.length?'<div class="pics">'+pics.map(function(p){return '<a href="'+e(p)+'" target="_blank" rel="noopener"><img src="'+e(p)+'" alt="보낸 그림"></a>'}).join("")+"</div>":"")+
         (text?'<div class="bub"><div class="bt'+(EXP[id]?"":" clip")+'">'+(x.act&&text.indexOf(x.act)<0?'<span class="act">'+e(x.act)+"</span>":"")+e(text)+'</div><button type="button" class="fold msgf" tabindex="-1" data-fold="'+e(id)+'" aria-expanded="'+!!EXP[id]+'" hidden>'+(EXP[id]?"내 말 접기":"내 말 펼치기")+"</button></div>":"")+stt+"</div>";return}
