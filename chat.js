@@ -109,15 +109,15 @@ function decideParts(it){var c=window.BoardKinds&&BoardKinds.choices?BoardKinds.
   return {c:null,q:m?d.replace(m[0],"").replace(/[\s,·(]+$/,""):d,rec:m?m[1].trim():""}}
 function pickerHtml(it){var p=decideParts(it),c=p.c;
   var acts=function(main){return '<div class="dacts acts"><span class="dsub"><button type="button" class="lnk2" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="lnk2" data-talk="'+it.no+'">다르게 말하기</button></span>'+main+'</div>'};
-  if(!c)return '<div class="dq">'+e(p.q)+'</div>'+(p.rec?'<div class="drec"><span class="rec">추천</span>'+e(p.rec)+'</div>':'')+
-    acts(p.rec?'<button type="button" class="cb brand sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 하기</button>':'<button type="button" class="cb brand sm" data-talk="'+it.no+'">답 쓰기</button>');
+  if(!c)return '<div class="dq">'+e(p.q)+'</div>'+(p.rec?'<div class="drec"><span class="bdg">추천</span>'+e(p.rec)+'</div>':'')+
+    acts(p.rec?'<button type="button" class="cb pri sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 하기</button>':'<button type="button" class="cb pri sm" data-talk="'+it.no+'">답 쓰기</button>');
   var cur=PICK[it.no+"|"+it.decide];if(cur==null){var r=c.opts.filter(function(o){return o.rec})[0];cur=r?r.v:""}
   var all=c.opts.concat([{v:"미결정",label:"아직 못 고름 · 더 보고 싶음",und:true}]);
   return '<div class="dq">'+e(p.q)+'</div><div class="pk" role="radiogroup" aria-label="'+e(p.q)+'">'+all.map(function(o){var on=o.v===cur;
-      return '<div class="po'+(o.und?" und":"")+'"><button type="button" class="pb" role="radio" aria-checked="'+on+'" aria-pressed="'+on+'" data-pick="'+e(o.v)+'" data-no="'+it.no+'"><span class="pr" aria-hidden="true"></span><span class="pt"><b>'+(o.und?"미결정":(/^\d+$/.test(o.v)||/^[A-Z]$/.test(o.v)?"안 ":"")+e(o.v))+(o.rec?' <span class="rec">추천</span>':'')+'</b>'+(o.label?'<span>'+e(o.label)+'</span>':'')+'</span></button>'+
+      return '<div class="po'+(o.und?" und":"")+'"><button type="button" class="pb" role="radio" aria-checked="'+on+'" aria-pressed="'+on+'" data-pick="'+e(o.v)+'" data-no="'+it.no+'"><span class="pr" aria-hidden="true"></span><span class="pt"><b>'+(o.und?"미결정":(/^\d+$/.test(o.v)||/^[A-Z]$/.test(o.v)?"안 ":"")+e(o.v))+(o.rec?' <span class="bdg">추천</span>':'')+'</b>'+(o.label?'<span>'+e(o.label)+'</span>':'')+'</span></button>'+
         (o.href?'<a class="lnk2" href="'+e(o.href)+'" target="_blank" rel="noopener" data-view>보기</a>':'')+'</div>'}).join("")+'</div>'+
     (c.more?'<div class="pm">그리고: '+e(c.more)+'</div>':'')+
-    acts('<button type="button" class="cb brand sm" data-picksend="'+it.no+'"'+(cur?'':' disabled')+'>'+(cur==="미결정"?"미결정으로 답하기":cur?"안 "+e(cur)+"로 답하기":"안을 골라 주세요")+'</button>')}
+    acts('<button type="button" class="cb pri sm" data-picksend="'+it.no+'"'+(cur?'':' disabled')+'>'+(cur==="미결정"?"미결정으로 답하기":cur?"안 "+e(cur)+"로 답하기":"안을 골라 주세요")+'</button>')}
 function decideHtml(it){return '<div class="lh">정할 것</div>'+pickerHtml(it)}
 function actsHtml(it){return it.decide?'<div class="acts"><button type="button" class="cb ghost sm" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="cb ghost sm" data-talk="'+it.no+'">다르게 말하기</button><button type="button" class="cb pri sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 해</button></div>':""}
 function drawMine(){var m=mine(),s=$("chMine");
@@ -167,7 +167,7 @@ function linksHtml(it,l){if(!l.length)return "";loadOuts();
 // where the card stands: the worker's own plan, else the kind's steps (kinds.js progress), as a segmented line;
 // 자세히 opens the step list (✓ done · ▶ now · ○ later)
 var STEPI={completed:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>',
-  in_progress:'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="var(--ds-color-fill-brand)"/></svg>',
+  in_progress:'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="var(--ds-color-fill-strong)"/></svg>',
   pending:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/></svg>'};
 function progHtml(it,L){if(!window.BoardKinds||!BoardKinds.progress||it.state==="done"||it.state==="todo")return "";var pg=BoardKinds.progress(it,L);if(!pg)return "";
   return '<div class="cp"><span class="k">'+(pg.own?"계획":"단계")+' '+pg.i+'/'+pg.n+'</span><span class="v">'+e(pg.now)+'</span><span class="trk" aria-hidden="true">'+

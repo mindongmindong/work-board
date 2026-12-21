@@ -319,8 +319,7 @@ body.chat-resizing iframe{pointer-events:none}
 .pk .pb:hover{border-color:var(--ds-color-border-strong)}
 .pk .pb:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
 .pk .pb[aria-pressed=true]{border-color:var(--ds-color-fill-strong);box-shadow:inset 0 0 0 1px var(--ds-color-fill-strong)}
-.pk .pb b{font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
-.pk .pb b .rec{font-size:12px;font-weight:500;color:var(--ds-color-text-brand)}
+.pk .pb b{display:inline-flex;align-items:center;gap:6px;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
 .pk .pb span{font-size:13px;line-height:18px;font-weight:400;color:var(--ds-color-text-subtle)}
 .pk .po.und .pb{border-style:dashed}
 .pk .po.und .pb[aria-pressed=true]{border-style:solid}
@@ -345,20 +344,16 @@ body.chat-resizing iframe{pointer-events:none}
 .chat-card .lmore:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
 .chat-card .lold{display:flex;flex-direction:column;gap:2px;margin-top:2px}
 
-/* 정할 것: the question, choice cards (a radio mark, 추천 in brand text), one brand primary and quiet text actions */
-.chat .cb.brand{background:var(--ds-color-fill-brand);color:var(--ds-color-text-on-fill)}
-.chat .cb.brand:hover{background:var(--ds-color-fill-brand-hover)}
-.chat .cb.brand:disabled{background:var(--ds-color-bg-subtle);color:var(--ds-color-text-disabled);cursor:default}
+/* 정할 것: the question, choice cards (a radio mark, 추천 as the usual badge), the board primary (.cb.pri) last, quiet text actions */
 .chat-card .cd{gap:6px}
 .dq{font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
 .drec{display:flex;gap:6px;font-size:13px;line-height:20px;color:var(--ds-color-text-base)}
-.rec,.pk .pb b .rec{flex:none;font-size:12px;font-weight:500;color:var(--ds-color-text-brand)}
 .pk{margin-top:2px}
 .pk .pb{flex-direction:row;align-items:center;gap:10px;padding:7px 12px}
 .pk .pb .pt b{flex:none}
 .pk .pb .pr{flex:none;width:16px;height:16px;border-radius:var(--ds-shape-radius-round);border:1.5px solid var(--ds-color-border-strong);background:var(--ds-color-bg-base)}
-.pk .pb[aria-pressed=true] .pr{border:5px solid var(--ds-color-fill-brand)}
-.pk .pb[aria-pressed=true]{border-color:var(--ds-color-fill-brand);box-shadow:none}
+.pk .pb[aria-pressed=true] .pr{border:5px solid var(--ds-color-fill-strong)}
+.pk .pb[aria-pressed=true]{border-color:var(--ds-color-fill-strong);box-shadow:inset 0 0 0 1px var(--ds-color-fill-strong)}
 .pk .pb .pt{flex:1;min-width:0;display:flex;align-items:baseline;gap:8px}
 .pk .pb .pt>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .dacts{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:6px}
