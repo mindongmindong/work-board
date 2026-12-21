@@ -15,11 +15,17 @@
     <div class="sum" id="sum"></div>
     <a class="back" href="/">전체 현황판으로</a>
   </header>
-  <main class="floor" id="floor">
-    <div class="front"><section class="entry" id="entry" aria-label="내 자리"></section><div class="lrow"><section class="leadzone" id="leadzone"></section><section class="cabzone" id="cabzone" aria-label="서류함"></section></div></div>
-    <section class="team" id="team" aria-label="팀원 자리"></section>
-    <div class="sky" id="sky" aria-hidden="true"></div>
-  </main>
+  <div class="cvw ocvw">
+    <div class="cv" id="ocv"><div class="zs" id="ozs">
+      <main class="floor" id="floor">
+        <div class="front"><section class="entry" id="entry" aria-label="내 자리"></section><div class="lrow"><section class="leadzone" id="leadzone" aria-label="팀장 자리"></section><section class="cabzone" id="cabzone" aria-label="서류함"></section></div></div>
+        <section class="team" id="team" aria-label="팀원 자리"></section>
+        <div class="sky" id="sky" aria-hidden="true"></div>
+      </main>
+    </div></div>
+    <div class="zb" role="group" aria-label="확대"><button type="button" data-z="-" aria-label="작게">−</button><button type="button" data-z="1" title="100% 로">100%</button><button type="button" data-z="+" aria-label="크게">+</button><i></i><button type="button" data-z="fit">화면에 맞추기</button></div>
+    <div class="mm" id="omm" aria-hidden="true"></div>
+  </div>
 </div>
 <aside class="panel" id="panel" aria-hidden="true" tabindex="-1">
   <div class="phead"><div class="ptitle" id="ptitle"></div><button type="button" class="pclose" id="pclose" aria-label="닫기">×</button></div>
@@ -33,6 +39,7 @@
 <div class="otoast" id="otoast" role="status" hidden><span></span><button type="button">되돌리기</button></div>
 <script src="kinds.js"></script>
 <script src="tip.js"></script>
+<script src="canvas.js"></script>
 <script src="office.js"></script>
 </body>
 </html>

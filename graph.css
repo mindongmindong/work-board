@@ -89,3 +89,16 @@
 .glegend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ds-color-text-subtle);align-items:center;margin-bottom:16px}
 .glegend>span{display:inline-flex;align-items:center;gap:6px}
 .glegend .bd{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-050);font-size:12px;font-weight:500;background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning)}
+
+/* inAX canvas (canvas.js) for the 그래프 and the 사무실: — bg-subtlest + 20px dot grid, zoom bar top right, minimap bottom right, drag to move */
+.cvw{position:relative;overflow:hidden}
+.cvw .cv{position:absolute;inset:0;overflow:auto;background-color:var(--ds-color-bg-subtlest);background-image:radial-gradient(var(--ds-color-border-base) 1px,transparent 1px);background-size:20px 20px;cursor:grab}
+.cvw .cv.pan{cursor:grabbing;user-select:none}
+.cvw .zs{transform-origin:0 0;padding:20px 32px 64px;width:max-content}
+.zb{position:absolute;top:16px;right:16px;z-index:3;height:34px;display:flex;align-items:center;gap:2px;padding:0 4px;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);box-shadow:var(--ds-effect-shadow-md);font-size:13px}
+.zb button{border:0;background:none;height:26px;min-width:26px;padding:0 8px;border-radius:var(--ds-shape-radius-075);font-size:13px;color:var(--ds-color-text-base);cursor:pointer;font-variant-numeric:tabular-nums}
+.zb button:hover{background:var(--ds-color-fill-subtle-hover)}
+.zb i{width:1px;height:16px;background:var(--ds-color-border-subtle);margin:0 4px}
+.mm{position:absolute;right:16px;bottom:16px;z-index:3;width:160px;height:120px;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);box-shadow:var(--ds-effect-shadow-md);overflow:hidden;cursor:pointer}
+.mm span{position:absolute;background:var(--ds-color-neutral-200);border-radius:1px}
+.mm b{position:absolute;border:1.5px solid var(--ds-color-fill-brand);border-radius:2px}

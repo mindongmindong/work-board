@@ -168,11 +168,20 @@ function desks(){var all=items(),today=new Date().toDateString(),held=function(i
     // cards waiting on the user get a desk too, first, so the whole team is in the room; desks finished today stay, last, until the day ends
     act=all.filter(function(it){return it.state==="run"||it.state==="ready"||it.state==="wait"||it.state==="user"||(it.state==="done"&&it.since&&new Date(it.since).toDateString()===today)})
       .sort(function(a,b){return ((a.state==="done")-(b.state==="done"))||(held(b)-held(a))||a.no-b.no});
-  var out=act.map(deskOf),used={};all.forEach(function(it){BoardKinds.workersOf(it).forEach(function(x){used[x]=1})});
-  // a worker no card names still gets a desk, so nobody working is missing
-  ((LV&&LV.workers)||[]).forEach(function(w,i){if(!used[w.dispatch])out.push({no:0,key:"w"+i,title:w.title,kind:w.idle?"rest":"work",step:"",prs:[],why:"",it:null})});
+  var out=act.map(deskOf);
+  // a worker no card names still gets a desk, so nobody working is missing; one that belongs to a card (a new
+  // dispatch of it) sits at that card's desk instead of a desk of its own
+  ((LV&&LV.workers)||[]).forEach(function(w,i){if(!cardOfWorker(w))out.push({no:0,key:"w"+i,title:w.title,kind:w.idle?"rest":"work",step:"",prs:[],why:"",it:null})});
   all.filter(function(it){return it.state==="todo"}).sort(function(a,b){return a.no-b.no}).forEach(function(it){out.push(deskOf(it))});
   return out}
+// the card a live worker works for: its dispatch in a card's list (put-away cards too), a card naming its folder
+// (who · workers), the card of another live worker in the same folder, or a title that starts with the card number
+function cardOfWorker(w){var all=(D&&D.items)||[],folder=String(w.folder||""),hit=null;
+  all.forEach(function(it){if(!hit&&BoardKinds.workersOf(it).indexOf(w.dispatch)>=0)hit=it});if(hit)return hit;
+  if(folder)all.forEach(function(it){if(!hit&&(String(it.who||"").replace(/^팀원\s*/,"").trim()===folder||(it.workers||[]).map(String).indexOf(folder)>=0))hit=it});if(hit)return hit;
+  if(folder)((LV&&LV.workers)||[]).forEach(function(x){if(hit||x===w||String(x.folder||"")!==folder)return;all.forEach(function(it){if(!hit&&BoardKinds.workersOf(it).indexOf(x.dispatch)>=0)hit=it})});if(hit)return hit;
+  var m=/^\s*(\d+)\s*(번|·|\.|:)/.exec(String(w.title||""));if(m)all.forEach(function(it){if(!hit&&it.no===+m[1])hit=it});
+  return hit}
 // everything the user must answer: 내 차례 cards and desks with something to decide (one count, one place)
 function mine(){return items().filter(function(it){return it.state==="wait"||it.state==="user"||((it.state==="run"||it.state==="ready")&&it.decide)})}
 function leadMail(re){re=re||/^팀장 →/;var best=null;Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){if(re.test(m.dir)&&(!best||m.at>best.m.at))best={no:+no,m:m}})});return best}
@@ -208,52 +217,79 @@ function markRead(h){var m=readMap()||{};m[h]=1;saveRead(m)}
 
 function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
   $("sum").innerHTML='<span><i class="lg work"></i>하는 중 <b>'+c.work+'</b></span><span><i class="lg rest"></i>기다림 <b>'+c.rest+'</b></span><span class="'+(c.hand?"red":"")+'"><i class="lg hand"></i>정할 것 <b>'+c.hand+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+c.empty+'</b></span>';
-  var lm=leadMail(),um=leadMail(/^사용자 → 팀장/),busy=c.work+c.hand>0;
+  var lm=leadMail(),um=leadMail(/^사용자 → 팀장/),busy=c.work+c.hand>0,now=Date.now();
   // the user's word newer than the lead's last answer: the bubble says it is being answered, not the old answer
-  var wait=um&&(!lm||um.m.at>lm.m.at)&&Date.now()-Date.parse(um.m.at)<30*60e3;if(wait)busy=true;
-  $("leadzone").innerHTML='<button type="button" class="desk lead" data-lead="1" aria-label="팀장 자리">'+
-    (wait?'<div class="bubble typing"><span class="k">'+(um.no?'<span class="bno">'+um.no+'</span>':'')+'사장 말 · '+esc(hm(Date.parse(um.m.at)))+'</span><span class="s"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>읽고 답을 쓰는 중</span></div>':lm?'<div class="bubble"><span class="k"><span class="bno">'+lm.no+'</span>'+esc(hm(Date.parse(lm.m.at)))+'</span><span class="s">'+esc(clean(lm.m.subject))+'</span></div>':'<div class="bubble"><span class="s">할 일 기다림</span></div>')+
-    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button>';
-  var h="";ds.forEach(function(d){var id=d.no||d.key;
+  var wait=um&&(!lm||um.m.at>lm.m.at)&&now-Date.parse(um.m.at)<30*60e3;if(wait)busy=true;
+  // 팀장: the last answer beside the seat (fading after 10 minutes, gone after an hour), or 「답 쓰는 중」
+  var lb=wait?bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>사장 말을 읽고 답을 쓰는 중',cls:"typing",keep:true}):
+    lm&&now-Date.parse(lm.m.at)<BUB_GONE?bubble({who:"팀장",at:lm.m.at,no:lm.no,html:esc(clean(lm.m.subject))}):"";
+  $("leadzone").innerHTML='<div class="dwrap">'+lb+'<button type="button" class="desk seat lead" data-lead="1" aria-label="팀장 자리">'+
+    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button></div>';
+  var h="";ds.forEach(function(d){var id=d.no||d.key,it=d.it||{};
     var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
     var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.over?"오늘 끝남":d.calm?d.step+" · 할 일 없음":d.held?"직접 할 일 기다림":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
-    // a desk finished today gets an × beside its button (a button cannot hold another one): it puts the card away like 「치우기」
-    var on=d.no&&d.no===SELNO;h+='<div class="dwrap"><button type="button" class="desk '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
-      '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span>'+
-      (d.kind==="hand"||d.held?'<span class="bd warning">'+(d.held?"직접 할 일":"결정 기다림")+'</span>':d.bad?'<span class="bd danger">검사 실패</span>':d.over?'<span class="bd">끝남</span>':'')+
-      (d.why&&!(d.kind==="hand"&&!d.it.decide)?'<span class="why'+(d.calm?" calm":"")+'">'+esc(d.kind==="hand"||d.held?clean(d.it&&d.it.decide||d.it&&d.it.short||""):d.bad?"팀원이 고치는 중":d.over?"결과물은 서류함에":d.why)+'</span>':'')+'</button>'+
+    var who=(d.no&&memberOf(it))||(d.no?"":clean(d.title)),
+      // under the card: one line, a badge and a few words; the question itself is the bubble's
+      line=d.kind==="hand"?'<span class="bd warning">결정 기다림</span>'+(it.decide?'':esc(clean(it.short||""))):
+        d.held?'<span class="bd warning">직접 할 일</span>'+esc(clean(it.short||"")):
+        d.bad?'<span class="bd danger">검사 실패</span>팀원이 고치는 중':
+        d.over?'<span class="bd">끝남</span>결과물은 서류함에':
+        d.kind==="empty"?esc(d.why||"시작 전"):
+        d.calm?esc(d.why):esc((who?who+" · ":"")+(d.step?d.step+" ":"")+KINDWORD[d.kind]);
+    // above the card: the member's question (stays), else its last word to the lead (fades, then goes)
+    var wm=d.no&&!it.decide&&!d.over?lastFrom(d.no):null,bub=it.decide?bubble({who:who||"팀장",note:"정할 것",html:esc(clean(it.decide)),desk:id,keep:true,cls:"ask",label:d.no+"번 정할 것: "+clean(it.decide)}):
+      wm?bubble({who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:id,fade:WFADE,label:d.no+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):"";
+    var on=d.no&&d.no===SELNO;h+='<div class="dwrap">'+bub+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
+      '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span><span class="line">'+line+'</span></button>'+
       (d.over&&d.no?'<button type="button" class="dx" data-dx="'+d.no+'" aria-label="'+d.no+'번 카드 치우기" title="화면에서 치웁니다. 카드는 지워지지 않습니다."><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>':'')+'</div>'});
-  $("team").innerHTML=h;
-  // the user's last word floats over the 사장 seat like the 팀장's answer does over the lead desk
-  $("entry").innerHTML='<button type="button" class="desk boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 내 차례 '+my.length+'건">'+
-    (um?'<div class="bubble boss-say"><span class="k">'+(um.no?'<span class="bno">'+um.no+'</span>':'')+esc(hm(Date.parse(um.m.at)))+'</span><span class="s">'+esc(clean(um.m.subject))+'</span></div>':'')+bossSvg(my.length)+
-    '<span class="role">사장</span><span class="tl">'+(my.length?'<span class="bd warning">내 차례 '+my.length+'</span>눌러서 보기':'내 차례 일 없음')+'</span></button>';
+  $("team").innerHTML=h;$("team").style.setProperty("--cols",cols(ds.length));
+  // the user's last word floats beside the 사장 seat like the 팀장's answer does beside the lead desk
+  var ub=um&&!wait&&now-Date.parse(um.m.at)<BUB_GONE?bubble({who:"사장",at:um.m.at,no:um.no,html:esc(clean(um.m.subject))}):"";
+  $("entry").innerHTML='<div class="dwrap">'+ub+'<button type="button" class="desk seat boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 내 차례 '+my.length+'건">'+bossSvg(my.length)+
+    '<span class="role">사장</span><span class="tl">'+(my.length?'<span class="bd warning">내 차례 '+my.length+'</span>눌러서 보기':'내 차례 일 없음')+'</span></button></div>';
   // the 서류함 left of the lead desk: outputs still in progress on the drawer, new (unopened) ones as a badge
   var os=outs(),rd=READ(),nNew=os.filter(function(o){return !rd[o.href]}).length,nAct=os.filter(function(o){return !o.done}).length;
-  $("cabzone").innerHTML='<button type="button" class="desk cab" data-cab="1" aria-label="서류함 · 결과물 '+os.length+'건'+(nNew?' · 새 결과물 '+nNew+'건':'')+'">'+cabinetSvg(nAct)+
+  $("cabzone").innerHTML='<button type="button" class="desk seat cab" data-cab="1" aria-label="서류함 · 결과물 '+os.length+'건'+(nNew?' · 새 결과물 '+nNew+'건':'')+'">'+cabinetSvg(nAct)+
     '<span class="role">서류함</span><span class="tl">'+(nNew?'<span class="bd brand">새 '+nNew+'</span>':'')+(nAct?'진행 중 결과물 '+nAct+'건':'진행 중 결과물 없음')+'</span></button>';
   document.body.classList.toggle("anim",!RM.matches);
   document.querySelector(".page").classList.toggle("anim",!RM.matches);
   markPressed();
-  // the desk the lead last spoke to gets a short blue outline
+  // the desk the lead last spoke to gets a short outline
   if(lm&&lm.m.id!==LASTSAID){var w=deskEl(lm.no);if(w&&LASTSAID!==null){w.classList.add("said");setTimeout(function(){w.classList.remove("said")},2000)}LASTSAID=lm.m.id}
-  if(PANEL)fillPanel();drawTree()}
+  if(PANEL)fillPanel();drawTree();if(OC)OC.paint()}
 
-/* ---------- org chart lines: 사장 → 팀장 → a bar over the first row of desks, one drop to each ---------- */
-function drawTree(){var f=$("floor"),fr=f.getBoundingClientRect(),boss=document.querySelector("#entry .desk"),lead=document.querySelector("#leadzone .desk"),t=$("tree");
+/* ---------- speech bubbles ----------
+   A bubble's head names who spoke (팀장 · 사장 · the member), then the time and, for a card's talk, the card chip;
+   the body is two lines at most. A spoken word fades after a while and then goes; a question (정할 것) stays. */
+var BUB_FADE=10*60e3,BUB_GONE=60*60e3,WFADE=5*60e3,WGONE=15*60e3;
+function cardChip(no){if(!+no)return "";var it=((D&&D.items)||[]).filter(function(x){return x.no===+no})[0];
+  return '<span class="chip"><b>'+(+no)+'</b>'+(it?'<span>'+esc(clean(it.title))+'</span>':'')+'</span>'}
+function bubble(o){var age=o.at?Date.now()-Date.parse(o.at):0,tag=o.desk!=null?"button":"div",old=!o.keep&&age>(o.fade||BUB_FADE);
+  return '<'+tag+(tag==="button"?' type="button" data-desk="'+esc(o.desk)+'" aria-label="'+esc(o.label||"")+'"':' aria-hidden="true"')+' class="bub'+(o.cls?" "+o.cls:"")+(old?" old":"")+'">'+
+    '<span class="h"><b>'+esc(o.who)+'</b>'+(o.note?'<span class="n">'+esc(o.note)+'</span>':'')+(o.at?'<time>'+esc(hm(Date.parse(o.at)))+'</time>':'')+cardChip(o.no)+'</span>'+
+    '<span class="s">'+o.html+'</span></'+tag+'>'}
+// a member's last word to the lead on its card, while it is fresh
+function lastFrom(no){var l=(FD[no]||[]).filter(function(m){return /^팀원 → 팀장/.test(m.dir)}).pop();return l&&Date.now()-Date.parse(l.at)<WGONE?l:null}
+// team rows: a wide room keeps a tidy tree (4 · 5 · 6 across)
+function cols(n){return n<=4?Math.max(n,1):n<=8?4:n<=15?5:6}
+
+/* ---------- org chart lines: 사장 → 팀장 → a bar over the first row of desks, one drop to each ----------
+   Measured in the drawing's own units (offsets inside #floor), so the canvas zoom does not move them. */
+function off(el,f){var x=0,y=0,e=el;while(e&&e!==f){x+=e.offsetLeft;y+=e.offsetTop;e=e.offsetParent}return {x:x,y:y}}
+function drawTree(){var f=$("floor"),boss=document.querySelector("#entry .seat"),lead=document.querySelector("#leadzone .seat"),t=$("tree");
   if(!t){t=document.createElementNS("http://www.w3.org/2000/svg","svg");t.id="tree";t.setAttribute("aria-hidden","true");f.insertBefore(t,f.firstChild)}
-  t.setAttribute("width",f.scrollWidth);t.setAttribute("height",f.scrollHeight);
+  t.setAttribute("width",f.offsetWidth);t.setAttribute("height",f.offsetHeight);
   if(!boss||!lead){t.innerHTML="";return}
-  function box(el){var r=el.getBoundingClientRect();return {x:r.left-fr.left+r.width/2,top:r.top-fr.top,bottom:r.bottom-fr.top}}
-  var b=box(boss),l=box(lead),ds=[].slice.call(document.querySelectorAll("#team .desk")),d="M"+b.x+" "+(b.bottom+6)+"V"+(l.top-6);
-  if(ds.length){var top=Math.min.apply(null,ds.map(function(x){return box(x).top})),row=ds.map(box).filter(function(x){return x.top<top+4}),y=(l.bottom+top)/2;
-    var xs=row.map(function(x){return x.x}).concat([l.x]);d+="M"+l.x+" "+(l.bottom+6)+"V"+y+"M"+Math.min.apply(null,xs)+" "+y+"H"+Math.max.apply(null,xs);
-    row.forEach(function(x){d+="M"+x.x+" "+y+"V"+(x.top-8)})}
-  t.innerHTML='<path d="'+d+'" fill="none" stroke="var(--ds-color-border-subtle)" stroke-width="1"/>'}
+  function box(el){var p=off(el,f);return {x:p.x+el.offsetWidth/2,top:p.y,bottom:p.y+el.offsetHeight}}
+  var b=box(boss),l=box(lead),ds=[].slice.call(document.querySelectorAll("#team .seat")),d="M"+b.x+" "+b.bottom+"V"+l.top;
+  if(ds.length){var bx=ds.map(box),top=Math.min.apply(null,bx.map(function(x){return x.top})),row=bx.filter(function(x){return x.top<top+4}),y=l.bottom+28;
+    var xs=row.map(function(x){return x.x}).concat([l.x]);d+="M"+l.x+" "+l.bottom+"V"+y+"M"+Math.min.apply(null,xs)+" "+y+"H"+Math.max.apply(null,xs);
+    row.forEach(function(x){d+="M"+x.x+" "+y+"V"+x.top})}
+  t.innerHTML='<path d="'+d+'" fill="none" stroke="var(--ds-color-border-base)" stroke-width="1"/>'}
 addEventListener("resize",function(){drawTree()});
 
 /* ---------- paper plane on new mail ---------- */
-function center(el){var f=$("floor").getBoundingClientRect(),r=el.getBoundingClientRect();return {x:r.left-f.left+r.width/2,y:r.top-f.top+r.height*0.45}}
+function center(el){var p=off(el,$("floor"));return {x:p.x+el.offsetWidth/2,y:p.y+el.offsetHeight*0.45}}
 function fly(fromEl,toEl,icon){if(!fromEl||!toEl||RM.matches)return;var a=center(fromEl),b=center(toEl),p=document.createElement("div");
   p.innerHTML=icon||plane();p.style.cssText="position:absolute;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px";$("sky").appendChild(p);
   var mx=(a.x+b.x)/2,my=Math.min(a.y,b.y)-90,k=[],N=24;
@@ -266,7 +302,7 @@ function checkOutputs(){var cur={};outs().forEach(function(o){cur[o.href]=o.no})
   if(KNOWN){var C=document.querySelector("[data-cab]"),n=0;Object.keys(cur).forEach(function(h){if(KNOWN[h]||n>=3)return;var f=deskEl(cur[h])||document.querySelector("[data-lead]");
     setTimeout(function(){fly(f,C,sheet())},n++*350)})}
   KNOWN=cur}
-function deskEl(no){return document.querySelector('[data-desk="'+no+'"]')}
+function deskEl(no){return document.querySelector('.seat[data-desk="'+no+'"]')}
 function checkMail(){var ids={};Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){ids[m.id]=no})});
   if(SEEN){Object.keys(ids).forEach(function(id){if(SEEN[id])return;var no=ids[id],m=(FD[no]||[]).find(function(x){return x.id===id});if(!m)return;
     var L=document.querySelector("[data-lead]"),T=document.querySelector("[data-tray]"),W=deskEl(no);
@@ -275,7 +311,7 @@ function checkMail(){var ids={};Object.keys(FD).forEach(function(no){(FD[no]||[]
 
 /* ---------- panel ---------- */
 function markPressed(){document.querySelectorAll(".desk[aria-pressed]").forEach(function(e){e.removeAttribute("aria-pressed")});
-  if(!PANEL)return;var sel=PANEL.t==="desk"?'[data-desk="'+PANEL.id+'"]':PANEL.t==="lead"?"[data-lead]":PANEL.t==="cab"?"[data-cab]":"[data-tray]";var e=document.querySelector(sel);if(e)e.setAttribute("aria-pressed","true")}
+  if(!PANEL)return;var sel=PANEL.t==="desk"?'.seat[data-desk="'+PANEL.id+'"]':PANEL.t==="lead"?"[data-lead]":PANEL.t==="cab"?"[data-cab]":"[data-tray]";var e=document.querySelector(sel);if(e)e.setAttribute("aria-pressed","true")}
 function talkHtml(list){return list.length?'<div class="talk">'+list.map(function(x){return '<div><span>'+esc(hm(Date.parse(x.at)))+' · '+esc(x.dir)+'</span>'+esc(clean(x.subject))+'</div>'}).join("")+'</div>':'<div class="muted">주고받은 말 없음</div>'}
 var KINDWORD={work:"하는 중",rest:"기다림",hand:"정할 것 있음",empty:"시작 전"};
 function fillPanel(){var b=$("pbody"),t=$("ptitle"),say=$("psay");
@@ -362,6 +398,9 @@ function send(){var v=$("ptext").value.trim(),m=$("pmsg"),btn=$("psend");if(!v||
 $("psend").addEventListener("click",send);
 $("ptext").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();send()}});
 RM.addEventListener&&RM.addEventListener("change",render);
+
+/* ---------- the canvas (canvas.js, the same as the 그래프): drag to move, pinch or ctrl/⌘ + wheel to zoom, 화면에 맞추기 ---------- */
+var OC=BoardCanvas({cv:$("ocv"),zs:$("ozs"),bar:document.querySelector(".ocvw .zb"),mm:$("omm"),key:"officeView",parts:".seat",skip:".seat,.bub,.dx,button,a"});
 
 /* ---------- data ---------- */
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}

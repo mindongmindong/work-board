@@ -126,18 +126,6 @@ button{font-family:inherit}
 .card .acts{margin-top:8px;gap:2px}
 .card .acts .b.sm{padding:0 8px}
 .empty{font-size:13px;color:var(--ds-color-text-subtlest);padding:4px 0}
-/* 그래프: inAX canvas — bg-subtlest + 20px dot grid, zoom bar top right, minimap bottom right, drag to move */
-.cvw{position:relative;overflow:hidden}
-.cvw .cv{position:absolute;inset:0;overflow:auto;background-color:var(--ds-color-bg-subtlest);background-image:radial-gradient(var(--ds-color-border-base) 1px,transparent 1px);background-size:20px 20px;cursor:grab}
-.cvw .cv.pan{cursor:grabbing;user-select:none}
-.cvw .zs{transform-origin:0 0;padding:20px 32px 64px;width:max-content}
-.zb{position:absolute;top:16px;right:16px;z-index:3;height:34px;display:flex;align-items:center;gap:2px;padding:0 4px;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);box-shadow:var(--ds-effect-shadow-md);font-size:13px}
-.zb button{border:0;background:none;height:26px;min-width:26px;padding:0 8px;border-radius:var(--ds-shape-radius-075);font-size:13px;color:var(--ds-color-text-base);cursor:pointer;font-variant-numeric:tabular-nums}
-.zb button:hover{background:var(--ds-color-fill-subtle-hover)}
-.zb i{width:1px;height:16px;background:var(--ds-color-border-subtle);margin:0 4px}
-.mm{position:absolute;right:16px;bottom:16px;z-index:3;width:160px;height:120px;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);box-shadow:var(--ds-effect-shadow-md);overflow:hidden;cursor:pointer}
-.mm span{position:absolute;background:var(--ds-color-neutral-200);border-radius:1px}
-.mm b{position:absolute;border:1.5px solid var(--ds-color-fill-brand);border-radius:2px}
 /* 사무실: the office page in its own frame, on the same white ground */
 #obox{border:0;width:100%;height:100%;display:block}
 /* links open over the board */
@@ -192,6 +180,7 @@ body{padding-bottom:150px}
 <div class="viewer" id="viewer"><div class="vhead"><b id="vtitle"></b><a class="b out sm" id="vnew" target="_blank" rel="noopener">새 창으로</a><button class="b ghost sm" id="vclose" type="button">닫기 (Esc)</button></div><iframe id="vframe" title="시안 보기"></iframe></div>
 <script src="kinds.js"></script>
 <script src="tip.js"></script>
+<script src="canvas.js"></script>
 <script src="graph.js"></script>
 <script>
 var GROUPS=[["wait","내 차례","오래 기다린 순"],["run","하는 중",""],["ready","합치기 기다림",""],["todo","시작 전",""],["ship","반영됨",""],["done","완료",""]];
@@ -335,25 +324,10 @@ function showView(){[].forEach.call(document.querySelectorAll(".view"),function(
   if(VIEW==="graph")paintGraph()}
 document.querySelector(".tabrow").addEventListener("click",function(e){var b=e.target.closest("[data-view]");if(!b)return;VIEW=b.dataset.view;localStorage.setItem("boardTab",VIEW);showView()});
 document.querySelector(".tabrow").addEventListener("keydown",function(e){if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;var i=TABS.indexOf(VIEW)+(e.key==="ArrowRight"?1:-1);VIEW=TABS[(i+TABS.length)%TABS.length];localStorage.setItem("boardTab",VIEW);showView();document.querySelector('.tabrow [data-view="'+VIEW+'"]').focus()});
-/* 그래프 on the canvas: drawn at 100%, then scaled; the zoom bar, the minimap and dragging move the view */
-var ZSAVED=localStorage.getItem("boardZoom"),ZOOM=+ZSAVED||1,CV=document.getElementById("gcv"),ZS=document.getElementById("gzs"),MM=document.getElementById("mm");
-function paintGraph(){if(!last)return;ZS.style.transform="";ZS.style.marginRight=ZS.style.marginBottom="";drawGraph(document.getElementById("gview"),last,LIVE,STG);if(ZSAVED==null)fit(false);else applyZoom()}
-function applyZoom(){ZS.style.transform=ZOOM===1?"":"scale("+ZOOM+")";ZS.style.marginRight=ZS.style.marginBottom="";
-  var w=ZS.offsetWidth,h=ZS.offsetHeight;ZS.style.marginRight=(w*ZOOM-w)+"px";ZS.style.marginBottom=(h*ZOOM-h)+"px";
-  document.getElementById("zpct").textContent=Math.round(ZOOM*100)+"%";drawMini()}
-function setZoom(z){ZOOM=Math.max(.4,Math.min(1.6,Math.round(z*10)/10));ZSAVED=String(ZOOM);localStorage.setItem("boardZoom",ZOOM);applyZoom()}
-function fit(save){var w=ZS.offsetWidth,h=ZS.offsetHeight;ZOOM=Math.max(.4,Math.min(1,(CV.clientWidth-8)/w,(CV.clientHeight-8)/h));if(save!==false){ZSAVED=String(ZOOM);localStorage.setItem("boardZoom",ZOOM)}applyZoom();CV.scrollTo(0,0)}
-function drawMini(){var w=ZS.offsetWidth,h=ZS.offsetHeight;if(!w||!h)return;var s=Math.min(144/w,104/h),ox=8,oy=8,R=ZS.getBoundingClientRect(),out="";
-  [].forEach.call(ZS.querySelectorAll(".task,.sp2,.n"),function(e){var r=e.getBoundingClientRect();out+='<span style="left:'+(ox+(r.left-R.left)/ZOOM*s)+'px;top:'+(oy+(r.top-R.top)/ZOOM*s)+'px;width:'+Math.max(2,r.width/ZOOM*s)+'px;height:'+Math.max(2,r.height/ZOOM*s)+'px"></span>'});
-  var vw=Math.min(w,CV.clientWidth/ZOOM),vh=Math.min(h,CV.clientHeight/ZOOM);
-  out+='<b style="left:'+(ox+CV.scrollLeft/ZOOM*s)+'px;top:'+(oy+CV.scrollTop/ZOOM*s)+'px;width:'+vw*s+'px;height:'+vh*s+'px"></b>';MM.innerHTML=out;MM.dataset.s=s}
-document.querySelector(".zb").addEventListener("click",function(e){var b=e.target.closest("[data-z]");if(!b)return;var z=b.dataset.z;if(z==="fit")fit();else setZoom(z==="1"?1:ZOOM+(z==="+"?.1:-.1))});
-CV.addEventListener("scroll",drawMini);
-MM.addEventListener("click",function(e){var r=MM.getBoundingClientRect(),s=+MM.dataset.s||1;CV.scrollTo({left:((e.clientX-r.left-8)/s)*ZOOM-CV.clientWidth/2,top:((e.clientY-r.top-8)/s)*ZOOM-CV.clientHeight/2})});
-CV.addEventListener("wheel",function(e){if(!e.ctrlKey&&!e.metaKey)return;e.preventDefault();setZoom(ZOOM+(e.deltaY<0?.1:-.1))},{passive:false});
-(function(){var p=null;CV.addEventListener("pointerdown",function(e){if(e.button!==0||e.target.closest(".task,.n,a,button"))return;p={x:e.clientX,y:e.clientY,l:CV.scrollLeft,t:CV.scrollTop};CV.classList.add("pan");CV.setPointerCapture(e.pointerId)});
-  CV.addEventListener("pointermove",function(e){if(p){CV.scrollLeft=p.l-(e.clientX-p.x);CV.scrollTop=p.t-(e.clientY-p.y)}});
-  CV.addEventListener("pointerup",function(){p=null;CV.classList.remove("pan")})})();
+/* 그래프 on the canvas (canvas.js): drawn at 100%, then scaled; the zoom bar, the minimap and dragging move the view */
+var GC=BoardCanvas({cv:document.getElementById("gcv"),zs:document.getElementById("gzs"),bar:document.querySelector("#gbox .zb"),mm:document.getElementById("mm"),
+  key:"boardGraphView",legacy:"boardZoom",parts:".task,.sp2,.n",skip:".task,.n,a,button"});
+function paintGraph(){if(!last)return;drawGraph(document.getElementById("gview"),last,LIVE,STG);GC.paint()}
 addEventListener("resize",function(){if(VIEW==="graph")paintGraph()});
 function readOne(no){var it=last&&last.items.filter(function(x){return x.no===no})[0];if(!it||!mark(it))return;seen[it.no]=snap(it);saveSeen();render(last)}
 // the card the chat panel shows is marked in the list and the kanban (chat.js calls this)
