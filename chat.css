@@ -260,18 +260,17 @@ body.chat-resizing iframe{pointer-events:none}
 @keyframes lvspin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.lv-now .spin{animation:none}}
 /* 전체: a run of talk in a card room is one line that opens the room; a run of worker mail folds to one line */
-.sysl{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
-.sysl .ptr,.sysl .fold2{display:inline-flex;align-items:center;gap:6px;min-height:28px;max-width:100%;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);cursor:pointer;text-align:left}
-.sysl .ptr:hover,.sysl .fold2:hover{background:var(--ds-color-fill-subtle-hover);color:var(--ds-color-text-strong)}
-.sysl .ptr b{font-weight:600;color:var(--ds-color-text-strong)}
-.sysl .ptr span:not(.c){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.sysl .ptr svg{flex:none;color:var(--ds-color-text-subtlest)}
-.sysl .c,.sysl time{font-size:12px;color:var(--ds-color-text-subtlest);white-space:nowrap}
-.sysl .fold2 .ar{display:inline-flex;color:var(--ds-color-text-subtlest);transition:transform var(--ds-motion-duration-fast)}
-.sysl .fold2[aria-expanded=true] .ar{transform:rotate(90deg)}
-.sysl .more{display:inline-flex;gap:4px}
-.sysl .ptr:focus-visible,.sysl .fold2:focus-visible{outline-offset:-2px}
-/* 대화 목록: find box, topic tag, found words */
+/* 「전체」 꼬리표 줄: 하나를 고르면 그 꼬리표 말만 (넘치면 가로로 밀어 봄) */
+.chat-filt{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 20px;border-bottom:1px solid var(--ds-color-border-subtlest);max-height:40vh;overflow-y:auto}
+.chat-filt .cc{flex:none;height:26px;padding:0 8px;max-width:180px}
+.chat-filt .cc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-filt .cc.more{color:var(--ds-color-text-subtle)}
+.chat-filt .cc.all{cursor:pointer}
+.chat-filt .cc[aria-pressed=true]{background:var(--ds-color-fill-strong);border-color:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse)}
+.chat-filt .cc[aria-pressed=true] b{color:var(--ds-color-text-inverse)}
+.chat-filt .cc[aria-pressed=true]:hover{background:var(--ds-color-fill-strong-hover)}
+.chat-filt .cc:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
+.chat-filt .sep{flex:none;width:1px;height:16px;background:var(--ds-color-border-subtle)}
 .chat-find{flex:none;padding:12px 20px 8px;border-bottom:1px solid var(--ds-color-border-subtlest)}
 .chat-find input{width:100%;box-sizing:border-box;height:32px;padding:0 10px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);background:var(--ds-color-bg-base);font:inherit;font-size:13px;color:var(--ds-color-text-base)}
 .chat-find input:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-1px}
@@ -279,3 +278,15 @@ body.chat-resizing iframe{pointer-events:none}
 .chat .tp{margin-right:6px;font-weight:400;color:var(--ds-color-text-subtlest)}
 .chat-item mark{background:var(--ds-color-bg-warning-subtle);color:inherit;border-radius:2px}
 .chat .hit{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px;border-radius:var(--ds-shape-radius-100)}
+
+/* a card's mark beside the speaker: its member's penguin (head only) and number */
+.cc.pf{gap:4px;padding:0 7px 0 2px;height:22px;border-radius:11px}
+.cc.pf i,.chat-filt .pfi{width:20px;height:20px;border-radius:50%;background-color:var(--ds-color-bg-subtle);background-size:170%;background-position:50% 66%;background-repeat:no-repeat;flex:none}
+.pfa{color:var(--ds-color-text-subtlest);font-size:13px;margin:0 -2px}
+.grp.me .pfa{display:none}
+.chat-filt .pfi{width:20px;height:20px;margin-left:-6px}
+.chat-filt .cc:has(.pfi){padding:0 8px 0 4px;gap:4px}
+/* a card room's worker: its penguin as the avatar of its answers and in 「보낼 곳」 */
+.av.pg{background:var(--ds-color-bg-base) center/contain no-repeat;border:1px solid var(--ds-color-border-base)}
+.to-wk{display:inline-flex;align-items:center;gap:4px;margin-right:6px}
+.to-wk i{width:18px;height:18px;flex:none;background:center/contain no-repeat}

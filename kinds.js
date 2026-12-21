@@ -48,9 +48,10 @@ function link(h){h=String(h||"");var m=/^file:\/\/(?:localhost)?(\/.*)$/i.exec(h
 function safeDec(x){try{return decodeURIComponent(x)}catch(e){return x}}
 // a topic card (kinds.json "topic"): a long-lived chat room only, never on the kanban · office · graph
 function topic(it){return !!(it&&it.kind&&K[it.kind]&&K[it.kind].topic)}
-return {workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
+return {artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
 // any link on a board page that names a file on this Mac (cards, the 서류함, links inside the talk) is pointed at the
 // board's /file/ before the click goes on, and opens in a new tab (the browser refuses file:// from an http page
 // without a word); the page's own click handling (read marks) still runs
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;var h=a.getAttribute("href"),u=BoardKinds.link(h);
-  if(u===h&&h.indexOf("/file/")!==0)return;a.setAttribute("href",u);a.target="_blank";a.rel="noopener";a.removeAttribute("data-view")},true);
+  if(u===h&&h.indexOf("/file/")!==0)return;a.setAttribute("href",u);if(a.hasAttribute("data-view"))return; // the board's viewer opens it, now from /file/
+  a.target="_blank";a.rel="noopener"},true);

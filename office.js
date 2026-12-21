@@ -307,7 +307,7 @@ function bubble(o){var age=o.at?Date.now()-Date.parse(o.at):0,tag=o.desk!=null?"
     '<span class="h"><b>'+esc(o.who)+'</b>'+(o.note?'<span class="n">'+esc(o.note)+'</span>':'')+(o.at?'<time>'+esc(hm(Date.parse(o.at)))+'</time>':'')+cardChip(o.no)+'</span>'+
     '<span class="s">'+o.html+'</span></'+tag+'>'}
 // a member's last word to the lead on its card, while it is fresh
-function lastFrom(no){var l=(FD[no]||[]).filter(function(m){return /^팀원 → 팀장/.test(m.dir)}).pop();return l&&Date.now()-Date.parse(l.at)<WGONE?l:null}
+function lastFrom(no){var l=(FD[no]||[]).filter(function(m){return /^팀원 → (팀장|사용자)/.test(m.dir)}).pop();return l&&Date.now()-Date.parse(l.at)<WGONE?l:null}
 
 /* ---------- org chart lines: 사장 → 팀장 → a bar over the first row of desks, one drop to each ----------
    Measured in the drawing's own units (offsets inside #floor), so the canvas zoom does not move them. */
@@ -342,7 +342,7 @@ function deskEl(no){return document.querySelector('.seat[data-desk="'+no+'"]')||
 function checkMail(){var ids={};Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){ids[m.id]=no})});
   if(SEEN){Object.keys(ids).forEach(function(id){if(SEEN[id])return;var no=ids[id],m=(FD[no]||[]).find(function(x){return x.id===id});if(!m)return;
     var L=document.querySelector("[data-lead]"),T=document.querySelector("[data-tray]"),W=deskEl(no);
-    if(/^팀장 → 팀원/.test(m.dir))fly(L,W);else if(/^팀원 → 팀장/.test(m.dir))fly(W,L);else if(/^사용자 →/.test(m.dir))fly(T,L);else if(/→ 사용자/.test(m.dir))fly(L,T)})}
+    if(/^팀장 → 팀원/.test(m.dir))fly(L,W);else if(/^팀원 → 팀장/.test(m.dir))fly(W,L);else if(/^사용자 → 팀원/.test(m.dir))fly(T,W||L);else if(/^팀원 → 사용자/.test(m.dir))fly(W||L,T);else if(/^사용자 →/.test(m.dir))fly(T,L);else if(/→ 사용자/.test(m.dir))fly(L,T)})}
   SEEN=ids}
 
 /* ---------- panel ---------- */
