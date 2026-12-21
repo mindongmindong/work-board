@@ -117,12 +117,31 @@ function busyElse(it,w){if(!w||it.state==="run"||!window.BoardKinds)return null;
   return items().filter(function(x){return x.no!==it.no&&x.state==="run"&&BoardKinds.workerOf(x.no)===w}).sort(function(a,b){return String(b.since||"")>String(a.since||"")?1:-1})[0]||null}
 // outputs the user reads (the same rule as the office cabinet): worker briefs and "team": true notes stay off
 function forUser(l){return l&&l.href&&!l.team&&!/^지시서/.test(l.label||"")}
+// where the card stands: the worker's own plan, else the kind's steps (kinds.js progress), as a segmented line;
+// 자세히 opens the step list (✓ done · ▶ now · ○ later)
+var STEPI={completed:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>',
+  in_progress:'<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M5 3.5v9l7.5-4.5z" fill="var(--ds-color-fill-brand)"/></svg>',
+  pending:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><circle cx="8" cy="8" r="4.5"/></svg>'};
+function progHtml(it,L){if(!window.BoardKinds||!BoardKinds.progress||it.state==="done"||it.state==="todo")return "";var pg=BoardKinds.progress(it,L);
+  return '<div class="cp"><span class="k">'+(pg.own?"계획":"단계")+' '+pg.i+'/'+pg.n+'</span><span class="v">'+e(pg.now)+'</span><span class="trk" aria-hidden="true">'+
+    pg.steps.map(function(s,j){return '<i class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'"></i>'}).join("")+'</span></div>'+
+    (INFO?'<ol class="cst">'+pg.steps.map(function(s,j){var st=j<pg.i-1?"completed":j===pg.i-1?"in_progress":"pending";if(pg.own)st=s.status||st;
+      return '<li class="'+st+'">'+STEPI[st]+'<span>'+e(s.text)+'</span></li>'}).join("")+'</ol>':"")}
+// the agents in the worker's session (server /worker-live): the main one and its sub-agents, model, last 3 tools
+function agentsHtml(L){if(!L||!L.ok||!L.model)return "";var sub=L.subagents||[],run=sub.filter(function(a){return a.run}).length;
+  var head='<div class="ca"><span class="k">에이전트</span><span>메인 '+e(L.model)+'</span>'+(sub.length?'<span class="sep">·</span><span>서브 '+sub.length+(run?' (도는 중 '+run+')':'')+'</span>':'')+'</div>';
+  if(!INFO)return head;
+  var one=function(nm,m,tools,live){return '<li><div class="l1"><b>'+e(nm)+'</b>'+(live?'<span class="bdg">도는 중</span>':'')+'<span class="m">'+e(m||"")+'</span></div>'+
+    (tools&&tools.length?'<div class="tl">'+tools.map(function(t){return '<span><code>'+e(t.name)+'</code>'+e(t.line)+'</span>'}).join("")+'</div>':'')+'</li>'};
+  return head+'<ul class="cag">'+one("메인",L.model,L.recent,!L.done)+sub.map(function(a){return one(a.type+(a.desc?" · "+a.desc:""),a.model+(a.tools?" · 도구 "+a.tools:""),a.recent,a.run)}).join("")+'</ul>'}
 function drawCard(){var c=$("chCard"),it=MODE==="conv"&&CONV&&!topicNo(CONV)?item(CONV):null;c.hidden=!it;if(!it){c.innerHTML="";return}
+  var L=(WKS.filter(function(w){return w.data&&w.data.ok})[0]||{}).data||null;
   var l=(it.links||[]).filter(forUser),st=stepOf(it),ow=owner(it),away=!!it.hidden,pr=(it.pr||[]).slice(-1)[0],other=busyElse(it,ow);
   var h='<div class="ci"><span class="bdg'+(held(it)?" warn":"")+'">'+(away?"치운 카드":held(it)?heldWord(it)+" 기다림":it.answered?"답함":STATE[it.state]||it.state)+'</span>'+(st?'<span>'+e(st)+'</span>':'')+
     (ow?'<span class="sep">·</span><span class="o">'+(window.BoardKinds&&BoardKinds.face?BoardKinds.face(ow):"")+'<span>'+e(ow)+'</span></span>':'')+(pr?'<span class="sep">·</span><span>PR #'+e(pr)+'</span>':'')+
     '<button type="button" class="cb ghost sm more" data-info aria-expanded="'+INFO+'">'+(INFO?"접기":"자세히")+'</button></div>'+
     // one worker, several cards: say which card it is on now, and that this one comes after
+    progHtml(it,L)+agentsHtml(L)+
     (other?'<div class="cw">'+e(ow)+'는 지금 <button type="button" class="lnk" data-goto="'+other.no+'">'+other.no+'번 「'+e(clean(other.title))+'」</button>을 하는 중입니다. 이 카드는 그다음입니다.</div>':'')+
     (l.length?'<div class="cl">'+l.map(function(x){return '<a class="cb out sm" href="'+e(x.href)+'" target="_blank" rel="noopener" data-view>'+e(x.label)+'</a>'}).join("")+'</div>':'')+
     (it.decide?'<div class="cd"><b>정할 것</b> '+e(clean(it.decide))+actsHtml(it)+'</div>':it.decided?'<div class="cd done">정할 것에 답했습니다: '+e(clean(it.answer))+(it.answerAt?' · '+e(it.answerAt.slice(11,16)):'')+'. 팀장이 반영하면 카드가 바뀝니다.</div>':'')+
@@ -306,7 +325,7 @@ function pollLive(){if(DEMO||document.hidden)return;
   var ws=OPEN?cardWorkers():[],before=wkSig();
   WKS=ws.map(function(w){var old=WKS.filter(function(x){return x.d===w.dispatch})[0];return {d:w.dispatch,name:String(w.folder||w.title||"").slice(0,40),data:old?old.data:null}});
   if(wkSig()!==before)drawConv(true);
-  WKS.forEach(function(w){getLive(wkSrc(w)).then(function(j){var b=wkSig();w.data=j;if(wkSig()!==b)drawConv(true);else drawLive()})})}
+  WKS.forEach(function(w){getLive(wkSrc(w)).then(function(j){var b=wkSig();w.data=j;if(wkSig()!==b)drawConv(true);else drawLive();drawCard()})})}
 setInterval(pollLive,2000);setInterval(tick,1000);
 function drawHead(tot){var no=CONV,list=MODE==="list",mn=MODE==="mine",it=item(no);
   $("chTitle").innerHTML=list?"대화 목록":mn?"내 차례":no&&topicNo(no)?'<span class="tp">주제</span><span class="nm">'+e(title(no))+'</span>':no?'<span class="n">'+no+'</span><span class="nm">'+e(title(no))+'</span>'+(it?'<span class="bdg'+(held(it)?" warn":"")+'">'+(held(it)?heldWord(it):it.answered?"답함":STATE[it.state]||"")+'</span>':''):"전체 대화";

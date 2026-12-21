@@ -69,6 +69,26 @@ body.chat-open .chat-panel{display:flex}
 .chat-card .cl{display:flex;gap:4px;flex-wrap:wrap}
 .chat-card .cd{font-size:14px;line-height:22px;color:var(--ds-color-text-strong);display:flex;flex-direction:column;gap:8px}
 .chat-card .cd b{font-weight:600}
+.chat-card .cp,.chat-card .ca{display:flex;align-items:center;gap:8px;font-size:13px;line-height:20px;color:var(--ds-color-text-subtle);min-width:0}
+.chat-card .cp .k,.chat-card .ca .k{flex:none;color:var(--ds-color-text-subtle);font-variant-numeric:tabular-nums}
+.chat-card .cp .v{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ds-color-text-strong);font-weight:600}
+.chat-card .cp .trk{flex:1;display:flex;gap:2px;min-width:40px}
+.chat-card .cp .trk i{flex:1;height:4px;border-radius:2px;background:var(--ds-color-border-subtle)}
+.chat-card .cp .trk i.d{background:var(--ds-color-text-subtle)}
+.chat-card .cp .trk i.c{background:var(--ds-color-fill-brand)}
+.chat-card .ca .sep{color:var(--ds-color-text-subtlest)}
+.chat-card .cst{margin:0;padding:0;list-style:none}
+.chat-card .cst li{display:flex;align-items:center;gap:8px;height:24px;font-size:13px;color:var(--ds-color-text-subtle)}
+.chat-card .cst li.completed{color:var(--ds-color-text-subtlest)}
+.chat-card .cst li.in_progress{color:var(--ds-color-text-strong);font-weight:600}
+.chat-card .cag{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px}
+.chat-card .cag li{padding:6px 0;border-top:1px solid var(--ds-color-border-subtlest)}
+.chat-card .cag .l1{display:flex;align-items:center;gap:6px;font-size:13px;line-height:20px;min-width:0}
+.chat-card .cag .l1 b{font-weight:600;color:var(--ds-color-text-strong);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-card .cag .l1 .m{margin-left:auto;flex:none;font-size:12px;color:var(--ds-color-text-subtlest)}
+.chat-card .cag .tl{display:flex;flex-direction:column;font-size:12px;line-height:18px;color:var(--ds-color-text-subtle)}
+.chat-card .cag .tl span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-card .cag code{font-family:var(--ds-font-mono);font-size:11px;color:var(--ds-color-text-subtlest);margin-right:6px}
 .chat-card .cd.done{font-size:13px;line-height:20px;color:var(--ds-color-text-subtle)}
 .chat-card dl{margin:0;display:grid;grid-template-columns:72px 1fr;gap:6px 12px;font-size:13px;line-height:20px}
 .chat-card dt{color:var(--ds-color-text-subtlest)}

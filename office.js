@@ -272,13 +272,19 @@ function seatBubble(jobs,rep,who){var q=jobs.filter(function(d){return d.it&&d.i
   return wm?bubble({who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:wno,fade:WFADE,label:wno+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):""}
 // a worker's seat: its picture at the desk of the card it works on (monitor · PR notes of that card), its name, and
 // one row per card it holds: the card being worked on dark, the rest quiet with why they wait; a row opens its card
+// the worker's live session for a card (server /worker-live, polled for working workers), or null
+function liveOf(it){var ids=BoardKinds.workersOf(it);for(var i=ids.length-1;i>=0;i--)if(WKL[ids[i]]&&WKL[ids[i]].ok)return WKL[ids[i]];return null}
+// the steps of the card being worked on, one segment each: done dark, the current one brand, the rest light
+function track(pg){return '<span class="trk" aria-hidden="true">'+pg.steps.map(function(s,j){return '<i class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'"></i>'}).join("")+'</span>'}
 function workerSeat(x,maxJobs){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){return j.no}),on=SELNO&&nos.indexOf(SELNO)>=0;
+  var subs=0;x.jobs.forEach(function(j){var L=j.it&&liveOf(j.it);if(L&&L.subagents)subs=Math.max(subs,L.subagents.filter(function(a){return a.run}).length)});
   var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
   var label=who+" 자리 · "+x.jobs.map(function(j){return j.no+"번 "+clean(j.title)+" "+jobWord(j)[0]}).join(" · ");
-  var rows=x.jobs.map(function(j){var w=jobWord(j),lit=j===x.cur||(!x.cur&&j===d),cur=SELNO&&j.no===SELNO;
-    return '<button type="button" class="job'+(lit?" on":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span><span class="t">'+esc(clean(j.title))+'</span><span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span></button>'}).join("");
+  var rows=x.jobs.map(function(j){var w=jobWord(j),lit=j===x.cur||(!x.cur&&j===d),cur=SELNO&&j.no===SELNO,pg=lit&&j.kind==="work"&&j.it?BoardKinds.progress(j.it,liveOf(j.it)):null;
+    if(pg)w=[(pg.own?pg.now:w[0])+" "+pg.i+"/"+pg.n,w[1]];
+    return '<button type="button" class="job'+(lit?" on":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span><span class="t">'+esc(clean(j.title))+'</span><span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span>'+(pg?track(pg):"")+'</button>'}).join("");
   return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" style="--jobs:'+maxJobs+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+
-    '<span class="name"><span class="t">'+esc(who)+'</span>'+(x.jobs.length>1?'<span class="cnt">카드 '+x.jobs.length+'</span>':'')+'</span><span class="jspace" aria-hidden="true"></span></button>'+
+    '<span class="name"><span class="t">'+esc(who)+'</span>'+(x.jobs.length>1?'<span class="cnt">카드 '+x.jobs.length+'</span>':'')+(subs?'<span class="cnt">서브 '+subs+' 도는 중</span>':'')+'</span><span class="jspace" aria-hidden="true"></span></button>'+
     '<div class="jobs" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+rows+'</div>'}
 function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
   $("sum").innerHTML='<span><i class="lg work"></i>하는 중 <b>'+c.work+'</b></span><span><i class="lg rest"></i>기다림 <b>'+c.rest+'</b></span><span class="'+(c.hand?"red":"")+'"><i class="lg hand"></i>정할 것 <b>'+c.hand+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+c.empty+'</b></span>';
@@ -473,8 +479,8 @@ function deskDisp(d){if(!d.it)return d.disp?[d.disp]:[];var ids=BoardKinds.worke
 function wkNow(d){if(DEMO)return "";var ds=deskDisp(d);for(var i=0;i<ds.length;i++){var L=WKL[ds[i]];if(L&&L.ok&&!L.done)return String(L.now||"작업 중").slice(0,60)}return ""}
 function pollWorkers(){if(DEMO||document.hidden||!LV)return;var live=(LV.workers||[]).filter(function(w){return w.dispatch&&!w.idle}).map(function(w){return w.dispatch});
   Object.keys(WKL).forEach(function(k){if(live.indexOf(k)<0)delete WKL[k]});
-  live.forEach(function(k){getJSON("worker-live?d="+encodeURIComponent(k)+"&").then(function(j){var a=JSON.stringify(WKL[k]&&[WKL[k].ok,WKL[k].done,WKL[k].now]);WKL[k]=j;
-    if(JSON.stringify(j&&[j.ok,j.done,j.now])!==a&&D)render()})})}
+  live.forEach(function(k){getJSON("worker-live?d="+encodeURIComponent(k)+"&").then(function(j){var sig=function(v){return JSON.stringify(v&&[v.ok,v.done,v.now,v.plan,(v.subagents||[]).map(function(x){return x.run})])},a=sig(WKL[k]);WKL[k]=j;
+    if(sig(j)!==a&&D)render()})})}
 setInterval(pollWorkers,3000);
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 // read once: art/local (this computer's own pictures, never committed) first, then the penguins in art/penguin;

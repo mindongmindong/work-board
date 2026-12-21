@@ -961,6 +961,101 @@ def tool_line(name, inp):
     return name.split("__")[-1][:60]  # an MCP tool or Agent/Skill: its name only, never its input
 
 
+def short_model(m):
+    """claude-opus-5-5 → Opus 5.5; anything else as it is."""
+    x = re.match(r"claude-([a-z]+)-(\d+)-(\d+)", str(m or ""))
+    return f"{x.group(1).capitalize()} {x.group(2)}.{x.group(3)}" if x else str(m or "")[:30]
+
+
+def plan_of(rows):
+    """The agent's own step list: its last TodoWrite, or the tasks it made with TaskCreate / TaskUpdate.
+    [{"text", "status": pending|in_progress|completed}] or None."""
+    plan, tasks, made = None, {}, {}
+    for o in rows:
+        content = (o.get("message") or {}).get("content") or []
+        if not isinstance(content, list):
+            continue
+        for b in content:
+            if not isinstance(b, dict):
+                continue
+            if b.get("type") == "tool_use":
+                n, inp = b.get("name"), b.get("input") or {}
+                if n == "TodoWrite" and isinstance(inp.get("todos"), list):
+                    plan = [{"text": str(t.get("content") or "")[:120], "status": t.get("status") or "pending"} for t in inp["todos"] if isinstance(t, dict)]
+                    tasks = {}
+                elif n == "TaskCreate":
+                    made[b.get("id")] = str(inp.get("subject") or inp.get("description") or "")[:120]
+                elif n == "TaskUpdate" and str(inp.get("taskId") or "") in tasks:
+                    t = tasks[str(inp["taskId"])]
+                    if inp.get("status") == "deleted":
+                        del tasks[str(inp["taskId"])]
+                    else:
+                        t["status"] = inp.get("status") or t["status"]
+                        t["text"] = str(inp.get("subject") or t["text"])[:120]
+            elif b.get("type") == "tool_result" and b.get("tool_use_id") in made:
+                txt = b.get("content")
+                txt = txt if isinstance(txt, str) else " ".join(c.get("text", "") for c in txt or [] if isinstance(c, dict))
+                m = re.search(r"#(\d+)", txt or "")
+                if m:
+                    tasks[m.group(1)] = {"text": made.pop(b["tool_use_id"]), "status": "pending"}
+                    plan = None
+    if tasks:
+        plan = [tasks[k] for k in sorted(tasks, key=int)]
+    return plan or None
+
+
+def tools_of(rows, n=3):
+    """The model of the last answer, the tool count and the last n tools (name and the same safe line as the live view)."""
+    model, count, recent = "", 0, []
+    for o in rows:
+        msg = o.get("message") or {}
+        if o.get("type") != "assistant":
+            continue
+        model = msg.get("model") or model
+        for b in msg.get("content") or []:
+            if isinstance(b, dict) and b.get("type") == "tool_use":
+                count += 1
+                recent.append({"name": b.get("name") or "", "line": tool_line(b.get("name") or "", b.get("input") or {})})
+    return short_model(model), count, recent[-n:][::-1]
+
+
+SUB_CACHE = {}
+
+
+def subagents_of(f):
+    """Sub-agents this session started in the last 30 minutes (Claude Code keeps them in <session>/subagents):
+    type, what it was asked (its description), model, tool count, last 3 tools, still running (written in 90 s)."""
+    out = []
+    for meta in _glob.glob(_glob.escape(f[:-6]) + "/subagents/*.meta.json"):
+        log = meta[:-10] + ".jsonl"
+        try:
+            st = os.stat(log)
+        except OSError:
+            continue
+        age = time.time() - st.st_mtime
+        if age > 1800:
+            continue
+        key = (st.st_mtime, st.st_size)
+        hit = SUB_CACHE.get(log)
+        if not hit or hit[0] != key:
+            try:
+                info = json.load(open(meta))
+                rows = [json.loads(l) for l in lead_tail(log, st).decode("utf-8", "replace").splitlines()[1 if st.st_size > LEAD_TAIL else 0:] if l.strip()]
+            except Exception:
+                continue
+            model, count, recent = tools_of(rows)
+            hit = (key, {"type": str(info.get("agentType") or "")[:40], "desc": str(info.get("description") or "")[:80],
+                         "model": model or str(info.get("model") or "").capitalize(), "tools": count, "recent": recent})
+            if len(SUB_CACHE) > 200:
+                SUB_CACHE.clear()
+            SUB_CACHE[log] = hit
+        out.append(dict(hit[1], run=age < 90, at=st.st_mtime))
+    out.sort(key=lambda a: (not a["run"], -a["at"]))
+    for a in out:
+        a.pop("at")
+    return out[:6]
+
+
 def lead_parse(lines):
     rows = []
     for ln in lines:
@@ -969,6 +1064,8 @@ def lead_parse(lines):
         except Exception:
             continue
     rows = [o for o in rows if not o.get("isSidechain")]
+    plan = plan_of(rows)
+    model, _, recent = tools_of(rows)
     start = next((i for i in range(len(rows) - 1, -1, -1) if is_prompt(rows[i])), None)
     seg = rows[start + 1:] if start is not None else rows
     t0 = rows[start].get("timestamp") if start is not None else next((o.get("timestamp") for o in rows if o.get("timestamp")), None)
@@ -1047,7 +1144,8 @@ def lead_parse(lines):
         z = out_steps[-1]
         now = z.get("now") or (z["text"].splitlines()[0][:120] if z["k"] == "text" else (z.get("items") or [""])[-1])
     at = next((o.get("timestamp") for o in reversed(seg) if o.get("timestamp")), t0)
-    return {"ok": True, "start": t0, "at": at, "done": done, "steps": out_steps[-60:], "now": now}, imgs
+    return {"ok": True, "start": t0, "at": at, "done": done, "steps": out_steps[-60:], "now": now,
+            "plan": plan, "model": model, "recent": recent}, imgs
 
 
 def live_of(f):
@@ -1084,7 +1182,9 @@ def lead_live():
         pass
     f = lead_file()
     r = live_of(f) if f else None
-    return r or ({"ok": False}, [])
+    if not r:
+        return {"ok": False}, []
+    return dict(r[0], subagents=subagents_of(f)), r[1]
 
 
 # ---------- a worker's live progress (GET /worker-live?d=<dispatch>) ----------
@@ -1156,7 +1256,9 @@ def worker_live(dispatch):
         return {"ok": False}, []
     f = worker_file(dispatch)
     r = live_of(f) if f else None
-    return r or ({"ok": False}, [])
+    if not r:
+        return {"ok": False}, []
+    return dict(r[0], subagents=subagents_of(f)), r[1]
 
 # ---------- this Mac's work files over http (GET /file/<absolute path>) ----------
 # Card links often name a file on this Mac (file:///Users/… or /Users/…); a page on http://127.0.0.1 may not open

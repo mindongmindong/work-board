@@ -12,6 +12,14 @@ function load(){return Promise.all([J("kinds.json"),J("live.json"),J("people"),a
 function settle(items,feed){(items||[]).forEach(function(it){if(!it.decide)return;
   var a=((feed||{})[String(it.no)]||[]).filter(function(x){return x.decide===it.decide&&!x.fail}).pop();
   if(!a)return;it.decided=it.decide;it.answer=a.act||a.subject||"";it.answerAt=a.at;delete it.decide;it.answered=true})}
+// where a card stands as steps: the worker's own plan when its session has one (TodoWrite / TaskCreate, server
+// /worker-live "plan"), else the card's kind steps. {steps:[{text,status}], i (1-based, the step being done), n, now, own}
+function progress(it,live){var p=live&&live.plan,own=!!(p&&p.length);
+  if(!own){var ks=of(it).steps,cur=stageOf(it),k=Math.max(0,ks.indexOf(cur)),fin=it.state==="done";
+    p=ks.map(function(t,j){return {text:t,status:fin||j<k?"completed":j===k?"in_progress":"pending"}})}
+  var at=-1;p.forEach(function(s,j){if(at<0&&s.status==="in_progress")at=j});
+  if(at<0){at=p.filter(function(s){return s.status==="completed"}).length;if(at>=p.length)at=p.length-1}
+  return {steps:p,i:at+1,n:p.length,now:(p[at]||{}).text||"",own:own}}
 // who works on a card and the one look that worker wears everywhere (server GET /people, people.json keeps it)
 var PEOPLE={cards:{},looks:{},n:5},ARTM=null,ARTQ=null;
 function workerOf(no){return PEOPLE.cards[String(no)]||""}
@@ -53,7 +61,7 @@ function link(h){h=String(h||"");var m=/^file:\/\/(?:localhost)?(\/.*)$/i.exec(h
 function safeDec(x){try{return decodeURIComponent(x)}catch(e){return x}}
 // a topic card (kinds.json "topic"): a long-lived chat room only, never on the kanban · office · graph
 function topic(it){return !!(it&&it.kind&&K[it.kind]&&K[it.kind].topic)}
-return {settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
+return {progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
 // any link on a board page that names a file on this Mac (cards, the 서류함, links inside the talk) is pointed at the
 // board's /file/ before the click goes on, and opens in a new tab (the browser refuses file:// from an http page
 // without a word); the page's own click handling (read marks) still runs

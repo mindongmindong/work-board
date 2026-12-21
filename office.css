@@ -355,6 +355,12 @@ button.bub:hover{border-color:var(--ds-color-border-strong)}
 .job .s.warn{color:var(--ds-color-text-warning)}
 .job .s.danger{color:var(--ds-color-text-danger)}
 .job.on{background:var(--ds-color-bg-subtle);color:var(--ds-color-text-base)}
+/* the steps of the card being worked on, under its row: done dark, current brand, the rest light */
+.job{position:relative}
+.job .trk{position:absolute;left:8px;right:8px;bottom:2px;display:flex;gap:2px;pointer-events:none}
+.job .trk i{flex:1;height:3px;border-radius:2px;background:var(--ds-color-border-subtle)}
+.job .trk i.d{background:var(--ds-color-text-subtle)}
+.job .trk i.c{background:var(--ds-color-fill-brand)}
 .job.on .n{color:var(--ds-color-text-subtlest)}
 .job.on .t{font-weight:600;color:var(--ds-color-text-strong)}
 .job[aria-current="true"] .t{text-decoration:underline;text-underline-offset:3px}
