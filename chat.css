@@ -146,3 +146,24 @@ body.chat-open .gwrap .n>:not(.k){display:-webkit-box;-webkit-line-clamp:3;-webk
 .chat-grip:focus-visible{outline:none}
 body.chat-resizing{cursor:col-resize;user-select:none}
 body.chat-resizing iframe{pointer-events:none}
+/* 카드 머리: 대화방 맨 위에 고정, 접을 수 있음 */
+.chat-card{flex:none;border-bottom:1px solid #EEF0F3;background:#FAFBFC;padding:10px 14px;display:flex;flex-direction:column;gap:8px;max-height:45%;overflow:auto}
+.chat-card[hidden]{display:none}
+.cc-top{display:flex;align-items:center;gap:8px;min-width:0}
+.cc-st{flex:none;font-size:11.5px;font-weight:700;border-radius:6px;padding:2px 8px;background:#EEF0F3;color:#3F4451}
+.cc-st.s-wait,.cc-st.s-user{background:#FDECEC;color:#B42318}
+.cc-st.s-run{background:#EEF4FF;color:#1E3A8A}
+.cc-st.s-ready{background:#FFF4E5;color:#9A3412}
+.cc-st.s-done{background:#E3F4EA;color:#14532D}
+.cc-short{flex:1;min-width:0;font-size:13px;color:#3F4451;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cc-fold{flex:none;font:inherit;font-size:12px;color:#1E4FD8;background:none;border:0;cursor:pointer;padding:2px 4px}
+.cc-body{display:flex;flex-direction:column;gap:8px}
+.cc-body[hidden]{display:none}
+.cc-dec{font-size:13px;line-height:1.6;color:#9A3412}
+.cc-dec b{color:#B42318;margin-right:4px}
+.chat-card .acts{margin-top:0}
+.cc-outs{display:flex;flex-wrap:wrap;gap:6px}
+.cc-outs .lk{font-size:12.5px;padding:5px 10px}
+.cc-hide{font:inherit;font-size:12px;padding:5px 10px;border-radius:7px;border:1px solid #C9CDD5;background:#fff;color:#1A1C21;cursor:pointer}
+.cc-hide:hover{border-color:#1E4FD8}
+.chat-empty.one{margin:16px auto 0;padding:8px}

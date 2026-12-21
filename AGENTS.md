@@ -73,6 +73,8 @@ redraws within a second. Shape:
   labelled `지시서…` (a worker brief) or marked `"team": true` (lead/worker working notes) stays on the card but not in it. Optional per link: `"by"` — who made it
   (`"팀장"` or the worker's name; default the card's worker, else 팀장) — and `"at"` — when it was made (else the time the
   server first saw the href, kept in `outputs.json`). Give each new output its own href so it shows as new.
+  The same filtered links, with `state`, `decide` and `short`, head the card's room in the chat panel (chat.js `drawCard`),
+  so keep `short` to one line and `decide` to the question plus 추천.
 - `env` (optional): an environment name from `config.json` `envs` for deploy cards; they show in the 배포 환경 column.
 - `hidden` (written by the board, `POST /hide`): the person put this `done` card out of sight. Never delete a hidden card
   and never set or clear `hidden` yourself; keep it when you rewrite the card. Moving the card out of `done` shows it again.

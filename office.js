@@ -217,7 +217,8 @@ function fillPanel(){var b=$("pbody"),t=$("ptitle"),say=$("psay");
       (it.decide?'<div class="decide"><b>정할 것</b><br>'+esc(clean(it.decide))+'</div>':'')+
       (it.short?'<div><h3>요약</h3>'+esc(clean(it.short))+'</div>':'')+
       '<div><h3>최근 대화</h3>'+talkHtml(f)+'</div>'+
-      (links?'<div><h3>결과물</h3><div class="outs">'+links+'</div></div>':'');fillMd(b);
+      (links?'<div><h3>결과물</h3><div class="outs">'+links+'</div></div>':'')+
+      (it.state==="done"&&d.no?'<div><button type="button" class="ohide" data-ohide="'+d.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button></div>':'');fillMd(b);
     say.hidden=!d.no;$("plabel").textContent="이 일에 말하기";return}
   if(PANEL.t==="lead"){var all=[];Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){if(/팀장/.test(m.dir))all.push(Object.assign({no:no},m))})});
     all.sort(function(a,b){return a.at<b.at?1:-1});
@@ -271,6 +272,15 @@ document.addEventListener("click",function(e){if(e.target.closest("[data-out]"))
   if(d)openPanel({t:"desk",id:d.dataset.desk},d);else if(l)openPanel({t:"lead",id:0},l);else if(t)openPanel({t:"tray",id:0},t);
   else if(o){var w=deskEl(o.dataset.open);if(w)openPanel({t:"desk",id:o.dataset.open},w);else location.href="/"}});
 $("pclose").addEventListener("click",closePanel);
+// put a finished desk away (or back) through the board's POST /hide, with the same 6-second 「되돌리기」 as the kanban
+var TOASTT=0;
+function setHidden(no,hide,undo){var it=((D&&D.items)||[]).filter(function(x){return x.no===no})[0];if(!it||it.state!=="done")return;
+  if(hide)it.hidden=true;else delete it.hidden;if(hide&&PANEL&&PANEL.t==="desk"&&String(PANEL.id)===String(no))closePanel();render();
+  if(!DEMO)fetch("hide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nos:[no],hidden:hide})}).then(function(r){if(!r.ok)throw 0}).catch(function(){toast((hide?"치운 것":"다시 보이게 한 것")+"을 저장하지 못했습니다. 다시 누르세요.",null);load()});
+  if(!undo)toast(no+(hide?"번 카드를 치웠습니다.":"번 카드를 다시 보입니다."),function(){setHidden(no,!hide,true)})}
+function toast(text,undo){var T=$("otoast");T.querySelector("span").textContent=text;T.querySelector("button").hidden=!undo;T.hidden=false;
+  T.onclick=function(e){if(!undo||!e.target.closest("button"))return;T.hidden=true;clearTimeout(TOASTT);undo()};clearTimeout(TOASTT);TOASTT=setTimeout(function(){T.hidden=true},6000)}
+$("pbody").addEventListener("click",function(e){var h=e.target.closest("[data-ohide]");if(h)setHidden(+h.dataset.ohide,true)});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&PANEL)closePanel()});
 function send(){var v=$("ptext").value.trim(),m=$("pmsg"),btn=$("psend");if(!v||!PANEL)return;var no=PANEL.t==="desk"?+PANEL.id:0;
   if(DEMO){m.className="pmsg";m.textContent="시험 화면이라 보내지 않았습니다.";return}

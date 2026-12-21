@@ -6,7 +6,7 @@ var DEMO=/[?&]demo=many\b/.test(location.search);
 var K=DEMO?"demo-":"";
 var LS=function(k,d){try{var v=JSON.parse(localStorage.getItem(K+k));return v==null?d:v}catch(e){return d}};
 var SV=function(k,v){try{localStorage.setItem(K+k,JSON.stringify(v))}catch(e){}};
-var OPEN=LS("chatOpen",true),CONV=LS("chatConv",0),MODE=LS("chatMode","conv"),SEEN=LS("chatSeen",null),DONE=LS("chatChips",{});
+var OPEN=LS("chatOpen",true),CARDFOLD=LS("chatCardFold",false),CONV=LS("chatConv",0),MODE=LS("chatMode","conv"),SEEN=LS("chatSeen",null),DONE=LS("chatChips",{});
 var PEND=[],PICS=[],MAILX={},DRAFT={},lastSig="",lastCount={},demoFeed=null;
 function $(id){return document.getElementById(id)}
 function e(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
@@ -20,7 +20,7 @@ function localIso(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()
 function who(x){return /^사용자/.test(x.dir)?"me":x.dir==="팀장 → 사용자"?"lead":"mail"}
 function feed(){return DEMO?demoFeed:(window.FEED||{})}
 function items(){return DEMO?DEMO_ITEMS:(window.last&&window.last.items)||[]}
-function item(no){return items().filter(function(x){return x.no===no})[0]}
+function item(no){return items().concat(DEMO?[]:window.AWAY||[]).filter(function(x){return x.no===no})[0]}
 function title(no){if(!no)return "전체";var it=item(no);return it?it.title:"지난 카드"}
 function entries(no){return (feed()[String(no)]||[]).slice().sort(function(a,b){return a.at<b.at?-1:a.at>b.at?1:0})}
 function plain(s){return String(s||"").replace(/[*`#>|]/g,"").replace(/\s+/g," ").replace(/ \(팀장 창에 못 보냄\)$/,"").trim()}
@@ -39,6 +39,7 @@ root.innerHTML='<button type="button" class="chat-tab" id="chTab" aria-controls=
    '<button type="button" class="ib" id="chFold" aria-label="대화창 접기" title="대화창 접기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
   '<ul class="chat-list" id="chList" aria-label="대화 목록" hidden></ul>'+
   '<div class="chat-conv" id="chConv">'+
+   '<section class="chat-card" id="chCard" aria-label="카드 요약" hidden></section>'+
    '<div class="chat-log" id="chLog" role="log" aria-live="polite" aria-label="대화 내용" tabindex="0"></div>'+
    '<button type="button" class="newmsg" id="chNew" hidden>새 메시지 ↓</button>'+
    '<div class="chat-compose" id="chCompose">'+
@@ -109,17 +110,42 @@ function drawConv(force){var list=convList(),sig=CONV+"|"+JSON.stringify(list.ma
   if(sig===lastSig&&!force)return;var grew=lastSig&&sig.split("|")[0]===lastSig.split("|")[0]&&list.length>(lastCount[CONV]||0);
   var newFromOthers=grew&&list.slice(lastCount[CONV]||0).some(function(x){return who(x)!=="me"});lastSig=sig;
   var stick=nearBottom(),top=LOG.scrollTop,fid=document.activeElement&&LOG.contains(document.activeElement)?(document.activeElement.dataset.id||document.activeElement.dataset.mail||document.activeElement.dataset.chip):null,fsel=fid!=null?document.activeElement.className:"";
-  LOG.innerHTML=list.length?msgHtml(list):'<div class="chat-empty">'+(CONV?"이 카드에 주고받은 말이 아직 없습니다.<br>아래에 쓰면 팀장에게 이 카드 이야기로 갑니다.":"카드를 고르지 않고 보낸 말과 팀장 답이 여기에 모입니다.")+"</div>";
+  var talked=list.some(function(x){return who(x)!=="mail"});
+  LOG.innerHTML=list.length?msgHtml(list)+(CONV&&!talked?'<div class="chat-empty one">아직 주고받은 말이 없습니다</div>':""):'<div class="chat-empty">'+(CONV?"아직 주고받은 말이 없습니다":"카드를 고르지 않고 보낸 말과 팀장 답이 여기에 모입니다.")+"</div>";
   lastCount[CONV]=list.length;
   if(fid!=null){var el=LOG.querySelector('[data-id="'+fid+'"],[data-mail="'+fid+'"]');if(el)el.focus({preventScroll:true})}
   if(stick||!grew)stick?toBottom(true):(LOG.scrollTop=top);else{LOG.scrollTop=top;if(newFromOthers)$("chNew").hidden=false}}
 function drawHead(tot){var no=CONV,list=MODE==="list";
   $("chTitle").innerHTML=list?"대화 목록":no?'<span class="n">'+no+"</span>"+e(title(no)):"전체";
-  var it=item(no);$("chSub").textContent=list?"":no?(it?({wait:"내 차례",user:"내 차례",todo:"시작 전",run:"하는 중",ready:"합치기 기다림",done:"완료"})[it.state]||"":"지금 현황판에 없는 카드"):"";$("chSub").hidden=!$("chSub").textContent;$("chBack").hidden=list;
+  var it=item(no);$("chSub").textContent=list?"":no?(it?({wait:"내 차례",user:"내 차례",todo:"시작 전",run:"하는 중",ready:"합치기 기다림",done:"완료"})[it.state]||"":"지금 현황판에 없는 카드"):"";$("chSub").hidden=!$("chSub").textContent||(!list&&!!it);$("chBack").hidden=list;
   var other=tot-(list?0:unread(no));$("chBackN").hidden=list||!other;$("chBackN").textContent=other;$("chBack").setAttribute("aria-label",list?"대화로 돌아가기":"대화 목록"+(other?", 안 읽은 말 "+other+"개":""));
   $("chTabN").hidden=!tot;$("chTabN").textContent=tot;
   TA.placeholder=no?no+"번 카드 이야기로 팀장에게 보낼 말을 쓰세요":"팀장에게 보낼 말을 쓰세요"}
-function draw(force){var tot=drawList();if(MODE==="conv")drawConv(force);drawHead(tot);canSend()}
+/* 카드 머리: 대화방 맨 위에 그 카드의 상태 · 정할 것 · 요약 · 결과물 (어느 보기에서 열어도 같음) */
+var STATEWORD={wait:"내 차례",user:"내 차례",todo:"시작 전",run:"하는 중",ready:"합치기 기다림",done:"완료"};
+// the same rule as the office cabinet (office.js forUser): worker briefs and "team": true notes stay off
+function forUser(l){return l&&l.href&&!l.team&&!/^지시서/.test(l.label||"")}
+var cardSig="";
+function drawCard(){var C=$("chCard"),it=MODE==="conv"&&CONV?item(CONV):null;
+  if(!it){C.hidden=true;C.innerHTML="";cardSig="";return}
+  var away=!!it.hidden,ls=(it.links||[]).filter(forUser),st=away?"치운 카드":STATEWORD[it.state]||"";
+  var sig=JSON.stringify([it.no,it.state,away,it.decide||"",it.short||"",ls,CARDFOLD]);if(sig===cardSig)return;cardSig=sig;
+  var top='<div class="cc-top"><span class="cc-st s-'+e(away?"away":it.state)+'">'+e(st)+'</span><span class="cc-short" title="'+e(it.short||"")+'">'+e(it.short||(it.decide?"정할 것이 있습니다":""))+'</span>'+
+    '<button type="button" class="cc-fold" id="chCardFold" aria-expanded="'+!CARDFOLD+'" aria-controls="chCardBody">'+(CARDFOLD?"펼치기":"접기")+'</button></div>';
+  var body='<div class="cc-body" id="chCardBody"'+(CARDFOLD?" hidden":"")+'>'+
+    (it.decide?'<div class="cc-dec"><b>정할 것</b> '+e(it.decide)+'</div>'+
+      // the same buttons and request as 내 차례 (index.html acts → say(no,"",act)); 다르게 말하기 goes to the box below
+      '<div class="acts cc-acts"><button type="button" class="pri" data-act="추천대로 해" data-no="'+it.no+'">추천대로 해</button><button type="button" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" data-ccdiff="1">다르게 말하기</button></div>':"")+
+    (ls.length?'<div class="cc-outs" aria-label="결과물">'+ls.map(function(l){return '<a class="lk" href="'+e(l.href)+'" target="_blank" rel="noopener">'+e(l.label||l.href)+'</a>'}).join("")+'</div>':"")+
+    (it.state==="done"&&!away&&typeof window.setAway==="function"?'<div class="cc-row"><button type="button" class="cc-hide" data-cchide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button></div>':"")+
+    '</div>';
+  C.innerHTML=top+body;C.hidden=false}
+$("chCard").addEventListener("click",function(ev){var t=ev.target,b;
+  if(t.closest("#chCardFold")){CARDFOLD=!CARDFOLD;SV("chatCardFold",CARDFOLD);drawCard();$("chCardFold").focus();return}
+  if(t.closest("[data-ccdiff]")){TA.focus();TA.placeholder="정할 것에 다르게 답할 말을 쓰세요";return}
+  if(b=t.closest("[data-cchide]")){window.setAway([+b.dataset.cchide],true);return}
+  if(b=t.closest("a.lk")){if(ev.metaKey||ev.ctrlKey||/^https?:/.test(b.getAttribute("href"))||typeof window.view!=="function")return;ev.preventDefault();window.view(b)}});
+function draw(force){var tot=drawList();if(MODE==="conv")drawConv(force);drawHead(tot);drawCard();canSend()}
 function markSeen(){if(!OPEN||MODE!=="conv"||document.hidden)return;var x=entries(CONV);if(!x.length)return;SEEN=SEEN||{};var a=x[x.length-1].at;if(SEEN[CONV]!==a){SEEN[CONV]=a;SV("chatSeen",SEEN);draw()}}
 
 /* 보내기 */
