@@ -10,7 +10,7 @@ function drawGraph(root,d,L,SG){
   SG=SG||{};
   // every card not done, also the ones waiting on the person (wait · user · a decision asked): those are marked 「내 차례 기다림」
   var all=d.items.filter(function(it){return it.state!=="done"&&!BoardKinds.topic(it)});
-  function held(it){return it.state==="wait"||it.state==="user"||!!it.decide}
+  function held(it){return !it.answered&&(it.state==="wait"||it.state==="user"||!!it.decide)}
   // a waiting card stays on the step it reached (its phase), otherwise its kind's first step
   function stepOf(it){var s=BoardKinds.shown(it);return (it.state==="wait"||it.state==="user")&&s.indexOf(it.phase)>0?it.phase:stageOf(it)}
   var deploys=all.filter(function(it){return it.env}),tasks=all.filter(function(it){return !it.env});

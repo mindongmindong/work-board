@@ -24,7 +24,7 @@ function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){retu
   var idle=ws.length>0&&ws.every(function(w){return w.idle});
   var bad=prs.some(function(p){return p.s==="bad"});
   // waiting on the person (wait · user): the member's last working step stays on the monitor; finished today: 끝남 until the day ends
-  var mine=it.state==="wait"||it.state==="user",over=it.state==="done";
+  var mine=!it.answered&&(it.state==="wait"||it.state==="user"),over=it.state==="done";
   var step=it.state==="todo"?"":BoardKinds.stageOf(it); // the step names of the card's kind (kinds.json)
   if(mine)step=BoardKinds.of(it).steps.indexOf(it.step)>=0?it.step:"기다림"; // the step the worker last reported, else 기다림
   if(it.kind==="deploy"&&(step==="DB"||step==="앱"))step+=" 배포"; // 「앱」 alone on a monitor says nothing
@@ -32,7 +32,7 @@ function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){retu
   var nobody=it.state==="wait"&&!(it.dispatch&&[].concat(it.dispatch).length)&&!it.who&&!(it.workers&&it.workers.length);
   // red and a raised hand only when the user must decide; a failed check is the member's to fix (orange)
   // a decision (decide or 내 차례(결정)) raises a hand; 내 차례(작업) leans back until the user has done it
-  var kind=(it.state==="todo"||nobody)?"empty":(it.decide||it.state==="wait")?"hand":it.state==="user"?"rest":(it.state==="ready"||over||shipped(it)||idle||BoardKinds.isWait(it,step))?"rest":"work";
+  var kind=(it.state==="todo"||nobody)?"empty":(it.decide||mine&&it.state==="wait")?"hand":mine&&it.state==="user"?"rest":(it.state==="ready"||over||shipped(it)||idle||BoardKinds.isWait(it,step))?"rest":"work";
   // merged but not shipped: nothing for anyone to do until the next release is put together, and the lead asks then
   var calm=!it.decide&&!bad&&(shipped(it)||over),into=(/(\S+) 합침/.exec(it.short||"")||[])[1];
   var why=nobody&&!it.decide?"아직 팀원 없음 · 시작 조건 기다림":it.decide?clean(it.decide):mine?(it.state==="wait"?"결정 기다림":"직접 할 일 기다림")+(it.short?" · "+clean(it.short):""):bad?"검사 실패 · 팀원이 고치는 중":over?"오늘 끝남 · 결과물은 서류함에":calm?(into?into+"에 들어감 · ":"")+"할 일 없음 · 다음 배포 고를 때 팀장이 물음":"";
@@ -40,15 +40,15 @@ function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){retu
   return {no:it.no,title:it.title,kind:kind,step:step,prs:it.state==="todo"?[]:prs,why:why,bad:bad&&!it.decide,calm:calm,held:mine&&kind==="rest",over:over,it:it}}
 
 /* ---------- drawing ---------- */
-/* The monitor says who acts next. Only the person's turn (결정 red, 내 차례 amber) and a failed check (orange) are
+/* The monitor colour says who acts next. Only the person's turn (decide red, own task amber) and a failed check (orange) are
    strong; a worker at work is a pale screen with its step, so a glance finds the seats that need the person. */
 var SCREEN={me:"#DC2626",mine:"#FBBF24",bad:"#D97706",on:"#E3EBFA",off:"#E2E6EC",done:"#16A34A",lead:"#1E3A8A"},
     INK={mine:"#3D2A00",on:"#1E3A8A",off:"#3F4451"};
 function screen(o){var k=o.kind;
   if(k==="empty")return ["","none"];
-  if(k==="hand"||o.ask)return ["결정","me"]; // a seat whose other card waits on a decision still says so
-  if(o.held)return ["내 차례","mine"];
-  if(o.bad)return ["검사 실패","bad"];
+  if(k==="hand"||o.ask)return [o.step,"me"]; // a seat whose other card waits on a decision is red too
+  if(o.held)return [o.step,"mine"];
+  if(o.bad)return [o.step,"bad"];
   if(k==="rest")return [o.step,o.step==="합침"||o.step==="끝남"?"done":"off"];
   return [o.step,"on"]}
 
@@ -66,10 +66,10 @@ function arms(o){var sh=SHIRTS[o.no%SHIRTS.length],sk="#F1D1B5";
 function chair(){return '<rect x="86" y="24" width="48" height="58" rx="11" fill="#C7CED8"/><rect x="90" y="28" width="40" height="50" rx="9" fill="#D5DBE3"/>'}
 function deskTop(stroke){return '<path d="M18 84 L182 84 L196 108 L4 108 Z" fill="#EADFCB" stroke="'+(stroke||"#D6C6AA")+'" stroke-width="'+(stroke?2:1)+'"/>'+
   '<rect x="4" y="108" width="192" height="11" fill="#D8C6A6"/><rect x="10" y="119" width="6" height="16" fill="#BCA986"/><rect x="184" y="119" width="6" height="16" fill="#BCA986"/>'}
-function monitor(text,mode){var on=!!mode&&mode!=="none",color=SCREEN[mode]||"#CBD2DC",ink=INK[mode]||"#fff",fs=String(text||"").length>3?11:12.5;
+function monitor(text,mode){var on=!!mode&&mode!=="none",color=SCREEN[mode]||"#CBD2DC",ink=INK[mode]||"#fff";
   if(mode==="done")text="✓ "+text;return '<rect x="50" y="80" width="8" height="8" fill="#9CA3AF"/><ellipse cx="54" cy="89" rx="12" ry="2.6" fill="#9CA3AF"/>'+
   '<rect x="20" y="42" width="68" height="40" rx="4" fill="#3B4250"/><rect x="23" y="45" width="62" height="34" rx="2" fill="'+(on?color:"#CBD2DC")+'"/>'+
-  (on&&text?'<text x="54" y="66.5" text-anchor="middle" font-size="'+fs+'" font-weight="700" fill="'+ink+'">'+esc(text)+'</text>':'')+
+  (on&&text?'<text x="54" y="66.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+ink+'">'+esc(text)+'</text>':'')+
   (mode==="lead"?'<rect x="30" y="53" width="40" height="3" rx="1.5" fill="#93B4F8"/><rect x="30" y="60" width="30" height="3" rx="1.5" fill="#93B4F8"/><rect x="30" y="67" width="36" height="3" rx="1.5" fill="#93B4F8"/>':'')+
   (mode==="on"||mode==="bad"||mode==="lead"?'<rect class="cursor" x="29" y="73" width="10" height="2" fill="'+(mode==="on"?"#1E3A8A":"#fff")+'" opacity=".85"/>':'')}
 function keyboard(){return '<rect x="96" y="89" width="28" height="7" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/>'}
@@ -130,13 +130,15 @@ function bossSvg(n){if(ART)return artBoss(n);var sk="#F1D1B5",su="#2B3140",s='<s
    <worker>-work|rest|hand|check, <boss>-idle|wait, <lead>-work|rest, each .gif (moving)
    and .png (first frame, used when motion is reduced). */
 var ART=null;
-function artImg(stem,state,cx){return '<image href="'+esc(ART.base||"art/local/")+esc(stem)+'-'+state+(RM.matches?".png":".gif")+'" x="'+(cx-59)+'" y="-10" width="118" height="118"/>'}
+// the penguin's size on a desk; its feet stay on the desk top (y 108) whatever the size
+var PENG=80;
+function artImg(stem,state,cx){return '<image href="'+esc(ART.base||"art/local/")+esc(stem)+'-'+state+(RM.matches?".png":".gif")+'" x="'+(cx-PENG/2)+'" y="'+(108-PENG)+'" width="'+PENG+'" height="'+PENG+'"/>'}
 function flatDesk(x,w,stroke){return '<rect x="'+x+'" y="100" width="'+w+'" height="20" rx="6" fill="#E7DCC8" stroke="'+(stroke||"#D6C6AA")+'" stroke-width="'+(stroke?2:1)+'"/>'}
-function flatMonitor(x,text,mode){var on=!!mode&&mode!=="none",color=SCREEN[mode]||"#CBD2DC",ink=INK[mode]||"#fff",fs=String(text||"").length>3?11:12.5,cx=x+32;
+function flatMonitor(x,text,mode){var on=!!mode&&mode!=="none",color=SCREEN[mode]||"#CBD2DC",ink=INK[mode]||"#fff",cx=x+32;
   if(mode==="done")text="✓ "+text;
   return '<rect x="'+(cx-4)+'" y="92" width="8" height="7" fill="#9CA3AF"/><rect x="'+(cx-12)+'" y="97" width="24" height="3" rx="1.5" fill="#9CA3AF"/>'+
   '<rect x="'+x+'" y="50" width="64" height="42" rx="5" fill="#3B4250"/><rect x="'+(x+3)+'" y="53" width="58" height="36" rx="3" fill="'+(on?color:"#CBD2DC")+'"/>'+
-  (on&&text?'<text x="'+cx+'" y="75.5" text-anchor="middle" font-size="'+fs+'" font-weight="700" fill="'+ink+'">'+esc(text)+'</text>':'')+
+  (on&&text?'<text x="'+cx+'" y="75.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+ink+'">'+esc(text)+'</text>':'')+
   (mode==="lead"?'<rect x="'+(x+10)+'" y="61" width="36" height="3" rx="1.5" fill="#93B4F8"/><rect x="'+(x+10)+'" y="68" width="26" height="3" rx="1.5" fill="#93B4F8"/><rect x="'+(x+10)+'" y="75" width="32" height="3" rx="1.5" fill="#93B4F8"/>':'')}
 function flatMug(x){return '<g><rect x="'+x+'" y="86" width="13" height="14" rx="3" fill="#fff" stroke="#9CA3AF"/><path d="M'+(x+13)+' 89 q5 0 5 4 q0 4 -5 4" fill="none" stroke="#9CA3AF" stroke-width="1.6"/>'+
   '<g class="steam" stroke="#B9C0CB" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M'+(x+4)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M'+(x+9)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>'}
@@ -181,7 +183,7 @@ function sheet(){return '<svg viewBox="0 0 24 28" width="22" height="26"><path d
 /* ---------- page ---------- */
 // cards the user put away (status.json "hidden") are out of the office too
 function items(){return ((D&&D.items)||[]).filter(function(it){return !BoardKinds.away(it)})}
-function desks(){var all=items(),today=new Date().toDateString(),held=function(it){return it.state==="wait"||it.state==="user"||!!it.decide},
+function desks(){var all=items(),today=new Date().toDateString(),held=function(it){return !it.answered&&(it.state==="wait"||it.state==="user"||!!it.decide)},
     // cards waiting on the user get a desk too, first, so the whole team is in the room; desks finished today stay, last, until the day ends
     act=all.filter(function(it){return it.state==="run"||it.state==="ready"||it.state==="wait"||it.state==="user"||(it.state==="done"&&it.since&&new Date(it.since).toDateString()===today)})
       .sort(function(a,b){return ((a.state==="done")-(b.state==="done"))||(held(b)-held(a))||a.no-b.no});
@@ -201,7 +203,7 @@ function seats(ds){var out=[],by={};
     var r=function(d){return d===x.rep?0:d.kind==="hand"?1:2};x.jobs.sort(function(a,b){return r(a)-r(b)||a.no-b.no})});
   return out}
 // a card row's state word on a worker seat: what is being done, else why it waits
-function jobWord(d){if(d.kind==="hand")return ["결정 기다림","warn"];if(d.held)return ["직접 할 일","warn"];if(d.bad)return ["검사 실패","danger"];
+function jobWord(d){if(d.kind==="hand")return ["결정 기다림","warn"];if(d.it&&d.it.answered&&d.kind!=="work")return ["답함 · 반영 기다림",""];if(d.held)return ["직접 할 일","warn"];if(d.bad)return ["검사 실패","danger"];
   if(d.kind==="work")return [(d.step?d.step+" ":"")+"하는 중",""];if(d.calm)return ["할 일 없음",""];if(d.it&&d.it.state==="ready")return [d.step||"병합 대기",""];return ["대기",""]}
 // the card a live worker works for: its dispatch in a card's list (put-away cards too), a card naming its folder
 // (who · workers), the card of another live worker in the same folder, or a title that starts with the card number
@@ -212,7 +214,7 @@ function cardOfWorker(w){var all=(D&&D.items)||[],folder=String(w.folder||""),hi
   var m=/^\s*(\d+)\s*(번|·|\.|:)/.exec(String(w.title||""));if(m)all.forEach(function(it){if(!hit&&it.no===+m[1])hit=it});
   return hit}
 // everything the user must answer: 내 차례 cards and desks with something to decide (one count, one place)
-function mine(){return items().filter(function(it){return it.state==="wait"||it.state==="user"||((it.state==="run"||it.state==="ready")&&it.decide)})}
+function mine(){return items().filter(function(it){return !it.answered&&(it.state==="wait"||it.state==="user"||((it.state==="run"||it.state==="ready")&&it.decide))})}
 function leadMail(re){re=re||/^팀장 →/;var best=null;Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){if(re.test(m.dir)&&(!best||m.at>best.m.at))best={no:+no,m:m}})});return best}
 
 /* ---------- 서류함: card links are the outputs ---------- */
@@ -479,7 +481,7 @@ function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?
 // ?art=0 shows the drawings even when pictures are there
 function artFrom(dir){return getJSON(dir+"manifest.json").then(function(m){return m&&(m.workers||m.boss||m.lead)?Object.assign({base:dir},m):null})}
 var ARTP=/[?&]art=0\b/.test(location.search)?Promise.resolve():artFrom("art/local/").then(function(m){return m||artFrom("art/penguin/")}).then(function(m){ART=m});
-function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load(),getJSON("outputs.json"),ARTP]).then(function(x){if(!x[0])return;D=x[0];TOPICS=(D.items||[]).filter(BoardKinds.topic);D.items=(D.items||[]).filter(function(it){return !BoardKinds.topic(it)});LV=x[1]||{};FD=x[2]||{};OUT=x[4]||{};render();checkMail();checkOutputs()})}
+function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load(),getJSON("outputs.json"),ARTP]).then(function(x){if(!x[0])return;D=x[0];BoardKinds.settle(D.items,x[2]);TOPICS=(D.items||[]).filter(BoardKinds.topic);D.items=(D.items||[]).filter(function(it){return !BoardKinds.topic(it)});LV=x[1]||{};FD=x[2]||{};OUT=x[4]||{};render();checkMail();checkOutputs()})}
 function demo(kind){var T=Date.now(),iso=function(m){var d=new Date(T-m*6e4);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19)};
   if(kind==="empty"){D={items:[]};LV={workers:[],prs:[]};FD={};render();checkMail();return}
   var titles=["주문 표: 열 고정 단추","분류 트리: 끌어 놓기로 옮기기","상품 일괄 등록 엑셀 받기","영수증 미리보기 글꼴","장바구니 저장 오류","쿠폰 날짜 검사","배송지 자동 채우기","주문 이력 검색 속도","요금제 비교 화면","회원 목록 정렬","등급 코드 이름 바꾸기","검색: 추천어 채우기","권한 없는 화면 안내","비밀번호 바뀜 알림 메일","송장 인쇄 쪽 나눔"];

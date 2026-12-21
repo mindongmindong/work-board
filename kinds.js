@@ -7,6 +7,11 @@ var K={code:CODE};
 var ENVS=[{branch:"develop",name:"dev"},{branch:"release/",name:"staging",waits:true}],SHIP=null;
 function J(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function load(){return Promise.all([J("kinds.json"),J("live.json"),J("people"),art()]).then(function(x){if(x[0]&&x[0].code)K=x[0];if(x[1]&&x[1].envs&&x[1].envs.length){ENVS=x[1].envs;SHIP=null}if(x[2]&&x[2].cards)PEOPLE=x[2]})}
+// a question the user already answered (server /say keeps the card's "decide" on the answer) is put away until the
+// lead writes a new one: decide moves to "decided", "answer" says what was answered, and "answered" stops 내 차례
+function settle(items,feed){(items||[]).forEach(function(it){if(!it.decide)return;
+  var a=((feed||{})[String(it.no)]||[]).filter(function(x){return x.decide===it.decide&&!x.fail}).pop();
+  if(!a)return;it.decided=it.decide;it.answer=a.act||a.subject||"";it.answerAt=a.at;delete it.decide;it.answered=true})}
 // who works on a card and the one look that worker wears everywhere (server GET /people, people.json keeps it)
 var PEOPLE={cards:{},looks:{},n:5},ARTM=null,ARTQ=null;
 function workerOf(no){return PEOPLE.cards[String(no)]||""}
@@ -48,7 +53,7 @@ function link(h){h=String(h||"");var m=/^file:\/\/(?:localhost)?(\/.*)$/i.exec(h
 function safeDec(x){try{return decodeURIComponent(x)}catch(e){return x}}
 // a topic card (kinds.json "topic"): a long-lived chat room only, never on the kanban · office · graph
 function topic(it){return !!(it&&it.kind&&K[it.kind]&&K[it.kind].topic)}
-return {artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
+return {settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
 // any link on a board page that names a file on this Mac (cards, the 서류함, links inside the talk) is pointed at the
 // board's /file/ before the click goes on, and opens in a new tab (the browser refuses file:// from an http page
 // without a word); the page's own click handling (read marks) still runs

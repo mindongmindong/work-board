@@ -28,7 +28,7 @@ a{color:var(--ds-color-text-link)}
 var D=null,LV=null,SG=null,R=document.getElementById("g");
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function show(){if(D)document.getElementById("upd").textContent="진행 중인 할 일 "+drawGraph(R,D,LV,SG)+"개"}
-function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("stages.json"),BoardKinds.load()]).then(function(x){if(x[0]){D=x[0];LV=x[1];SG=x[2];show()}})}
+function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("stages.json"),BoardKinds.load(),getJSON("feed.json")]).then(function(x){if(x[0]){D=x[0];BoardKinds.settle(D.items,x[4]);LV=x[1];SG=x[2];show()}})}
 load();setInterval(load,30000);addEventListener("resize",show);
 try{new EventSource("events").onmessage=function(){load()}}catch(e){}
 </script>

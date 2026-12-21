@@ -1556,7 +1556,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             with LOCK:
                 data = json.load(open(STATUS))
-            title = next((it.get("title", "") for it in data["items"] if it.get("no") == no), "")
+            card = next((it for it in data["items"] if it.get("no") == no), {})
+            title = card.get("title", "")
             words = text or act or f"그림 {len(pics)}장"
             key = (no, words, tuple(pics))
             if time.time() - RECENT.get(key, 0) < 20:  # a double press sends once
@@ -1584,6 +1585,9 @@ class Handler(SimpleHTTPRequestHandler):
                 entry["imgs"] = pics
             if not ok:
                 entry["fail"] = True
+            # an answer to the card's open question keeps that question, so pages put it away until the lead writes a new one
+            if ok and card.get("decide") and ((act and act != "보류") or body.get("answer") is True):
+                entry["decide"] = card["decide"]
             with LOCK:
                 add_feed(no, entry)
             self.send_response(204 if ok else 502)

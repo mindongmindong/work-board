@@ -203,10 +203,10 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return
 function clean(s){return String(s||"").replace(/\bctx_[0-9a-f]+\b/g,"").replace(/\b[0-9a-f]{7,40}\b/g,"").replace(/[ \t]{2,}/g," ").trim()}
 function shipped(it){return BoardKinds.shipped(it)}
 // waiting on the person (내 차례): wait · user, or a decision asked on a card still in work
-function held(it){return it.state==="wait"||it.state==="user"||!!it.decide}
+function held(it){return !it.answered&&(it.state==="wait"||it.state==="user"||!!it.decide)}
 function heldWord(it){return it.decide||it.state==="wait"?"결정":"직접 할 일"}
 // a finished worker on a kind without a PR (local · research · deploy) has nothing to merge: it stays in 하는 중
-function keyOf(it){return it.state==="wait"||it.state==="user"?"wait":shipped(it)?"ship":it.state==="ready"&&!BoardKinds.of(it).pr?"run":it.state}
+function keyOf(it){return !it.answered&&(it.state==="wait"||it.state==="user")?"wait":shipped(it)?"ship":it.state==="ready"&&!BoardKinds.of(it).pr?"run":it.state}
 // the list and the kanban put every card waiting on the person under 내 차례, also one still in work with a decision asked
 function groupOf(it){return it.state!=="done"&&held(it)?"wait":keyOf(it)}
 function t(it){return Date.parse(it.since||it.added||"")||0}
@@ -376,7 +376,7 @@ P.addEventListener("drop",function(e){if(dragNo===null||!last)return;var z=zone(
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function load(){if(dragNo!==null)return;Promise.all([getJSON("live.json"),getJSON("touched.json"),getJSON("status.json"),getJSON("feed.json"),getJSON("stages.json"),BoardKinds.load()]).then(function(x){LIVE=x[0];TOUCH=x[1]||{};FEED=x[3]||{};STG=x[4]||{};
   if(!x[2]){document.getElementById("upd").innerHTML='<span class="err">현황 파일을 읽지 못했습니다. 30초 뒤 다시 읽습니다.</span>';return}
-  var d=x[2];window.TOPICS=d.items.filter(BoardKinds.topic);d.items=d.items.filter(function(it){return !BoardKinds.topic(it)});AWAY=d.items.filter(BoardKinds.away);d.items=d.items.filter(function(it){return !BoardKinds.away(it)});render(d)})}
+  var d=x[2];BoardKinds.settle(d.items,FEED);window.TOPICS=d.items.filter(BoardKinds.topic);d.items=d.items.filter(function(it){return !BoardKinds.topic(it)});AWAY=d.items.filter(BoardKinds.away);d.items=d.items.filter(function(it){return !BoardKinds.away(it)});render(d)})}
 showView();load();setInterval(load,30000);
 // changes reach the board within a second through the server's event line; the 30 s reload stays as a fallback
 try{new EventSource("events").onmessage=function(){load()}}catch(e){}
