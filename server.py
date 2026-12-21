@@ -1040,7 +1040,8 @@ def tools_of(rows, n=3):
         msg = o.get("message") or {}
         if o.get("type") != "assistant":
             continue
-        model = msg.get("model") or model
+        if msg.get("model") != "<synthetic>":  # an error line the client wrote, not a model
+            model = msg.get("model") or model
         for b in msg.get("content") or []:
             if isinstance(b, dict) and b.get("type") == "tool_use":
                 count += 1

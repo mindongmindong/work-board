@@ -20,10 +20,12 @@ function choices(it){var d=String((it&&(it.decide||it.decided))||"").trim();if(!
   var q=d.indexOf("?"),head=q<0?d:d.slice(0,q),tail=q<0?"":d.slice(q+1).trim(),title="",m=/^([^:/()]{1,30}):\s*/.exec(head);
   if(m){title=m[1].trim();head=head.slice(m[0].length)}
   var parts=head.split(/\s+\/\s+/);if(parts.length<2)return null;
-  var opts=[];for(var i=0;i<parts.length;i++){var x=/^(?:안\s*)?([A-Z]|\d{1,2})(?=[\s(]|$)\s*(.*)$/.exec(parts[i].trim());if(!x)return null;
-    var lab=x[2].trim(),rec=/추천/.test(lab);lab=lab.replace(/[,·]?\s*추천\s*/,"").replace(/\(\s*\)/,"").trim();
+  var opts=[];for(var i=0;i<parts.length;i++){var x=/^(?:안\s*)?([A-Z]|\d{1,2})(?=[\s(]|$)\s*(.*)$/.exec(parts[i].trim())||/^안\s+([^()]{1,12}?)\s*(\(.*\))?$/.exec(parts[i].trim());if(!x)return null; // 「안 A」 or a word: 「안 빨강(…)」
+    var lab=(x[2]||"").trim(),rec=/추천/.test(lab);lab=lab.replace(/[,·]?\s*추천\s*/,"").replace(/\(\s*\)/,"").trim();
     var p=/^\((.*)\)$/.exec(lab);if(p)lab=p[1].trim();opts.push({v:x[1],label:lab,href:"",rec:rec})}
   var r=/추천\s*[:：]\s*(?:안\s*)?([A-Z]|\d{1,2})\b/.exec(tail);if(r){opts.forEach(function(o){o.rec=o.v===r[1]});tail=tail.replace(r[0],"").replace(/^[\s.,·]+|[\s.,·]+$/g,"")}
+  else opts.forEach(function(o){var h=new RegExp("^추천\\s*[:：]\\s*(?:안\\s*)?"+o.v.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?=[\\s.,·]|$)").exec(tail);
+    if(h){opts.forEach(function(p){p.rec=p===o});tail=tail.slice(h[0].length).replace(/^[\s.,·]+/,"")}});
   return {title:title,opts:opts,more:tail}}
 // where a card stands as steps: the worker's own plan when its session has one (TodoWrite / TaskCreate, server
 // /worker-live "plan"), else the card's kind steps up to the step its worker last reported (phase). {steps:[{text,status}], i (1-based, the step being done), n, now, own}
