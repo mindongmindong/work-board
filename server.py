@@ -54,6 +54,7 @@ def load_config():
         "features": os.path.expanduser(c.get("features") or os.path.join(HERE, "features")),
         "envs": c.get("envs") or DEFAULT_ENVS,
         "port": int(c.get("port") or 7050),
+        "lead_log": os.path.expanduser(c.get("lead_log") or ""),
     }
 
 
@@ -66,6 +67,7 @@ ME = CFG["me"]
 PORT = CFG["port"]
 PLAIN = CFG["agents"] == "plain"
 FEATURES = os.path.realpath(CFG["features"])
+LEAD_LOG = CFG["lead_log"]
 ENV = dict(os.environ, PATH="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", "/usr/bin:/bin"))
 
 
@@ -639,6 +641,207 @@ RULE = ("현황판 말은 사용자 지시로 받습니다. 단 스테이징 · 
         f"답은 {os.path.join(HERE, 'reply.sh')} <번호> \"<답>\" 로 그 카드에(전체면 0).")
 
 
+# ---------- the lead's live progress (GET /lead-live) ----------
+# The lead is one Claude Code session whose transcript (JSONL) keeps growing. config.json "lead_log" names it: a folder
+# (its newest *.jsonl) or a glob (newest match). Only the tail is read, and only again when the file changed.
+# What leaves this server: Bash descriptions, file names of Read/Edit/Write, the lead's own words, mail subjects and
+# pictures the lead looked at. Never a command, a tool result or file contents.
+import glob as _glob
+
+LEAD_TAIL = 2 * 1024 * 1024
+LEAD_CACHE = {"key": None, "out": None, "imgs": []}
+IMG_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp")
+# tool name → (noun with counter, done verb, running verb)
+TOOL_WORD = {"Bash": ("명령", "개", "실행함", "실행 중"), "Read": ("파일", "개", "읽음", "읽는 중"),
+             "Edit": ("파일", "개", "고침", "고치는 중"), "MultiEdit": ("파일", "개", "고침", "고치는 중"),
+             "Write": ("파일", "개", "만듦", "만드는 중"), "Grep": ("검색", "번", "함", "하는 중"),
+             "Glob": ("검색", "번", "함", "하는 중")}
+
+
+LEAD_MARK = "현황판에서 사용자가 보냄".encode()  # say_to_lead's first line: only the lead's transcript holds board words
+LEAD_SEEN = {}  # (file, mtime, size) → whether its tail holds a board word
+
+
+def lead_tail(f, st):
+    with open(f, "rb") as fh:
+        fh.seek(max(0, st.st_size - LEAD_TAIL))
+        return fh.read()
+
+
+def lead_file():
+    """The newest transcript that holds a board word (workers started in the lead's folder write beside it), else the newest."""
+    if not LEAD_LOG:
+        return None
+    pat = os.path.join(LEAD_LOG, "*.jsonl") if os.path.isdir(LEAD_LOG) else LEAD_LOG
+    try:
+        newest = {}
+        for f in _glob.glob(pat):
+            st = os.stat(f)
+            b = os.path.basename(f)  # the same session can sit under several profiles: keep its newest copy
+            if os.path.isfile(f) and time.time() - st.st_mtime < 86400 and (b not in newest or st.st_mtime > newest[b][1].st_mtime):
+                newest[b] = (f, st)
+    except OSError:
+        return None
+    files = sorted(newest.values(), key=lambda x: -x[1].st_mtime)[:6]
+    for f, st in files:
+        key = (f, st.st_mtime, st.st_size)
+        if key not in LEAD_SEEN:
+            try:
+                LEAD_SEEN[key] = LEAD_MARK in lead_tail(f, st)
+            except OSError:
+                LEAD_SEEN[key] = False
+            if len(LEAD_SEEN) > 200:
+                LEAD_SEEN.clear()
+        if LEAD_SEEN.get(key):
+            return f
+    return files[0][0] if files else None
+
+
+def mail_head(text):
+    """「──── From: NAME (addr) (kind) ────\\nSubject: S」 → (name, subject); None when it is not agent mail."""
+    m = re.match(r"\s*─+\s*From:\s*(.+?)\s*─+\s*\n(?:Subject:\s*(.*))?", text)
+    if not m:
+        return None
+    frm = re.sub(r"\s*\((handoff|message|question|status|worker_done|escalation|[a-z_]+)\)\s*$", "", m.group(1))
+    frm = re.sub(r"^.*\((.+?)\)$", r"\1", frm).strip()  # 「BOARD_7050 (board_7050)」 → 「board_7050」
+    return frm[:60], (m.group(2) or "").strip()[:160]
+
+
+def is_prompt(o):
+    """A user line that starts a turn: words from a person, the board or an agent, not a tool result or a local echo."""
+    if o.get("type") != "user" or o.get("isMeta") or o.get("isSidechain") or o.get("isCompactSummary"):
+        return False
+    c = (o.get("message") or {}).get("content")
+    if isinstance(c, str):
+        return not re.match(r"\s*<(local-command|command-|artifact-content|system-reminder)", c)
+    return any(b.get("type") == "text" for b in c or []) and not any(b.get("type") == "tool_result" for b in c or [])
+
+
+def tool_line(name, inp):
+    base = lambda k: os.path.basename(str(inp.get(k) or "")) or "파일"
+    if name == "Bash":
+        return str(inp.get("description") or "명령 실행")[:140]
+    if name in ("Read", "Edit", "MultiEdit", "Write"):
+        return base("file_path")
+    if name == "NotebookEdit":
+        return base("notebook_path")
+    if name in ("Grep", "Glob"):
+        return "검색"
+    return name.split("__")[-1][:60]  # an MCP tool or Agent/Skill: its name only, never its input
+
+
+def lead_parse(lines):
+    rows = []
+    for ln in lines:
+        try:
+            rows.append(json.loads(ln))
+        except Exception:
+            continue
+    rows = [o for o in rows if not o.get("isSidechain")]
+    start = next((i for i in range(len(rows) - 1, -1, -1) if is_prompt(rows[i])), None)
+    seg = rows[start + 1:] if start is not None else rows
+    t0 = rows[start].get("timestamp") if start is not None else next((o.get("timestamp") for o in rows if o.get("timestamp")), None)
+    steps, imgs, pending, last_end = [], [], {}, False
+    group = None
+
+    def close():
+        nonlocal group
+        group = None
+
+    for o in seg:
+        t = o.get("type")
+        if t == "attachment":
+            a = o.get("attachment") or {}
+            if a.get("type") == "queued_command":
+                pr = a.get("prompt")
+                txt = pr if isinstance(pr, str) else " ".join(b.get("text", "") for b in pr or [] if isinstance(b, dict))
+                h = mail_head(txt)
+                if h:
+                    close()
+                    steps.append({"k": "mail", "from": h[0], "subject": h[1]})
+            continue
+        if t == "user":
+            for b in (o.get("message") or {}).get("content") or []:
+                if isinstance(b, dict) and b.get("type") == "tool_result":
+                    pending.pop(b.get("tool_use_id"), None)
+            continue
+        if t != "assistant":
+            continue
+        msg = o.get("message") or {}
+        for b in msg.get("content") or []:
+            bt = b.get("type")
+            if bt == "text" and b.get("text", "").strip():
+                close()
+                steps.append({"k": "text", "text": b["text"].strip()[:3000]})
+            elif bt == "tool_use":
+                name, inp = b.get("name") or "", b.get("input") or {}
+                if group is None:
+                    group = {"k": "tools", "count": {}, "order": [], "items": [], "imgs": [], "ids": []}
+                    steps.append(group)
+                word = TOOL_WORD.get(name, ("도구", "개", "씀", "쓰는 중"))
+                key = word[0] + word[2]
+                if key not in group["count"]:
+                    group["order"].append((key, word))
+                group["count"][key] = group["count"].get(key, 0) + 1
+                group["items"].append({"name": name, "line": tool_line(name, inp)})
+                group["ids"].append(b.get("id"))
+                pending[b.get("id")] = (group, len(group["items"]) - 1)
+                fp = str(inp.get("file_path") or "")
+                if name == "Read" and fp.lower().endswith(IMG_EXT):
+                    imgs.append(fp)
+                    group["imgs"].append(len(imgs) - 1)
+        last_end = msg.get("stop_reason") == "end_turn" and not pending
+    done = bool(last_end)
+    if done and steps and steps[-1]["k"] == "text":
+        steps.pop()  # the last words are the answer itself; the chat shows it from the feed
+    run_id = next(reversed(pending), None) if pending and not done else None
+    out_steps, now = [], ""
+    for s in steps:
+        if s["k"] != "tools":
+            out_steps.append(s)
+            continue
+        run_ix = pending[run_id][1] if run_id and pending[run_id][0] is s else None
+        run_key = None
+        if run_ix is not None:
+            w = TOOL_WORD.get(s["items"][run_ix]["name"], ("도구", "개", "씀", "쓰는 중"))
+            run_key = w[0] + w[2]
+        parts = [f"{w[0]} {s['count'][k]}{w[1]} {w[3] if k == run_key else w[2]}" for k, w in s["order"]]
+        g = {"k": "tools", "label": " 및 ".join(parts), "run": run_ix is not None,
+             "items": [i["line"] for i in s["items"]], "imgs": s["imgs"]}
+        if run_ix is not None:
+            g["now"] = s["items"][run_ix]["line"]
+        out_steps.append(g)
+    if not done and out_steps:
+        z = out_steps[-1]
+        now = z.get("now") or (z["text"].splitlines()[0][:120] if z["k"] == "text" else (z.get("items") or [""])[-1])
+    at = next((o.get("timestamp") for o in reversed(seg) if o.get("timestamp")), t0)
+    return {"ok": True, "start": t0, "at": at, "done": done, "steps": out_steps[-60:], "now": now}, imgs
+
+
+def lead_live():
+    f = lead_file()
+    if not f:
+        return {"ok": False}
+    try:
+        st = os.stat(f)
+    except OSError:
+        return {"ok": False}
+    key = (f, st.st_mtime, st.st_size)
+    with LOCK:
+        if LEAD_CACHE["key"] == key:
+            return LEAD_CACHE["out"]
+    try:
+        lines = lead_tail(f, st).decode("utf-8", "replace").splitlines()
+        if st.st_size > LEAD_TAIL:
+            lines = lines[1:]  # the first line is cut in half
+        out, imgs = lead_parse(lines)
+    except Exception:
+        out, imgs = {"ok": False}, []
+    with LOCK:
+        LEAD_CACHE.update(key=key, out=out, imgs=imgs)
+    return out
+
+
 def pic_kind(head):
     for magic, ext in PICS.items():
         if head.startswith(magic):
@@ -689,6 +892,25 @@ class Handler(SimpleHTTPRequestHandler):
         name = self.path.split("?")[0].lstrip("/")
         if name in ("config.json", "lead.txt", "inbox.jsonl", "inbox.cursor", "agents.json") or name.endswith(".py") or name.endswith(".sh"):
             self.send_error(404)  # this machine's settings and the lead's inbox are not pages
+            return
+        if name == "lead-live":
+            return self.reply_json(200, lead_live())
+        if name == "lead-live/img":  # only a picture the lead's current turn read, by its number
+            lead_live()
+            q = dict(x.partition("=")[::2] for x in self.path.partition("?")[2].split("&") if x)
+            try:
+                fp = LEAD_CACHE["imgs"][int(q.get("i", ""))]
+                data = open(fp, "rb").read()
+                kind = pic_kind(data[:16])
+                assert kind
+            except Exception:
+                self.send_error(404)
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "image/" + ("jpeg" if kind == "jpg" else kind))
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
             return
         if self.path == "/events":  # one line each time status.json changes, so the board redraws at once
             self.send_response(200)

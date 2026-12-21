@@ -161,7 +161,7 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   // the user's word newer than the lead's last answer: the bubble says it is being answered, not the old answer
   var wait=um&&(!lm||um.m.at>lm.m.at)&&Date.now()-Date.parse(um.m.at)<30*60e3;if(wait)busy=true;
   $("leadzone").innerHTML='<button type="button" class="desk lead" data-lead="1" aria-label="팀장 자리">'+
-    (wait?'<div class="bubble typing"><span class="k">'+(um.no?'<span class="bno">'+um.no+'</span>':'')+'사장 말 · '+esc(hm(Date.parse(um.m.at)))+'</span><span class="s"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>읽고 답을 쓰는 중</span></div>':lm?'<div class="bubble"><span class="k"><span class="bno">'+lm.no+'</span>'+esc(hm(Date.parse(lm.m.at)))+'</span><span class="s">'+esc(clean(lm.m.subject))+'</span></div>':'<div class="bubble"><span class="s">할 일 기다림</span></div>')+
+    (wait?'<div class="bubble typing"><span class="k">'+(um.no?'<span class="bno">'+um.no+'</span>':'')+'사장 말 · '+esc(hm(Date.parse(um.m.at)))+'</span><span class="s"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(liveNow()||"읽고 답을 쓰는 중")+'</span></span></div>':lm?'<div class="bubble"><span class="k"><span class="bno">'+lm.no+'</span>'+esc(hm(Date.parse(lm.m.at)))+'</span><span class="s">'+esc(clean(lm.m.subject))+'</span></div>':'<div class="bubble"><span class="s">할 일 기다림</span></div>')+
     leadSvg(busy)+'<span class="role">팀장</span></button>';
   var h="";ds.forEach(function(d){var id=d.no||d.key;
     var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
@@ -298,6 +298,12 @@ $("ptext").addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKe
 RM.addEventListener&&RM.addEventListener("change",render);
 
 /* ---------- data ---------- */
+// what the lead is doing right now (server GET /lead-live); empty when the transcript is not set or not readable
+var LIVE=null;
+function liveNow(){return !DEMO&&LIVE&&LIVE.ok&&!LIVE.done?String(LIVE.now||"작업 중").slice(0,80):""}
+function pollLive(){if(DEMO||document.hidden)return;var um=leadMail(/^사용자 → 팀장/),lm=leadMail();if(LIVE&&!(um&&(!lm||um.m.at>lm.m.at)))return;
+  getJSON("lead-live").then(function(j){var a=liveNow();LIVE=j;if(liveNow()!==a&&D)render()})}
+setInterval(pollLive,3000);
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load(),getJSON("outputs.json")]).then(function(x){if(!x[0])return;D=x[0];LV=x[1]||{};FD=x[2]||{};OUT=x[4]||{};render();checkMail();checkOutputs()})}
 function demo(kind){var T=Date.now(),iso=function(m){var d=new Date(T-m*6e4);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19)};

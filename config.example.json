@@ -16,5 +16,6 @@
  "orca": "/Applications/Orca.app/Contents/Resources/bin/orca",
  "run": "",
  "lead": "",
+ "lead_log": "",
  "port": 7050
 }

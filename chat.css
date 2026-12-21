@@ -167,3 +167,31 @@ body.chat-resizing iframe{pointer-events:none}
 .cc-hide{font:inherit;font-size:12px;padding:5px 10px;border-radius:7px;border:1px solid #C9CDD5;background:#fff;color:#1A1C21;cursor:pointer}
 .cc-hide:hover{border-color:#1E4FD8}
 .chat-empty.one{margin:16px auto 0;padding:8px}
+/* 팀장 진행 (chat.js drawLive): 「읽고 답을 쓰는 중」 자리 */
+.msg.lead.live{align-self:stretch;max-width:100%;min-width:0}
+.lv{display:flex;flex-direction:column;align-items:flex-start;gap:8px;width:100%;box-sizing:border-box;min-width:0;overflow:hidden;font-size:13px;color:#4B5160;padding:2px 4px}
+.lv>*,.lv-group>*{min-width:0;max-width:100%}
+.lv-time{color:#6B7280;font-size:12.5px}
+.lv-group{display:flex;flex-direction:column;gap:6px}
+.lv-tools{display:flex;align-items:center;gap:6px;max-width:100%;font:inherit;color:#4B5160;background:none;border:0;padding:3px 6px;margin-left:-6px;border-radius:6px;cursor:pointer;text-align:left}
+.lv-tools:hover{background:#F2F3F5}
+.lv-tools svg{flex:none;color:#6B7280}
+.lv-tools .l{flex:none}
+.lv-tools .nw{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6B7280}
+.lv-tools .ok{color:#6B7280}.lv-tools .c{flex:none;color:#9AA0AA;font-size:11px}
+.lv-items{margin:0 0 0 20px;padding:0 0 0 10px;border-left:2px solid #E3E5E9;list-style:none;color:#5B616E;font-size:12.5px;line-height:1.7}
+.lv-items li{overflow-wrap:anywhere}
+.lv-imgs{display:flex;flex-wrap:wrap;gap:6px;margin-left:20px}
+.lv-imgs a{display:block;border-radius:8px;overflow:hidden;border:1px solid #E3E5E9;background:#F6F7F9}
+.lv-imgs img{display:block;width:84px;height:84px;object-fit:cover}
+.lv-text{color:#1A1C21;line-height:1.6;overflow-wrap:anywhere}
+.lv-text p{margin:0 0 4px}
+.lv-mail{display:flex;align-items:center;gap:6px;min-width:0}
+.lv-mail svg{flex:none;color:#6B7280}.lv-mail b{flex:none;font-weight:600;color:#1A1C21}
+.lv-mail span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#6B7280}
+.lv-now{display:flex;align-items:center;gap:8px;color:#4B5160;min-width:0}
+.lv-now span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lv-now .spin{flex:none;width:12px;height:12px;border:2px solid #C9CED6;border-top-color:#5B616E;border-radius:50%;animation:lvspin .9s linear infinite}
+@keyframes lvspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.lv-now .spin{animation:none}}
+.msg.lead.live .meta{align-self:flex-start;text-align:left}

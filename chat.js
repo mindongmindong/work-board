@@ -88,7 +88,9 @@ function msgHtml(list){var h="",prev=null,lu=lastUser(list);TYPING="";
       else if(x.state==="failed"||x.fail){cls=" failed";st='<div class="st bad">보내지 못했습니다<button type="button" data-retry="'+e(id)+'">다시 보내기</button></div>'}
       else if(i===lu&&!list.slice(i+1).some(function(y){return who(y)==="lead"})){st='<div class="st">✓ 팀장에게 감</div>';
         // until the 팀장's answer lands, a typing row says the word is being worked on
-        if(Date.now()-Date.parse(x.at||0)<30*60e3)TYPING='<div class="msg lead typing" role="status" aria-label="팀장이 답을 쓰는 중"><div class="meta">팀장</div><div class="bub"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>읽고 답을 쓰는 중</div></div>'}
+        // with the lead's transcript readable (server GET /lead-live) the row shows what the lead is actually doing
+        if(Date.now()-Date.parse(x.at||0)<30*60e3)TYPING=liveOn()?'<div class="msg lead live" id="chLive" role="status" aria-label="팀장이 하는 일"><div class="meta">팀장</div><div class="lv" id="chLiveBody"></div></div>':
+          '<div class="msg lead typing" role="status" aria-label="팀장이 답을 쓰는 중"><div class="meta">팀장</div><div class="bub"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>읽고 답을 쓰는 중</div></div>'}
       h+='<div class="msg me msgf'+cls+(cont?" cont":"")+'" tabindex="-1" data-id="'+e(id)+'" aria-label="'+e("내 말 "+hhmm(x.at))+'">'+(cont?"":'<div class="meta">'+e(hhmm(x.at))+"</div>")+
         (pics.length?'<div class="pics">'+pics.map(function(p){return '<a href="'+e(p)+'" target="_blank" rel="noopener"><img src="'+e(p)+'" alt="보낸 그림"></a>'}).join("")+"</div>":"")+
         (text?'<div class="bub">'+(x.act&&text.indexOf(x.act)<0?'<span class="act">'+e(x.act)+"</span>":"")+e(text)+"</div>":"")+st+"</div>";return}
@@ -106,7 +108,7 @@ function convList(){var list=entries(CONV),by={};list.forEach(function(x){if(x.c
   PEND.forEach(function(p){if(p.no!==CONV)return;var f=by[p.cid];if(f)list[list.indexOf(f)]=p;else list.push(p)});return list}
 function nearBottom(){return LOG.scrollHeight-LOG.scrollTop-LOG.clientHeight<48}
 function toBottom(now){var b=LOG.style.scrollBehavior;if(now)LOG.style.scrollBehavior="auto";LOG.scrollTop=LOG.scrollHeight;LOG.style.scrollBehavior=b;$("chNew").hidden=true}
-function drawConv(force){var list=convList(),sig=CONV+"|"+JSON.stringify(list.map(function(x){return [x.cid||x.id,x.state||"",x.fail?1:0,(x.body||x.subject||"").length]}))+"|"+JSON.stringify(MAILX)+JSON.stringify(DONE);
+function drawConv(force){var list=convList(),sig=CONV+"|"+(liveOn()?"L":"T")+JSON.stringify(list.map(function(x){return [x.cid||x.id,x.state||"",x.fail?1:0,(x.body||x.subject||"").length]}))+"|"+JSON.stringify(MAILX)+JSON.stringify(DONE);
   if(sig===lastSig&&!force)return;var grew=lastSig&&sig.split("|")[0]===lastSig.split("|")[0]&&list.length>(lastCount[CONV]||0);
   var newFromOthers=grew&&list.slice(lastCount[CONV]||0).some(function(x){return who(x)!=="me"});lastSig=sig;
   var stick=nearBottom(),top=LOG.scrollTop,fid=document.activeElement&&LOG.contains(document.activeElement)?(document.activeElement.dataset.id||document.activeElement.dataset.mail||document.activeElement.dataset.chip):null,fsel=fid!=null?document.activeElement.className:"";
@@ -114,7 +116,32 @@ function drawConv(force){var list=convList(),sig=CONV+"|"+JSON.stringify(list.ma
   LOG.innerHTML=list.length?msgHtml(list)+(CONV&&!talked?'<div class="chat-empty one">아직 주고받은 말이 없습니다</div>':""):'<div class="chat-empty">'+(CONV?"아직 주고받은 말이 없습니다":"카드를 고르지 않고 보낸 말과 팀장 답이 여기에 모입니다.")+"</div>";
   lastCount[CONV]=list.length;
   if(fid!=null){var el=LOG.querySelector('[data-id="'+fid+'"],[data-mail="'+fid+'"]');if(el)el.focus({preventScroll:true})}
-  if(stick||!grew)stick?toBottom(true):(LOG.scrollTop=top);else{LOG.scrollTop=top;if(newFromOthers)$("chNew").hidden=false}}
+  if(stick||!grew)stick?toBottom(true):(LOG.scrollTop=top);else{LOG.scrollTop=top;if(newFromOthers)$("chNew").hidden=false}
+  drawLive()}
+/* 팀장 진행: 「읽고 답을 쓰는 중」 자리에 팀장이 지금 하는 일 (GET /lead-live, 2초마다) */
+var LIVE=null,LIVEX={},liveSig="";
+function liveOn(){return !DEMO&&!!(LIVE&&LIVE.ok&&!LIVE.done&&LIVE.start)}
+function took(){var s=Math.max(0,Math.round((Date.now()-Date.parse(LIVE.start))/1e3)),m=Math.floor(s/60),h=Math.floor(m/60);
+  return (h?h+"시간 "+(m%60)+"분":m?m+"분 "+(s%60)+"초":s+"초")+" 작업 중"}
+var IC={tools:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l6.3-6.3a4 4 0 0 0 5.2-5.4l-2.5 2.5-2.6-.6-.6-2.6z"/></svg>',
+  mail:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 9l3 3-3 3M13 15h4"/></svg>'};
+function drawLive(){var B=$("chLiveBody");if(!B||!LIVE)return;var st=LIVE.start||"";
+  var h='<div class="lv-time" id="chLiveTime">'+e(took())+'</div>'+(LIVE.steps||[]).map(function(s,i){
+    if(s.k==="text")return '<div class="lv-text md">'+md(s.text)+'</div>';
+    if(s.k==="mail")return '<div class="lv-mail">'+IC.mail+'<b>'+e(s.from)+'</b><span>'+e(s.subject)+'</span></div>';
+    var k=st+"|"+i,o=!!LIVEX[k];
+    return '<div class="lv-group'+(s.run?" run":"")+'"><button type="button" class="lv-tools msgf" tabindex="-1" data-lvx="'+e(k)+'" aria-expanded="'+o+'">'+IC.tools+'<span class="l">'+e(s.label)+'</span>'+
+      (s.run?'<span class="nw">'+e(s.now||"")+'</span>':'<span class="ok" aria-hidden="true">✓</span>')+'<span class="c" aria-hidden="true">'+(o?"▾":"▸")+'</span></button>'+
+      (o?'<ul class="lv-items">'+s.items.map(function(t){return "<li>"+e(t)+"</li>"}).join("")+'</ul>':"")+
+      ((s.imgs||[]).length?'<div class="lv-imgs">'+s.imgs.map(function(n){var u="lead-live/img?i="+n+"&s="+encodeURIComponent(st);return '<a href="'+e(u)+'" target="_blank" rel="noopener"><img src="'+e(u)+'" alt="팀장이 본 그림" loading="lazy"></a>'}).join("")+'</div>':"")+'</div>'}).join("")+
+    '<div class="lv-now"><span class="spin" aria-hidden="true"></span><span>'+e(LIVE.now||"작업 중…")+'</span></div>';
+  var sig=h.replace(/<div class="lv-time"[^>]*>[^<]*<\/div>/,"");if(sig===liveSig&&B.innerHTML)return;liveSig=sig;
+  var stick=nearBottom(),f=document.activeElement&&B.contains(document.activeElement)?document.activeElement.dataset.lvx:null;B.innerHTML=h;
+  if(f!=null){var el=B.querySelector('[data-lvx="'+f+'"]');if(el)el.focus({preventScroll:true})}if(stick)toBottom(true)}
+function pollLive(){if(DEMO||document.hidden||!TYPING&&LIVE)return;
+  fetch("lead-live",{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(j){
+    var was=liveOn();LIVE=j;if(liveOn()!==was)drawConv(true);else drawLive()})}
+setInterval(pollLive,2000);setInterval(function(){var t=$("chLiveTime");if(t&&liveOn())t.textContent=took()},1000);
 function drawHead(tot){var no=CONV,list=MODE==="list";
   $("chTitle").innerHTML=list?"대화 목록":no?'<span class="n">'+no+"</span>"+e(title(no)):"전체";
   var it=item(no);$("chSub").textContent=list?"":no?(it?({wait:"내 차례",user:"내 차례",todo:"시작 전",run:"하는 중",ready:"합치기 기다림",done:"완료"})[it.state]||"":"지금 현황판에 없는 카드"):"";$("chSub").hidden=!$("chSub").textContent||(!list&&!!it);$("chBack").hidden=list;
@@ -195,6 +222,7 @@ P.addEventListener("drop",function(ev){if(!ev.dataTransfer.files.length)return;e
 LOG.addEventListener("scroll",function(){if(nearBottom())$("chNew").hidden=true});
 $("chNew").addEventListener("click",function(){toBottom();LOG.focus()});
 LOG.addEventListener("click",function(ev){var t=ev.target,b;
+  if(b=t.closest("[data-lvx]")){LIVEX[b.dataset.lvx]=!LIVEX[b.dataset.lvx];liveSig="";drawLive();return}
   if(b=t.closest("[data-mail]")){MAILX[b.dataset.mail]=!MAILX[b.dataset.mail];drawConv(true);return}
   if(b=t.closest("[data-retry]")){var p=PEND.filter(function(q){return q.cid===b.dataset.retry})[0];
     if(!p){var x=entries(CONV).filter(function(y){return (y.cid||y.id)===b.dataset.retry})[0];if(x)p={cid:x.cid||cid(),no:CONV,text:(x.body||x.subject||"").replace(/ \(팀장 창에 못 보냄\)$/,""),act:x.act||(x.kind==="결정"&&!x.body?x.subject.replace(/ \(팀장 창에 못 보냄\)$/,""):""),imgs:x.imgs||[],at:x.at}}

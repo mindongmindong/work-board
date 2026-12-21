@@ -196,3 +196,4 @@ body.popen .page{padding-right:428px}
 .otoast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:30;background:#1A1C21;color:#fff;border-radius:10px;padding:10px 14px;font-size:13px;display:flex;align-items:center;gap:12px;box-shadow:0 8px 24px rgba(0,0,0,.2)}
 .otoast[hidden],.otoast button[hidden]{display:none}
 .otoast button{background:none;border:0;color:#93C5FD;font:inherit;font-weight:600;cursor:pointer;padding:0}
+.bubble.typing .lvnow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
