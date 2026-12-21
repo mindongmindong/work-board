@@ -141,7 +141,11 @@ function drawList(){var tot=0,q=Q.trim().toLowerCase(),rows=[];convs().forEach(f
 
 /* 대화: 말 묶음 = 같은 카드 · 같은 사람. 묶음 머리에 (전체 대화면) 카드 칩 · 누가 · 시각 */
 function lastUser(list){for(var i=list.length-1;i>=0;i--)if(who(list[i])==="me")return i;return -1}
-function chip(no,f){if(f)return no?'<button type="button" class="cc" data-filt="'+no+'" title="'+e((topicNo(no)?title(no)+" 주제":no+"번 카드")+" 말만 보기")+'">'+(topicNo(no)?'':'<b>'+no+'</b>')+'<span>'+e(title(no))+'</span></button>':"";
+// a card's talk reads 「팀장 › (penguin) 97」: its member's penguin from the office (the same picture as its desk) and its number;
+// a topic has no member, so it keeps its name
+var PENG=["p1","p2","p3","p4","p5"];fetch("art/penguin/manifest.json").then(function(r){return r.json()}).then(function(m){if(m&&m.workers&&m.workers.length)PENG=m.workers}).catch(function(){});
+function faceChip(no){return '<span class="pfa" aria-hidden="true">›</span><button type="button" class="cc pf" data-filt="'+no+'" title="'+e(no+"번 "+title(no)+" · 이 카드 말만 보기")+'"><i style="background-image:url(art/penguin/'+e(PENG[no%PENG.length])+'-work.png)"></i><b>'+no+'</b></button>'}
+function chip(no,f){if(f===1&&no&&!topicNo(no))return faceChip(no);if(f)return no?'<button type="button" class="cc" data-filt="'+no+'" title="'+e((topicNo(no)?title(no)+" 주제":no+"번 카드")+" 말만 보기")+'">'+(topicNo(no)?'':'<b>'+no+'</b>')+'<span>'+e(title(no))+'</span></button>':"";
   return no?'<button type="button" class="cc" data-conv="'+no+'" title="'+e(topicNo(no)?title(no)+" 주제 대화로":no+"번 카드 대화로")+'">'+(topicNo(no)?'':'<b>'+no+'</b>')+'<span>'+e(title(no))+'</span></button>':'<span class="cc all"><b>전체</b></span>'}
 function stepTag(s){var m=/^\[([^\]]{1,8})\]\s*/.exec(s||"");return m?[m[1],s.slice(m[0].length)]:["",s||""]}
 // a small avatar says who speaks: 팀장 dark, 나 grey, a worker outlined with its first letter

@@ -272,3 +272,9 @@ body.chat-resizing iframe{pointer-events:none}
 .chat .tp{margin-right:6px;font-weight:400;color:var(--ds-color-text-subtlest)}
 .chat-item mark{background:var(--ds-color-bg-warning-subtle);color:inherit;border-radius:2px}
 .chat .hit{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px;border-radius:var(--ds-shape-radius-100)}
+
+/* a card's mark beside the speaker: its member's penguin (head only) and number */
+.cc.pf{gap:4px;padding:0 7px 0 2px;height:22px;border-radius:11px}
+.cc.pf i{width:20px;height:20px;border-radius:50%;background-color:var(--ds-color-bg-subtle);background-size:170%;background-position:50% 66%;background-repeat:no-repeat;flex:none}
+.pfa{color:var(--ds-color-text-subtlest);font-size:13px;margin:0 -2px}
+.grp.me .pfa{display:none}
