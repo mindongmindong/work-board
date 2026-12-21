@@ -470,7 +470,8 @@ def sync_mail():
         cards = {}
         ks = kinds()
         for it in data["items"]:
-            for d in it.get("dispatch") or []:
+            ds = it.get("dispatch") or []
+            for d in [ds] if isinstance(ds, str) else ds:
                 cards[d] = it
         moved = False
         added = False
@@ -620,7 +621,8 @@ def sync_cards(live):
                 e = env_of(dest)
                 head = f"{dest.split('/')[0]} 합침(#{n}) · {e['name']} 전" if e and e.get("waits") else f"{dest} 합침(#{n})"
                 it["short"] = head + " · " + (it.get("short") or "")
-                it["state"] = "run"
+                # a kind without 합침 (tool: developer-only, nothing to deploy) is finished once its PR merges
+                it["state"] = "run" if "합침" in kind_of(it, ks)["steps"] else "done"
                 it["since"] = stamp
                 moved = True
         if moved:
@@ -700,10 +702,33 @@ def stage_of(it, ks=None):
     if st == "ready":
         return "병합 대기" if "병합 대기" in s else s[-2]
     if shipped(it, k):
-        return "합침"
+        return "합침" if "합침" in s else s[-1]  # a kind without 합침 ends at its merge
     if st == "run":
         return it["phase"] if phase_ok(k, it.get("phase")) else k["run"]
     return s[0]
+
+
+# The 서류함 (office view): a card's links are its outputs (시안, 문서, 캡처). Links carry no time, so this file keeps
+# when the server first saw each href and on which card; a link's own "at" wins on the page. The first run dates the
+# links already there by their card's time, so they don't all look new.
+OUTPUTS = os.path.join(HERE, "outputs.json")
+
+
+def note_outputs(items, now):
+    try:
+        seen = json.load(open(OUTPUTS))
+        fresh = False
+    except Exception:
+        seen, fresh = {}, True
+    changed = fresh
+    for it in items:
+        for ln in it.get("links") or []:
+            h = isinstance(ln, dict) and ln.get("href")
+            if h and h not in seen:
+                seen[h] = {"first": (it.get("since") or it.get("added") or now) if fresh else now, "card": it.get("no")}
+                changed = True
+    if changed:
+        write_json(OUTPUTS, seen, None)
 
 
 def toucher():
@@ -743,6 +768,7 @@ def toucher():
                     write_json(STAGES, stages, None)
                 if changed:
                     write_json(TOUCHED, seen, None)
+                note_outputs(items, now)
         except Exception:
             pass
         time.sleep(2)
@@ -801,6 +827,8 @@ SELF_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
 
 
 class Handler(SimpleHTTPRequestHandler):
+    # Markdown and text as UTF-8 text, so a browser shows them instead of downloading
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".md": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8"}
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=HERE, **kw)
 
@@ -848,7 +876,7 @@ class Handler(SimpleHTTPRequestHandler):
             last = None
             try:
                 while True:
-                    m = (os.path.getmtime(STATUS), os.path.getmtime(LIVE) if os.path.exists(LIVE) else 0, os.path.getmtime(TOUCHED) if os.path.exists(TOUCHED) else 0, os.path.getmtime(FEED) if os.path.exists(FEED) else 0)
+                    m = (os.path.getmtime(STATUS), os.path.getmtime(LIVE) if os.path.exists(LIVE) else 0, os.path.getmtime(TOUCHED) if os.path.exists(TOUCHED) else 0, os.path.getmtime(FEED) if os.path.exists(FEED) else 0, os.path.getmtime(OUTPUTS) if os.path.exists(OUTPUTS) else 0)
                     if m != last:
                         last = m
                         self.wfile.write(b"data: changed\n\n")
@@ -857,6 +885,13 @@ class Handler(SimpleHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError, OSError):
                 return
         if self.path.startswith("/f/"):
+            # a Markdown file opens in the document viewer; the viewer itself asks for ?raw=1 (plain text)
+            bare, _, query = self.path.partition("?")
+            if bare.endswith(".md") and "raw=1" not in query.split("&"):
+                self.send_response(302)
+                self.send_header("Location", "/doc.html?f=" + bare)
+                self.end_headers()
+                return
             self.directory = FEATURES  # translate_path drops ".." parts, so nothing outside FEATURES is served
             self.path = self.path[2:]
         return super().do_GET()
@@ -967,6 +1002,40 @@ class Handler(SimpleHTTPRequestHandler):
                 add_feed(no, entry)
             self.send_response(204 if ok else 502)
             self.end_headers()
+            return
+        if self.path == "/hide":
+            # the user puts finished cards out of sight (or back): {"nos": [..]} or {"all": true}, {"hidden": bool}.
+            # Only a done card is put away; nothing is deleted, and the board shows a card again once it is not done.
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                hide = bool(body.get("hidden", True))
+                every = body.get("all") is True
+                nos = set() if every else {int(x) for x in body["nos"]}
+                assert every or nos
+            except Exception:
+                self.send_error(400)
+                return
+            with LOCK:
+                data = json.load(open(STATUS))
+                changed = []
+                for it in data["items"]:
+                    if not (every or it.get("no") in nos):
+                        continue
+                    if hide and it.get("state") != "done":
+                        continue
+                    if bool(it.get("hidden")) == hide:
+                        continue
+                    if hide:
+                        it["hidden"] = True
+                    else:
+                        it.pop("hidden", None)
+                    changed.append(it.get("no"))
+                if changed:
+                    now = time.strftime("%Y-%m-%d %H:%M")
+                    write_json(STATUS, data, 2)
+                    with open(LOG, "a") as f:
+                        f.write(f"{now} 사용자 {'치움' if hide else '다시 보임'} {', '.join(map(str, changed))}\n")
+            self.reply_json(200, {"nos": changed})
             return
         if self.path != "/move":
             self.send_error(404)

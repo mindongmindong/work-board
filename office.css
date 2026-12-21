@@ -30,6 +30,11 @@ h1{margin:0;font-size:22px;line-height:32px;font-weight:700;color:var(--ds-color
 .desk:hover{background:var(--ds-color-fill-subtle-hover)}
 .desk:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px}
 .desk[aria-pressed="true"]{background:var(--ds-color-bg-brand-subtle);box-shadow:inset 0 0 0 2px var(--ds-color-border-brand)}
+/* a desk finished today: a ghost × at its top right puts the card away (a button cannot hold another one) */
+.dwrap{position:relative;display:flex;justify-content:center;justify-self:center}
+.dx{position:absolute;top:0;right:0;width:28px;height:28px;padding:0;border:0;border-radius:var(--ds-shape-radius-075);background:none;color:var(--ds-color-text-subtle);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.dx:hover{background:var(--ds-color-fill-subtle-hover);color:var(--ds-color-text-strong)}
+.dx:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
 .desk svg{width:200px;height:150px;overflow:visible;display:block}
 .desk .name{display:flex;gap:6px;align-items:baseline;max-width:220px;font-size:13px;line-height:1.4}
 .desk .name .no{flex:none;font-weight:500;color:var(--ds-color-text-subtle);background:var(--ds-color-bg-neutral-subtle);border-radius:4px;padding:0 5px;font-size:12px}
@@ -205,3 +210,51 @@ html.embed .page{padding-top:24px}
 .team .desk{align-items:center;text-align:center}
 .team .desk .name{justify-content:center}
 #tree{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+
+/* 서류함: left of the lead desk (the lead's bubble is on the right), the same seat size and two text rows */
+.lrow{position:relative;display:flex;justify-content:center}
+.cabzone{position:absolute;right:calc(50% + 120px + 40px);bottom:0;display:flex}
+.cabzone:empty{display:none}
+.front .desk.cab{width:160px;align-items:center;text-align:center;padding:0 0 4px;gap:6px}
+.front .desk.cab svg{width:130px;height:160px;margin:0}
+.cab .role{font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
+.desk .bd.brand{background:var(--ds-color-bg-brand-subtle);color:var(--ds-color-text-brand)}
+@media (max-width:760px){.cabzone{position:static}.lrow{flex-direction:column;align-items:center;gap:24px}}
+
+/* 서류함 panel rows: outputs grouped by card, the maker's face at the head */
+.outs{display:flex;flex-direction:column;gap:8px}
+.out{display:flex;flex-direction:column;gap:4px;text-decoration:none;color:inherit;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);padding:8px 12px;background:var(--ds-color-bg-base)}
+.out:hover{border-color:var(--ds-color-border-strong)}
+.out:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
+.out .ot{display:flex;align-items:center;gap:8px}
+.out .ol{flex:1;min-width:0;font-size:14px;line-height:20px;color:var(--ds-color-text-link,var(--ds-color-text-brand))}
+.out.new .ol{font-weight:600}
+.out .ok,.nw{flex:none;display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-075);font-size:12px;line-height:16px;font-weight:500;background:var(--ds-color-bg-neutral-subtle);color:var(--ds-color-text-base)}
+.nw{background:var(--ds-color-bg-brand-subtle);color:var(--ds-color-text-brand)}
+.out .om,.out .oat{font-size:12px;line-height:16px;color:var(--ds-color-text-subtle)}
+.out .oat{flex:none;font-variant-numeric:tabular-nums}
+.mdh{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mdh:empty{display:none}
+/* a small page preview: the page drawn at 1280 wide, scaled to the panel */
+.pv{display:block;position:relative;width:100%;aspect-ratio:16/10;overflow:hidden;border:1px solid var(--ds-color-border-subtlest);border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-subtle,var(--ds-color-bg-base));margin-top:4px}
+.pv iframe{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform:scale(.2375);transform-origin:0 0;pointer-events:none;background:#fff}
+.pv.img img{width:100%;height:100%;object-fit:cover;object-position:top;display:block}
+.past summary{cursor:pointer;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);font-weight:500;margin-bottom:8px}
+.psay[hidden]{display:none}
+.og{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+.oh{display:flex;align-items:center;gap:8px}
+.face{width:32px;height:32px;flex:none}
+.ohn{display:flex;flex-direction:column;min-width:0}
+.ohw{font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong);display:flex;gap:8px;align-items:center}
+.oht{font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);display:flex;gap:4px;align-items:baseline}
+.oht .bno{flex:none}
+.og .outs{padding-left:40px}
+/* pointing at an output outlines the desk it came from, the same line as the selected desk */
+.desk.lit{outline:2px solid var(--ds-color-fill-strong);outline-offset:6px;border-radius:var(--ds-shape-radius-150)}
+/* 치우기 in the desk panel (a lone action: outline) and the 되돌리기 notice (same as the kanban's) */
+.ohide{height:32px;padding:0 12px;border-radius:var(--ds-shape-radius-100);border:1px solid var(--ds-color-border-base,var(--ds-color-border-subtle));background:var(--ds-color-bg-base);color:var(--ds-color-text-strong);font:inherit;font-size:13px;cursor:pointer}
+.ohide:hover{background:var(--ds-color-fill-subtle-hover)}
+.otoast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:30;background:var(--ds-color-bg-inverse);color:var(--ds-color-text-inverse);border-radius:var(--ds-shape-radius-100);padding:8px 8px 8px 16px;font-size:14px;line-height:20px;display:flex;align-items:center;gap:12px;box-shadow:var(--ds-effect-shadow-lg)}
+.otoast[hidden],.otoast button[hidden]{display:none}
+.otoast button{height:28px;padding:0 10px;border:0;border-radius:var(--ds-shape-radius-075);background:none;color:var(--ds-color-text-inverse);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline}
+.otoast button:hover{background:rgba(255,255,255,.12)}

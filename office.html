@@ -16,7 +16,7 @@
     <a class="back" href="/">전체 현황판으로</a>
   </header>
   <main class="floor" id="floor">
-    <div class="front"><section class="entry" id="entry" aria-label="내 자리"></section><section class="leadzone" id="leadzone"></section><div></div></div>
+    <div class="front"><section class="entry" id="entry" aria-label="내 자리"></section><div class="lrow"><section class="leadzone" id="leadzone"></section><section class="cabzone" id="cabzone" aria-label="서류함"></section></div></div>
     <section class="team" id="team" aria-label="팀원 자리"></section>
     <div class="sky" id="sky" aria-hidden="true"></div>
   </main>
@@ -30,6 +30,7 @@
     <div class="prow"><span class="pmsg" id="pmsg" role="status"></span><button type="button" class="send" id="psend">보내기</button></div>
   </div>
 </aside>
+<div class="otoast" id="otoast" role="status" hidden><span></span><button type="button">되돌리기</button></div>
 <script src="kinds.js"></script>
 <script src="tip.js"></script>
 <script src="office.js"></script>

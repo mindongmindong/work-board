@@ -110,6 +110,17 @@ button{font-family:inherit}
 .card .ln.one{-webkit-line-clamp:1}
 .card .bd{align-self:flex-start;margin:2px 0}
 .card.auto{cursor:default}
+/* 끝난 카드 치우기 (main): a ghost 치우기 on each 완료 card, 모두 치우기 by the column name, put-away cards under the column */
+.colh .ca{margin-left:auto;display:flex;gap:2px}
+.colh .ca button{margin-left:0}
+.card .ct .hide{flex:none;margin:-4px -6px -4px 0}
+.away{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+.away .aw{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 4px 0 12px;border-bottom:1px solid var(--ds-color-border-subtlest);font-size:13px;color:var(--ds-color-text-subtle)}
+.away .aw .tt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:20;background:var(--ds-color-bg-inverse);color:var(--ds-color-text-inverse);border-radius:var(--ds-shape-radius-100);padding:8px 8px 8px 16px;font-size:14px;line-height:20px;display:flex;align-items:center;gap:12px;box-shadow:var(--ds-effect-shadow-md)}
+.toast[hidden]{display:none}
+.toast button{height:28px;padding:0 10px;border:0;border-radius:var(--ds-shape-radius-075);background:none;color:var(--ds-color-text-inverse);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline}
+.toast button:hover{background:rgba(255,255,255,.12)}
 .card .more{display:none;font-size:13px;line-height:20px;color:var(--ds-color-text-subtle)}
 .card.open .more{display:block}
 .card .acts{margin-top:8px;gap:2px}
@@ -188,6 +199,7 @@ var NAME={wait:"내 차례(결정)",user:"내 차례(작업)",todo:"시작 전",
 var open={},last=null,LIVE=null,TOUCH={},FEED={},STG={},dragNo=null,dragging=false,SEL=0;
 var TABS=["office","kanban","graph"],VIEW=localStorage.getItem("boardTab");if(TABS.indexOf(VIEW)<0)VIEW="office";
 var shutDone=localStorage.getItem("boardDoneOpen")!=="1";
+var AWAY=[],showAway=false,toastT=0; // cards put away (status.json "hidden"), shown only under 완료
 // seen[no] = {sig, state, short, decide} as last read; an old plain-string entry still compares by sig
 var seen=JSON.parse(localStorage.getItem("boardSeen")||"null");
 function sig(it){return it.state+"|"+(it.short||"")+"|"+(it.decide||"")}
@@ -238,17 +250,30 @@ function autoItems(k){var L=LIVE;if(!L)return [];var r=[];
   // a PR whose check still runs is 하는 중; one whose check ended waits for its merge
   (L.prs||[]).forEach(function(p){if((p.check==="검사 중")===(k==="run"))r.push(["PR #"+p.id,p.title,"→ "+p.dest+" · "+p.check])});return r}
 function kcard(it,k){var mine=k==="wait",q=quiet(it),tc=lastAt(it),f=lastFeed(it),K=BoardKinds.of(it);
-  return '<div class="card'+(SEL===it.no?" sel":"")+'" draggable="true" data-no="'+it.no+'"><div class="ct"><span class="no">'+it.no+'</span><span class="tt">'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</span><span class="age">'+esc(mine?waited(it):"")+'</span></div>'+
+  return '<div class="card'+(SEL===it.no?" sel":"")+'" draggable="true" data-no="'+it.no+'"><div class="ct"><span class="no">'+it.no+'</span><span class="tt">'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</span><span class="age">'+esc(mine?waited(it):"")+'</span>'+(k==="done"?'<button type="button" class="b ghost sm hide" data-hide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button>':'')+'</div>'+
    (mine?'<span class="bd warning">'+heldWord(it)+' 기다림</span><div class="ln">'+esc(clean(it.decide||it.short||""))+'</div>'+acts(it):'')+
    (k==="run"?'<div class="ln one">'+esc(stepOf(it))+(t(it)?' · '+hm(t(it))+' 시작':'')+(tc?' · 마지막 기록 '+ago(tc):'')+(q?' · 조용함':'')+'</div>':'')+
    ((k==="run"||k==="ready")&&f?'<div class="ln one" title="'+esc(f.subject)+'">'+esc(f.dir)+' · '+esc(clean(f.subject))+'</div>':'')+marks(it)+more(it)+'</div>'}
 function drawKanban(d){var E=BoardKinds.envs(),go=E.filter(function(e){return !e.waits})[0],wt=E.filter(function(e){return e.waits})[0];
   document.getElementById("cols").innerHTML=GROUPS.map(function(g){var k=g[0],its=d.items.filter(function(it){return groupOf(it)===k}).sort(k==="wait"?SORT_OLD:SORT_ADDED),au=k==="run"||k==="ready"?autoItems(k):[];
     var name=k==="ship"?(go?go.name+" 반영":"반영됨")+(wt?" · "+wt.name+" 기다림":""):g[1];
-    var head='<div class="colh">'+esc(name)+'<span>'+(its.length+au.length)+'</span>'+(k==="done"&&!shutDone&&its.length?'<button type="button" class="b ghost sm" data-fold="1">접기</button>':"")+'</div>';
-    if(k==="done"&&shutDone)return '<div class="col shut" data-zone="done" data-state="done">'+head+(its.length?'<button type="button" class="b out sm" data-fold="0">펼치기</button>':'<div class="empty">없음</div>')+'</div>';
+    var head='<div class="colh">'+esc(name)+'<span>'+(its.length+au.length)+'</span>'+(k==="done"&&!shutDone&&its.length?'<span class="ca"><button type="button" class="b ghost sm" data-hideall="1">모두 치우기</button><button type="button" class="b ghost sm" data-fold="1">접기</button></span>':"")+'</div>';
+    if(k==="done"&&shutDone)return '<div class="col shut" data-zone="done" data-state="done">'+head+(its.length?'<button type="button" class="b out sm" data-fold="0">펼치기</button>':'<div class="empty">없음</div>')+awayBox()+'</div>';
     var body=au.map(function(x){return '<div class="card auto" title="서버가 1분마다 직접 읽어 옴"><div class="ct"><span class="tt">'+esc(x[1])+'</span></div><div class="ln one">자동 · '+esc(x[0])+(x[2]?' · '+esc(x[2]):'')+'</div></div>'}).join("")+its.map(function(it){return kcard(it,k)}).join("");
-    return '<div class="col" data-zone="'+k+'" data-state="'+(k==="ship"?"run":k)+'">'+head+(body||'<div class="empty">없음</div>')+'</div>'}).join("")}
+    return '<div class="col" data-zone="'+k+'" data-state="'+(k==="ship"?"run":k)+'">'+head+(body||'<div class="empty">없음</div>')+(k==="done"?awayBox():"")+'</div>'}).join("")}
+// cards the user put away: one toggle under 완료, each with 「다시 보이기」
+function awayBox(){if(!AWAY.length)return "";var l=AWAY.slice().sort(SORT_ADDED);
+  return '<button type="button" class="b out sm" data-away="1" aria-expanded="'+showAway+'">'+(showAway?"치운 카드 접기":"치운 카드 "+AWAY.length+"장 보기")+'</button>'+
+    (showAway?'<div class="away">'+l.map(function(it){return '<div class="aw"><span class="no">'+it.no+'</span><span class="tt" title="'+esc(it.title)+'">'+esc(it.title)+'</span><button type="button" class="b ghost sm" data-unhide="'+it.no+'">다시 보이기</button></div>'}).join("")+'</div>':"")}
+// put cards away (hide) or back; the board changes at once and the server keeps it in status.json "hidden" (POST /hide)
+function setAway(nos,hide,undo){if(!last||!nos.length)return;var set={};nos.forEach(function(n){set[n]=1});
+  if(hide){var go=last.items.filter(function(it){return set[it.no]&&it.state==="done"});last.items=last.items.filter(function(it){return !(set[it.no]&&it.state==="done")});go.forEach(function(it){it.hidden=true});AWAY=AWAY.concat(go);nos=go.map(function(it){return it.no})}
+  else{var back=AWAY.filter(function(it){return set[it.no]});AWAY=AWAY.filter(function(it){return !set[it.no]});back.forEach(function(it){delete it.hidden});last.items=last.items.concat(back);if(!AWAY.length)showAway=false}
+  if(!nos.length)return;render(last);
+  fetch("hide",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({nos:nos,hidden:hide})}).then(function(r){if(!r.ok)throw 0}).catch(function(){document.getElementById("upd").innerHTML='<span class="err">'+(hide?"치운 것":"다시 보이게 한 것")+'을 저장하지 못했습니다. 다시 누르세요.</span>';load()});
+  if(!undo)toast(hide?(nos.length>1?"끝난 카드 "+nos.length+"장을 치웠습니다.":nos[0]+"번 카드를 치웠습니다."):(nos.length>1?nos.length+"장을 다시 보입니다.":nos[0]+"번 카드를 다시 보입니다."),function(){setAway(nos,!hide,true)})}
+function toast(text,undo){var T=document.getElementById("toast");T.querySelector("span").textContent=text;T.hidden=false;T.onclick=function(e){if(!e.target.closest("button"))return;T.hidden=true;clearTimeout(toastT);undo()};
+  clearTimeout(toastT);toastT=setTimeout(function(){T.hidden=true},6000)}
 function render(d){
   last=d;
   var E=BoardKinds.envs(),go=E.filter(function(e){return !e.waits})[0],wt=E.filter(function(e){return e.waits})[0];
@@ -344,7 +369,12 @@ function unview(){V.classList.remove("on");VF.src="about:blank"}
 document.getElementById("vclose").addEventListener("click",unview);
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&V.classList.contains("on"))unview()});
 P.addEventListener("click",function(e){
-  var la=e.target.closest("a.lk");if(la){if(e.metaKey||e.ctrlKey)return;e.preventDefault();var host=la.closest("[data-no]");boardView(la.getAttribute("href"),la.textContent,host?host.dataset.no+"번":"");return}
+  var la=e.target.closest("a.lk");if(la){if(e.metaKey||e.ctrlKey||/^https?:/.test(la.getAttribute("href")))return; // outside pages (claude.ai) refuse to show inside another page: new window
+    e.preventDefault();var host=la.closest("[data-no]");boardView(la.getAttribute("href"),la.textContent,host?host.dataset.no+"번":"");return}
+  var hb=e.target.closest("[data-hide]");if(hb){setAway([+hb.dataset.hide],true);return}
+  var ub=e.target.closest("[data-unhide]");if(ub){setAway([+ub.dataset.unhide],false);return}
+  if(e.target.closest("[data-away]")){showAway=!showAway;render(last);return}
+  if(e.target.closest("[data-hideall]")){var dn=last.items.filter(function(it){return it.state==="done"});if(dn.length&&confirm("끝난 카드 "+dn.length+"장을 화면에서 치울까요?"))setAway(dn.map(function(it){return it.no}),true);return}
   var f=e.target.closest("[data-fold]");if(f){shutDone=f.dataset.fold==="1";localStorage.setItem("boardDoneOpen",shutDone?"0":"1");render(last);return}
   if(e.target.closest("[data-act],[data-talk]"))return;
   var el=e.target.closest("[data-no]");if(!el||dragging)return;var no=+el.dataset.no;
@@ -366,11 +396,13 @@ P.addEventListener("drop",function(e){if(dragNo===null||!last)return;var z=zone(
   fetch("move",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({no:no,state:st,before:null})}).then(function(r){if(!r.ok)throw 0}).catch(function(){document.getElementById("upd").innerHTML='<span class="err">옮긴 것을 저장하지 못했습니다. 다시 옮기세요.</span>';load()})});
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function load(){if(dragNo!==null)return;Promise.all([getJSON("live.json"),getJSON("touched.json"),getJSON("status.json"),getJSON("feed.json"),getJSON("stages.json"),BoardKinds.load()]).then(function(x){LIVE=x[0];TOUCH=x[1]||{};FEED=x[3]||{};STG=x[4]||{};
-  if(!x[2]){document.getElementById("upd").innerHTML='<span class="err">현황 파일을 읽지 못했습니다. 30초 뒤 다시 읽습니다.</span>';return}render(x[2])})}
+  if(!x[2]){document.getElementById("upd").innerHTML='<span class="err">현황 파일을 읽지 못했습니다. 30초 뒤 다시 읽습니다.</span>';return}
+  var d=x[2];AWAY=d.items.filter(BoardKinds.away);d.items=d.items.filter(function(it){return !BoardKinds.away(it)});render(d)})}
 showView();load();setInterval(load,30000);
 // changes reach the board within a second through the server's event line; the 30 s reload stays as a fallback
 try{new EventSource("events").onmessage=function(){load()}}catch(e){}
 </script>
+<div class="toast" id="toast" role="status" hidden><span></span><button type="button">되돌리기</button></div>
 <div class="say" id="say"><div class="log" id="saylog"></div><div class="in"><span class="to" id="sayto"><b id="saytob">전체</b><button type="button" id="sayclr" title="카드 고르기 풀기" hidden>×</button></span><textarea id="saytext" rows="1" placeholder="팀장에게 지시하세요. 카드를 고르면 그 일에 말합니다. Enter 보내기 · Shift+Enter 줄 바꿈" aria-label="팀장에게 지시"></textarea><button type="button" class="send" id="saysend">보내기</button></div><div class="msg" id="saymsg"></div></div>
 <script>
 // 현황판에서 팀장에게 말하기: /say 가 팀장 창으로 보내고 카드 대화 줄에 남김
@@ -399,6 +431,6 @@ TA.addEventListener("keydown",function(e){if(e.key==="Enter"&&!e.shiftKey&&!e.is
 document.getElementById("saysend").addEventListener("click",sendNow);
 setInterval(sayLog,2000);
 </script>
-<script>/* 새 채팅 패널 */if(!/[?&]chat=1\b/.test(location.search))document.write('<link rel="stylesheet" href="chat.css"><script src="chat.js"><\/script>')</script>
+<script>/* 새 채팅 패널 */if(!/[?&]chat=1\b/.test(location.search))document.write('<link rel="stylesheet" href="chat.css"><script src="md.js"><\/script><script src="chat.js"><\/script>')</script>
 </body>
 </html>

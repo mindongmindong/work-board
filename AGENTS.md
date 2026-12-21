@@ -50,12 +50,15 @@ redraws within a second. Shape:
   | --- | --- | --- |
   | `code` | a code fix through a PR | 접수 → 조사 → 고치기 → 검사 → 병합 대기 → 합침 → 끝남 |
   | `screen` | a new screen (mock first) | 접수 → 시안 → 허락 → 고치기 → 검사 → 병합 대기 → 합침 → 끝남 |
+  | `tool` | a PR that never deploys (developer tools, scripts, docs, tests) | 접수 → 조사 → 고치기 → 검사 → 병합 대기 → 끝남 |
   | `local` | work outside the repository (no PR) | 접수 → 조사 → 만들기 → 확인 → 끝남 |
   | `research` | investigation only | 접수 → 조사 → 보고 → 끝남 |
   | `deploy` | a deploy | 준비 → DB → 앱 → 확인 → 끝남 |
 
   The first step is the card before `run`; `done` is 끝남. `ready` is 병합 대기 (a kind without it: the step before 끝남).
-  Only `code` and `screen` follow their PR (a running or passed check puts the card on 검사, a merge on 합침).
+  Only `code`, `screen` and `tool` follow their PR (a running or passed check puts the card on 검사, a merge on 합침).
+  `tool` has no 합침: its merge is the end, so the server sets the card `done` when the PR merges. Choose `tool` when the
+  change reaches no environment a person uses (only developers run it); choose `code` when it waits for a deploy.
 - `phase` (only while `run`): one of the card's kind's middle steps. Without it a `run` card sits on its kind's working
   step (code 고치기, screen 시안, local 만들기, research 조사, deploy DB). Worker reports set it too.
 - `decide`: non-empty when the person must choose something; write the question and your recommendation. Clear it once decided.
@@ -64,8 +67,17 @@ redraws within a second. Shape:
 - `dispatch` (orca): the Orca dispatch ids of the workers on this card. Put them in when you start a worker.
 - `pr`: PR numbers (only when `config.json` names a Bitbucket `repo`). The server writes a merge at the front of `short`
   (「develop 합침(#N)」) and finds a worker's PR from its worktree's branch.
-- `links`: buttons on the card. `/f/...` serves files from the features folder set in `config.json`.
+- `links`: buttons on the card. `/f/...` serves files from the features folder set in `config.json`; a `.md` link opens
+  in the document viewer (`doc.html`), `?raw=1` gives the plain text.
+  Links are also the card's outputs in the office view's 서류함 (cabinet), which holds only what the user reads: a link
+  labelled `지시서…` (a worker brief) or marked `"team": true` (lead/worker working notes) stays on the card but not in it. Optional per link: `"by"` — who made it
+  (`"팀장"` or the worker's name; default the card's worker, else 팀장) — and `"at"` — when it was made (else the time the
+  server first saw the href, kept in `outputs.json`). Give each new output its own href so it shows as new.
+  The same filtered links, with `state`, `decide` and `short`, head the card's room in the chat panel (chat.js `drawCard`),
+  so keep `short` to one line and `decide` to the question plus 추천.
 - `env` (optional): an environment name from `config.json` `envs` for deploy cards; they show in the 배포 환경 column.
+- `hidden` (written by the board, `POST /hide`): the person put this `done` card out of sight. Never delete a hidden card
+  and never set or clear `hidden` yourself; keep it when you rewrite the card. Moving the card out of `done` shows it again.
 - `since`: when `state` last changed. Update it whenever you change `state`.
 - Optional top-level `now`: `{"steps": [{"pr": 123}, {"worker": "login-fix"}]}` (`dispatch` in orca mode) — the steps
   before a staging deploy; the server marks a step `done` when its PR merges or its worker reports done, and the
@@ -92,7 +104,7 @@ Report to the work board with <board>/board.sh (run it from your worktree):
   <board>/board.sh done <card> "<result>"              once, when finished
 ```
 
-The `[step]` tag is a step name of the card's kind: `code` [조사] · [고치기] · [검사], `screen` also [시안] · [허락],
+The `[step]` tag is a step name of the card's kind: `code` · `tool` [조사] · [고치기] · [검사], `screen` also [시안] · [허락],
 `local` [조사] · [만들기] · [확인], `research` [조사] · [보고], `deploy` [DB] · [앱] · [확인]. A tag the card's kind does
 not have is ignored, so give the worker the list for its card.
 

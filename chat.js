@@ -20,37 +20,13 @@ function localIso(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()
 function who(x){return /^사용자/.test(x.dir)?"me":x.dir==="팀장 → 사용자"?"lead":"mail"}
 function feed(){return DEMO?demoFeed:(window.FEED||{})}
 function items(){return DEMO?DEMO_ITEMS:(window.last&&window.last.items)||[]}
-function item(no){return items().filter(function(x){return x.no===no})[0]}
+function item(no){return items().concat(DEMO?[]:window.AWAY||[]).filter(function(x){return x.no===no})[0]}
 function title(no){if(!no)return "전체";var it=item(no);return it?it.title:"지난 카드"}
 function entries(no){return (feed()[String(no)]||[]).slice().sort(function(a,b){return a.at<b.at?-1:a.at>b.at?1:0})}
 function plain(s){return String(s||"").replace(/[*`#>|]/g,"").replace(/\s+/g," ").replace(/ \(팀장 창에 못 보냄\)$/,"").trim()}
 function unread(no){var s=(SEEN||{})[no]||"";return entries(no).filter(function(x){return x.at>s&&who(x)!=="me"}).length}
 
-/* 작은 마크다운 변환기: 글은 먼저 escape, 그다음 굵게 · 목록 · 번호 목록 · 표 · 코드 · 링크 · 인용 · 제목 */
-function inline(s){return e(s).split(/(`[^`]+`)/).map(function(p,i){if(i%2)return "<code>"+p.slice(1,-1)+"</code>";
-  var links=[];p=p.replace(/\[([^\]]+)\]\(((?:https?:\/\/|\/|\.\/)[^\s)]+|[\w./-]+\.html)\)/g,function(m,t,u){links.push('<a href="'+u+'" target="_blank" rel="noopener">'+t+"</a>");return "\u0000"+(links.length-1)+"\u0000"});
-  p=p.replace(/(^|[\s(（])(https?:\/\/[^\s<)）]+)/g,function(m,a,u){links.push('<a href="'+u+'" target="_blank" rel="noopener">'+u+"</a>");return a+"\u0000"+(links.length-1)+"\u0000"});
-  p=p.replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
-  return p.replace(/\u0000(\d+)\u0000/g,function(m,n){return links[+n]})}).join("")}
-function cells(l){return l.trim().replace(/^\|/,"").replace(/\|$/,"").split("|").map(function(c){return c.trim()})}
-function md(src){var L=String(src||"").replace(/\r/g,"").split("\n"),out=[],i=0;
-  var isUl=function(l){return /^\s*[-*+]\s+/.test(l)},isOl=function(l){return /^\s*\d+[.)]\s+/.test(l)},
-      isTbl=function(j){return /^\s*\|.*\|\s*$/.test(L[j])&&j+1<L.length&&/^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/.test(L[j+1])},
-      isBlock=function(j){var l=L[j];return /^```/.test(l)||isUl(l)||isOl(l)||/^#{1,6}\s/.test(l)||/^>\s?/.test(l)||isTbl(j)};
-  while(i<L.length){var l=L[i];
-    if(/^```/.test(l)){var b=[];i++;while(i<L.length&&!/^```/.test(L[i]))b.push(L[i++]);i++;out.push("<pre><code>"+e(b.join("\n"))+"</code></pre>");continue}
-    if(isTbl(i)){var h=cells(L[i]);i+=2;var rows=[];while(i<L.length&&/^\s*\|/.test(L[i]))rows.push(cells(L[i++]));
-      out.push('<div class="tw"><table><thead><tr>'+h.map(function(c){return "<th>"+inline(c)+"</th>"}).join("")+"</tr></thead><tbody>"+rows.map(function(r){return "<tr>"+h.map(function(_,k){return "<td>"+inline(r[k]||"")+"</td>"}).join("")+"</tr>"}).join("")+"</tbody></table></div>");continue}
-    if(isUl(l)||isOl(l)){var ol=isOl(l),start=ol?parseInt(l,10):1,li=[];
-      while(i<L.length){var t=L[i],same=ol?isOl(t):isUl(t);
-        if(/^\s{2,}\S/.test(t)&&li.length){li[li.length-1]+="<br>"+inline(t.trim().replace(/^([-*+]|\d+[.)])\s+/,""));i++;continue} // an indented line belongs to the item above
-        if(!same)break;li.push(inline(t.replace(/^\s*([-*+]|\d+[.)])\s+/,"")));i++}
-      out.push((ol?'<ol'+(start!==1?' start="'+start+'"':"")+">":"<ul>")+li.map(function(x){return "<li>"+x+"</li>"}).join("")+(ol?"</ol>":"</ul>"));continue}
-    if(/^#{1,6}\s/.test(l)){out.push('<p class="h">'+inline(l.replace(/^#+\s*/,""))+"</p>");i++;continue}
-    if(/^>\s?/.test(l)){var q=[];while(i<L.length&&/^>\s?/.test(L[i]))q.push(inline(L[i++].replace(/^>\s?/,"")));out.push("<blockquote>"+q.join("<br>")+"</blockquote>");continue}
-    if(!l.trim()){i++;continue}
-    var p=[];while(i<L.length&&L[i].trim()&&!(p.length&&isBlock(i)))p.push(inline(L[i++]));out.push("<p>"+p.join("<br>")+"</p>")}
-  return out.join("")}
+var md=BoardMd.md; // md.js (shared with doc.html)
 function decisions(src){var s=String(src||""),k=s.search(/정할 것/);if(k<0)return 0;var m=s.slice(k).match(/^\s*\d+[.)]\s+/gm);return m?m.length:0}
 
 // the whole talk: every card's words in one line of time, each one knowing its card (_no)
@@ -77,6 +53,7 @@ root.innerHTML='<button type="button" class="chat-tab" id="chTab" aria-controls=
   '<ul class="chat-list" id="chList" aria-label="대화 목록" hidden></ul>'+
   '<div class="chat-mlist" id="chMineList" aria-label="내 차례" hidden></div>'+
   '<div class="chat-conv" id="chConv">'+
+   '<section class="chat-card" id="chCard" aria-label="카드 요약" hidden></section>'+
    '<div class="chat-log" id="chLog" role="log" aria-live="polite" aria-label="대화 내용" tabindex="0"></div>'+
    '<button type="button" class="newmsg" id="chNew" hidden>새 메시지'+ICON.down+'</button>'+
    '<div class="chat-compose" id="chCompose"><div class="box">'+
@@ -122,12 +99,16 @@ window.boardMine=function(){draw()};
 var STATE={wait:"내 차례",user:"내 차례",todo:"시작 전",run:"하는 중",ready:"합치기 기다림",done:"완료"};
 function stepOf(it){var B=window.BoardKinds;if(!B)return "";var s=B.shown(it);return (it.state==="wait"||it.state==="user")&&s.indexOf(it.phase)>0?it.phase:B.stageOf(it)}
 function owner(it){var pr=(it.pr||[]).slice(-1)[0];if(pr)return "PR #"+pr;var w=(it.workers||[]).join(", ");return w||clean(it.who).replace(/^팀원\s*/,"")}
+// outputs the user reads (the same rule as the office cabinet): worker briefs and "team": true notes stay off
+function forUser(l){return l&&l.href&&!l.team&&!/^지시서/.test(l.label||"")}
 function drawCard(){var c=$("chCard"),it=MODE==="conv"&&CONV?item(CONV):null;c.hidden=!it;if(!it){c.innerHTML="";return}
-  var l=it.links||[],st=stepOf(it),ow=owner(it);
-  var h='<div class="ci"><span class="bdg'+(held(it)?" warn":"")+'">'+(held(it)?heldWord(it)+" 기다림":STATE[it.state]||it.state)+'</span>'+(st?'<span>'+e(st)+'</span>':'')+(ow?'<span class="sep">·</span><span class="o">'+e(ow)+'</span>':'')+
+  var l=(it.links||[]).filter(forUser),st=stepOf(it),ow=owner(it),away=!!it.hidden;
+  var h='<div class="ci"><span class="bdg'+(held(it)?" warn":"")+'">'+(away?"치운 카드":held(it)?heldWord(it)+" 기다림":STATE[it.state]||it.state)+'</span>'+(st?'<span>'+e(st)+'</span>':'')+(ow?'<span class="sep">·</span><span class="o">'+e(ow)+'</span>':'')+
     '<button type="button" class="cb ghost sm more" data-info aria-expanded="'+INFO+'">'+(INFO?"접기":"자세히")+'</button></div>'+
     (l.length?'<div class="cl">'+l.map(function(x){return '<a class="cb out sm" href="'+e(x.href)+'" target="_blank" rel="noopener" data-view>'+e(x.label)+'</a>'}).join("")+'</div>':'')+
     (it.decide?'<div class="cd"><b>정할 것</b> '+e(clean(it.decide))+actsHtml(it)+'</div>':'')+
+    // a finished card can be put away from here too (index.html setAway; the card stays in status.json)
+    (it.state==="done"&&!away&&typeof window.setAway==="function"?'<div class="cl"><button type="button" class="cb ghost sm" data-cchide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button></div>':'')+
     (INFO?'<dl class="cx">'+(it.short?'<dt>지금</dt><dd>'+e(clean(it.short))+'</dd>':'')+(it.stage?'<dt>메모</dt><dd>'+e(clean(it.stage))+'</dd>':'')+(it.who?'<dt>맡은 쪽</dt><dd>'+e(clean(it.who))+'</dd>':'')+(it.asked?'<dt>맡기신 말</dt><dd>'+e(it.asked)+'</dd>':'')+'</dl>':'');
   if(c.innerHTML!==h)c.innerHTML=h}
 
@@ -268,6 +249,7 @@ $("chMineList").addEventListener("click",convClick);
 $("chList").addEventListener("keydown",function(ev){var bs=[].slice.call(this.querySelectorAll("button")),i=bs.indexOf(document.activeElement);if(i<0)return;
   var j=ev.key==="ArrowDown"?i+1:ev.key==="ArrowUp"?i-1:ev.key==="Home"?0:ev.key==="End"?bs.length-1:-9;if(j===-9)return;ev.preventDefault();(bs[Math.max(0,Math.min(bs.length-1,j))]).focus()});
 $("chCard").addEventListener("click",function(ev){var b=ev.target.closest("[data-info]");if(b){INFO=!INFO;SV("chatInfo",INFO);drawCard();return}
+  if(b=ev.target.closest("[data-cchide]")){window.setAway([+b.dataset.cchide],true);return}
   var a=ev.target.closest("a[data-view]");if(a&&window.boardView&&!(ev.metaKey||ev.ctrlKey)){ev.preventDefault();window.boardView(a.getAttribute("href"),a.textContent,CONV+"번")}});
 $("chCompose").addEventListener("click",function(ev){var u=ev.target.closest("[data-unpic]");if(u){PICS.splice(+u.dataset.unpic,1);drawPics();TA.focus();return}
   if(ev.target.closest("#chToX")){pick(0,true);return}
@@ -320,7 +302,7 @@ if(DEMO){var T=["주문 목록 정렬 고침","상품 표 열 구성 시안","�
   M(0,1,"사용자 → 팀장","지시","2번 시안 지금 볼 수 있어?");
   M(0,2,"팀장 → 사용자","답","네, 비교 페이지를 열어 두었습니다.","네, 비교 페이지를 열어 두었습니다: [비교 페이지](/f/board-chat/compare.html)\n\n| 안 | 바뀌는 것 | 추천 |\n| --- | --- | --- |\n| 지금 | 열 다섯 개 고정 | |\n| 새 안 | 맨 왼쪽 · 맨 오른쪽 고정, 가운데 접기 | **추천** |\n\n정할 것\n1. 새 안으로 갈까요? 추천: 새 안. 넓은 화면에서 이름 열이 안 잘립니다.");
   for(var i=0;i<6;i++)M(0,60*18+i*7,i%2?"팀장 → 사용자":"사용자 → 팀장",i%2?"답":"지시",i%2?"확인했습니다. "+["dev 에 올렸습니다.","팀원에게 넘겼습니다.","내일 아침에 다시 보겠습니다."][i>>1]:["dev 에 올려 줘","가입 비교 화면 마저 해 줘","오늘은 여기까지"][i>>1]);
-  M(0,60*18+50,"팀장 → 사용자","답","배포 순서를 적었습니다.","배포 순서를 적었습니다.\n\n```\nnpm ci\nnpm test\n```\n\n- 검사가 끝나면 `release/v1.2.0` 에 합칩니다\n- 앱 파일은 바뀌지 않아 **앱 새 판은 필요 없습니다**\n\n"+Array(14).join("이어지는 설명 줄입니다. 긴 답은 처음 몇 줄만 보이고 더 보기로 펼칩니다.\n"));
+  M(0,60*18+50,"팀장 → 사용자","답","배포 순서를 적었습니다.","배포 순서를 적었습니다.\n\n```\nnpm ci\nnpm test\n```\n\n- 검사가 끝나면 `release/v1.2.0` 에 합칩니다\n- 앱 파일은 바뀌지 않아 **앱 새 판은 필요 없습니다**\n\n"+Array(14).join("이어지는 설명 줄입니다. 긴 답도 접지 않고 다 보입니다.\n"));
   var left=50-[].concat.apply([],Object.keys(demoFeed).map(function(k){return demoFeed[k]})).length;
   for(var n=0;n<left;n++){var no=90+n%10,m=n*13+5,r=n%4;M(no,m,r===0?"팀장 → 팀원":r===1?"팀원 → 팀장":r===2?"사용자 → 팀장":"팀장 → 사용자",r===0?"지시":r===1?"소식":r===2?"지시":"답",
     r===0?"[조사] 원인 찾아서 알려 줘":r===1?"[고치기] 원인은 정렬 기준이 날짜 대신 이름인 것입니다. 고치는 중입니다.":r===2?"이거 언제 끝나?":"30분 안에 끝납니다. 검사까지 마치면 이 카드에 알리겠습니다.")}
