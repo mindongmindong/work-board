@@ -646,6 +646,8 @@ def say_to_lead(no, title, text, act, full="", pics=()):
 
 
 class Handler(SimpleHTTPRequestHandler):
+    # Markdown and text as UTF-8 text, so a browser shows them instead of downloading
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".md": "text/plain; charset=utf-8", ".txt": "text/plain; charset=utf-8"}
     def __init__(self, *a, **kw):
         super().__init__(*a, directory=HERE, **kw)
 
@@ -680,6 +682,13 @@ class Handler(SimpleHTTPRequestHandler):
             except (BrokenPipeError, ConnectionResetError, OSError):
                 return
         if self.path.startswith("/f/"):
+            # a Markdown file opens in the document viewer; the viewer itself asks for ?raw=1 (plain text)
+            bare, _, query = self.path.partition("?")
+            if bare.endswith(".md") and "raw=1" not in query.split("&"):
+                self.send_response(302)
+                self.send_header("Location", "/doc.html?f=" + bare)
+                self.end_headers()
+                return
             self.directory = FEATURES  # translate_path drops ".." parts, so nothing outside FEATURES is served
             self.path = self.path[2:]
         return super().do_GET()

@@ -185,7 +185,7 @@ BOARD_PROJECT=~/작업/프로젝트 BOARD_PORT=7050 bash install.sh
 | `worktrees` | 팀원 워크트리가 있는 git 저장소(또는 저장소들이 있는 폴더) | 없음 |
 | `repo` · `me` · `twg` | Bitbucket 저장소 · 내 이름 · twg 위치 | 비면 PR 안 봄 |
 | `envs` | 가지가 닿는 환경(그래프의 배포 환경 칸) | `develop → dev`, `release/ → staging(기다림)` |
-| `features` | 현황판 `/f/` 로 보일 시안 · 캡처 폴더 | 이 폴더의 `features` |
+| `features` | 현황판 `/f/` 로 보일 시안 · 캡처 · 문서 폴더. html 은 그대로, md 는 문서 보기(`doc.html`)로 열림 | 이 폴더의 `features` |
 | `orca` · `run` · `lead` | orca 방식의 명령 위치 · 실행 ID · 팀장 창 | |
 | `port` | 서버 포트 | 7050 |
 
@@ -216,6 +216,7 @@ bash <이 폴더>/uninstall.sh
 | --- | --- |
 | `server.py` | 서버. 카드 · 대화 · 팀원 목록 · PR 을 읽고 씁니다 |
 | `index.html` · `graph.*` · `office.*` · `chat.*` · `kinds.js` | 화면(그래프 · 칸반 · 사무실 · 채팅) |
+| `doc.html` · `md.js` | 마크다운 문서 보기 · 채팅과 같이 쓰는 마크다운 그리기 |
 | `kinds.json` | 일 종류와 단계 목록 |
 | `board.sh` | 팀원이 현황판에 알리는 명령(plain) |
 | `reply.sh` | 팀장이 카드에 답을 붙이는 명령 |

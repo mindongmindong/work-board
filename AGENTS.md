@@ -67,7 +67,8 @@ redraws within a second. Shape:
 - `dispatch` (orca): the Orca dispatch ids of the workers on this card. Put them in when you start a worker.
 - `pr`: PR numbers (only when `config.json` names a Bitbucket `repo`). The server writes a merge at the front of `short`
   (「develop 합침(#N)」) and finds a worker's PR from its worktree's branch.
-- `links`: buttons on the card. `/f/...` serves files from the features folder set in `config.json`.
+- `links`: buttons on the card. `/f/...` serves files from the features folder set in `config.json`; a `.md` link opens
+  in the document viewer (`doc.html`), `?raw=1` gives the plain text.
 - `env` (optional): an environment name from `config.json` `envs` for deploy cards; they show in the 배포 환경 column.
 - `since`: when `state` last changed. Update it whenever you change `state`.
 - Optional top-level `now`: `{"steps": [{"pr": 123}, {"worker": "login-fix"}]}` (`dispatch` in orca mode) — the steps
