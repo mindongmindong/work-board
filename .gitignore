@@ -10,6 +10,9 @@
 !/reply.sh
 !/mirror-hook.py
 !/inbox-hook.py
+!/lead-hook.py
+!/connect.py
+!/setup-test.py
 !/install.sh
 !/uninstall.sh
 !/kinds.json

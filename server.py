@@ -79,6 +79,17 @@ LEAD_LOG = CFG["lead_log"]
 ENV = dict(os.environ, PATH="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", "/usr/bin:/bin"))
 
 
+def reload_links():
+    """The lead's Run and transcript place change while the server runs (connect.py, lead-hook.py write them)."""
+    global RUN, LEAD_LOG
+    try:
+        json.load(open(os.path.join(HERE, "config.json")))
+    except Exception:
+        return  # half-written by hand: keep what works
+    c = load_config()
+    RUN, LEAD_LOG, CFG["lead"] = c["run"], c["lead_log"], c["lead"]
+
+
 def sh_json(*cmd):
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=60, env=ENV).stdout
@@ -707,7 +718,8 @@ def sync_cards(live):
     by_src = {p.get("src"): p["id"] for p in live.get("prs", []) if p.get("src")}
     disp_branch = {}
     for w in live.get("workers", []):
-        path = w.get("path") if os.path.isabs(w.get("path") or "") else os.path.join(CFG["worktrees"], w.get("folder", ""))
+        path = (w.get("path") or "").split("::")[-1]  # Orca writes 「<repo id>::<folder>」
+        path = path if os.path.isabs(path) else os.path.join(CFG["worktrees"], w.get("folder", ""))
         r = subprocess.run(["git", "-C", path, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True)
         if r.returncode == 0:
             disp_branch[w.get("dispatch")] = r.stdout.strip()
@@ -759,7 +771,7 @@ def sync_cards(live):
 
 def collector():
     while True:
-        for job in (sync_mail, sync_now):
+        for job in (reload_links, sync_mail, sync_now):
             try:
                 job()
             except Exception:
@@ -1774,7 +1786,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(403)
             return
         name = self.path.split("?")[0].lstrip("/")
-        if name in ("config.json", "lead.txt", "inbox.jsonl", "inbox.cursor", "agents.json") or name.endswith(".py") or name.endswith(".sh"):
+        if name in ("config.json", "lead.txt", "inbox.jsonl", "inbox.cursor", "agents.json", "lead.seen") or name.endswith(".py") or name.endswith(".sh"):
             self.send_error(404)  # this machine's settings and the lead's inbox are not pages
             return
         if name in ("lead-live", "lead-live/img", "worker-live", "worker-live/img", "worker-log", "worker-log/img"):

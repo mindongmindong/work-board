@@ -129,6 +129,8 @@ python3 server.py                          # http://127.0.0.1:7051 에서 확인
 
 켜져 있는 현황판의 `config.json` 을 그대로 베끼지 않습니다. 그러면 시험 서버도 진짜 팀장에게 말을 보내고 진짜 카드를 고칩니다.
 
+설치 · 점검 · 훅을 고쳤으면 `python3 setup-test.py` 를 돌립니다(20초쯤).
+
 다 되면 main 에 합치고, 켜져 있는 현황판 서버를 다시 켭니다. 카드 · 대화 · 설정 파일은 저장소에 올라가지 않습니다(`.gitignore` 가 코드 파일만 허용).
 
 ## 에이전트 연결 방식 두 가지
@@ -164,60 +166,75 @@ plain 에서 현황판은 팀원에게 말을 전하지 않습니다. 팀장의 
 
 ## 준비물
 
-- python3: 맥에 기본으로 있습니다. 없다고 나오면 터미널에서 `xcode-select --install` 을 실행하세요.
+- 맥, python3(없으면 터미널에서 `xcode-select --install`), Claude Code.
+- orca 방식이면 Orca 앱. **켜 둔 채로** 설치합니다. 번호나 창 주소를 미리 알아 둘 필요는 없습니다.
 - plain · tmux 방식이면 tmux(`brew install tmux`).
-- orca 방식이면 Orca 앱, 팀장이 쓰는 Orca 실행 ID(`run_…`), 팀장 창 주소(`orca_session_id:…`).
-- PR 을 보려면 twg(Bitbucket 읽기)와 저장소 이름(`작업공간/저장소`), Bitbucket 에 보이는 내 이름. 없으면 PR 칸만 비고 나머지는 됩니다.
+- PR 을 보려면 twg(Bitbucket 읽기)를 설치하고 `twg login`. 없으면 PR 칸만 비고 나머지는 됩니다.
 
 ## 설치
 
-1. 이 저장소를 계속 둘 곳에 받습니다. 이 폴더가 그대로 현황판이 됩니다. 나중에 옮기면 설치를 다시 해야 합니다.
-2. 터미널에서 실행합니다.
+팀장 창(사람과 이야기할 에이전트 창)을 그 프로젝트 폴더에서 먼저 열고 한마디 해 둡니다. 그래야 설치가 그 창을 찾습니다.
+그다음 터미널에서 한 줄을 실행합니다.
 
-   ```sh
-   bash <이 폴더>/install.sh
-   ```
+```sh
+git clone <이 저장소 주소> ~/work-board && bash ~/work-board/install.sh
+```
 
-3. 묻는 값을 넣습니다. 연결 방식(plain · orca), plain 이면 전달 방법(hook · tmux)을 먼저 묻습니다.
-   대괄호 안 값이 기본값이고, Enter 만 누르면 그 값을 씁니다.
-   어느 프로젝트를 볼지도 여기서 정합니다(아래 「어느 프로젝트를 보는지」).
-4. 끝나면 `http://127.0.0.1:7050/` 을 브라우저로 엽니다.
-5. 팀장 창에 한 번 말합니다: 「`<이 폴더>/AGENTS.md` 를 읽고 그대로 현황판을 관리해 줘」.
+- 데스크탑 · 문서 · 다운로드 · iCloud 폴더에는 두지 마세요. 맥이 저절로 켜지는 프로그램의 읽기를 막습니다. 거기서 실행하면 설치가 멈추고 옮기는 명령을 알려 줍니다.
+- 묻는 것은 연결 방식, 팀장 프로젝트 폴더, 팀장 창과 Orca 실행(orca) 또는 전달 방법(plain), Bitbucket 저장소와 내 이름입니다.
+  폴더 · 창 · 실행 · 이름은 찾은 것을 번호로 보여 줍니다. 후보가 하나뿐이면 Enter 만 누르면 됩니다. 모르면 비워도 되고, 끝의 점검이 짚어 줍니다.
+- 팀원 폴더, 팀장 대화 기록 자리, 포트는 저절로 정합니다.
+- 끝에 「팀장에게 시험 말을 보낼까요?」에 「예」라고 하면 진짜로 말이 가는지까지 봅니다. 묻지 않고 보내지는 않습니다.
+- 이미 열려 있던 팀장 창에는 한 번만 말합니다: 「`~/work-board/AGENTS.md` 를 읽고 그대로 현황판을 관리해 줘」. 새로 연 창과 대화가 요약된 뒤에는 저절로 다시 읽습니다.
+
+### 점검 읽는 법
+
+설치 끝에 저절로 돌고, 언제든 `~/work-board/board.sh doctor` 로 다시 볼 수 있습니다. 읽기만 합니다.
+
+```
+됨     팀장에게 말 보내기: 「앱 팀장」 창(…a1b2)
+안 됨  팀원 목록: 팀장의 Orca 실행(run) 번호가 비어 있음
+       → 고치는 방법
+안 씀  Bitbucket 읽기: 저장소를 안 적음(PR · 파이프라인 안 봄)
+```
+
+- 「안 됨」이 하나라도 있으면 설치는 「켜졌지만 아직 연결 안 됨: …」으로 끝납니다. → 줄대로 고치고 다시 점검하세요.
+- 「안 씀」은 고르지 않은 기능이라 그대로 두어도 됩니다. 「(없어도 현황판은 됨)」도 급하지 않습니다.
+- `install.sh` 를 다시 실행하면 안 된 것만 다시 묻습니다. 다 다시 정하려면 `install.sh --all`. 서비스와 훅은 겹치지 않습니다.
+- 꼭 필요한 다섯(서버 · 팀장 훅 · 팀장에게 말 보내기 · 팀원 목록 · 카드 파일) 가운데 안 된 것이 있으면 끝 코드가 1입니다.
+
+### 안 될 때
+
+| 증상 | 까닭 | 고치는 법 |
+| --- | --- | --- |
+| 화면이 안 열림 | 서버가 꺼졌거나 폴더가 맥이 막는 자리에 있음 | 점검의 「서버」 줄. 그래도 안 되면 `server.log` |
+| 현황판에 쓴 말에 팀장이 답하지 않음(orca) | 적힌 팀장 창이 닫힘 | 새 팀장 창에 아무 말이나 한 번. 옛 창이 아직 열려 있으면 새 팀장에게 「`board.sh lead` 실행해 줘」 |
+| 현황판에 쓴 말에 팀장이 답하지 않음(plain · hook) | 쉬는 팀장은 깨우지 못함 | 팀장 창에 아무 말이나 한 번 |
+| 팀장 답이 현황판에 안 보임 | 훅이 없거나 다른 폴더에서 연 창임 | 점검의 「팀장 훅」 줄에 나온 폴더에서 팀장을 열기. 이미 열려 있었으면 닫고 새로 열기 |
+| 팀원이 안 보임(orca) | 실행(run)이 비었거나 옛 것임 | 팀장에게 「`board.sh lead` 실행해 줘」 |
+| 팀원이 안 보임(plain) | 팀원이 알린 적이 없음 | 팀장에게 「팀원에게 `board.sh` 로 알리라고 해 줘」 |
+| 내 PR 이 안 보임 | 이름이 Bitbucket 표시 이름과 다르거나 로그인이 풀림 | `twg login`, `install.sh --all` 에서 이름 다시 고르기 |
+| 카드가 안 뜨거나 이상함 | 카드 파일이 깨짐 | 점검의 「카드 파일」 줄을 팀장에게 그대로 붙여 넣기 |
 
 ### 어느 프로젝트를 보는지
 
-현황판 코드에는 프로젝트가 정해져 있지 않습니다. 설치 때 넣는 세 값이 현황판을 한 프로젝트에 잇습니다.
+현황판 하나는 팀장 창 하나를 봅니다. 설치 때 고른 **팀장 프로젝트 폴더**가 기준입니다.
 
-| 설치 때 묻는 것 | 넣는 값 | 쓰는 곳 |
-| --- | --- | --- |
-| 팀장 창이 일하는 프로젝트 폴더(`BOARD_PROJECT`) | 팀장 에이전트를 띄우는 폴더 | 그 폴더의 `.claude/settings.local.json` 에 훅을 넣습니다. 이 폴더에서 띄운 팀장만 현황판과 말을 주고받습니다. |
-| 팀원 워크트리가 있는 곳(`BOARD_WORKTREES` → `worktrees`) | 팀원 워크트리를 만드는 git 저장소, 또는 저장소 여럿이 든 폴더 | 팀원 폴더와 가지를 찾습니다. |
-| Bitbucket 저장소(`BOARD_REPO` → `repo`) | `작업공간/저장소` | 그 저장소의 PR 과 파이프라인을 읽어 카드에 붙입니다. 하나만 넣을 수 있습니다. |
+- 그 폴더의 `.claude/settings.local.json` 에 훅을 넣습니다. 있던 설정은 그대로 두고, 고치기 전에 사본(`settings.local.json.bak-날짜`)을 남깁니다.
+  - `mirror-hook.py`(Stop): 팀장이 답을 마칠 때마다 그 답을 현황판에 붙입니다.
+  - `lead-hook.py`(SessionStart · UserPromptSubmit): 새 창 · 요약 뒤에 `AGENTS.md` 를 다시 읽게 합니다. orca 방식에서는 적힌 팀장 창이 닫혔을 때, 이 폴더에서 사람이 말을 건 창을 새 팀장 창으로 적습니다. 팀원 창은 적지 않고, 옛 창이 아직 열려 있으면 바꾸지 않습니다.
+  - `inbox-hook.py`(UserPromptSubmit · Stop): plain · hook 방식일 때만. 현황판에서 온 말을 팀장에게 보여 줍니다.
+- 팀원 폴더(`worktrees`)는 plain 이면 그 저장소, orca 면 Orca 가 워크트리를 만드는 폴더입니다. 다르면 `BOARD_WORKTREES` 로 정합니다.
+- 프로젝트를 바꾸려면 `install.sh --all`. 두 프로젝트를 같이 보려면 이 저장소를 다른 폴더에 하나 더 받아 설치합니다(포트는 빈 것을 권합니다).
 
-- 현황판 하나는 팀장 창 하나를 봅니다. 프로젝트를 바꾸려면 설치를 다시 해서 위 값을 바꿉니다.
-- 두 프로젝트를 동시에 보려면 이 저장소를 다른 폴더에 하나 더 받고, 다른 포트로 따로 설치합니다.
-- 팀원에게는 팀장이 일을 맡길 때 어느 저장소의 어느 워크트리에서 일할지 정해 줍니다(「워크트리」).
-
-설치 대본이 하는 일
-
-- 필요한 도구가 있는지 봅니다. 없으면 무엇을 하라고 한 줄로 알려 줍니다.
-- 넣은 값을 이 폴더의 `config.json` 에 씁니다. 있던 다른 값은 그대로 둡니다. 값을 바꾸려면 설치를 다시 하면 됩니다.
-- 현황판 서버를 맥 서비스(launchd)로 켭니다. 맥에 로그인할 때마다 저절로 켜집니다.
-- 팀장 프로젝트의 `.claude/settings.local.json` 에 훅을 더합니다.
-  - 답 옮기기(`mirror-hook.py`, Stop): 팀장이 답을 마칠 때마다 그 답을 현황판에 붙입니다.
-  - 받은 말(`inbox-hook.py`, UserPromptSubmit · Stop): plain · hook 방식일 때만. 현황판에서 온 말을 팀장에게 보여 줍니다.
-  - 있던 설정은 지우지 않고 더하기만 합니다. 고치기 전에 사본(`settings.local.json.bak-날짜`)을 남깁니다.
-
-여러 번 실행해도 서비스와 훅이 겹치지 않습니다.
-
-묻지 않고 설치하려면 값을 앞에 붙입니다.
+### 묻지 않고 설치하기
 
 ```sh
-BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_WORKTREES=~/작업/프로젝트 \
-BOARD_PROJECT=~/작업/프로젝트 BOARD_PORT=7050 bash install.sh
+BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로젝트 bash install.sh
 ```
 
-그 밖의 값: `BOARD_TMUX`(tmux 창), `BOARD_ORCA` · `BOARD_RUN` · `BOARD_LEAD`(orca), `BOARD_REPO` · `BOARD_NAME` · `BOARD_TWG`(PR), `BOARD_FEATURES`(시안 폴더).
+그 밖의 값: `BOARD_PORT`, `BOARD_WORKTREES`, `BOARD_TMUX`(tmux 창), `BOARD_ORCA` · `BOARD_RUN` · `BOARD_LEAD`(orca), `BOARD_REPO` · `BOARD_NAME` · `BOARD_TWG`(PR), `BOARD_FEATURES`(시안 폴더), `BOARD_LEAD_LOG`(대화 기록 자리), `BOARD_TEST=1`(시험 말도 보냄).
+주지 않은 값은 후보가 하나뿐일 때만 저절로 넣고, 여럿이면 비워 두고 점검이 짚습니다.
 
 ## 설정(`config.json`)
 
@@ -231,12 +248,13 @@ BOARD_PROJECT=~/작업/프로젝트 BOARD_PORT=7050 bash install.sh
 | `quiet_minutes` | 이만큼 소식이 없으면 쉬는 팀원 | 15 |
 | `usage` | Claude 사용량을 읽을 파일. `""`이면 안 보임 | `~/Library/Application Support/orca/orca-usage-readings.json` |
 | `notify` | hook 방식에서 맥 알림을 띄울지 | `true` |
+| `project` | 팀장 프로젝트 폴더(훅을 넣은 곳). 설치가 씀 | 없음 |
 | `worktrees` | 팀원 워크트리가 있는 git 저장소(또는 저장소들이 있는 폴더) | 없음 |
 | `repo` · `me` · `twg` | Bitbucket 저장소 · 내 이름 · twg 위치 | 비면 PR 안 봄 |
 | `envs` | 가지가 닿는 환경(그래프의 배포 환경 칸) | `develop → dev`, `release/ → staging(기다림)` |
 | `features` | 현황판 `/f/` 로 보일 시안 · 캡처 · 문서 폴더. html 은 그대로, md 는 문서 보기(`doc.html`)로 열림 | 이 폴더의 `features` |
-| `orca` · `run` · `lead` | orca 방식의 명령 위치 · 실행 ID · 팀장 창 | |
-| `lead_log` | 팀장 Claude Code 대화 기록(JSONL) 위치. 폴더나 glob(예: `~/.claude/projects/<팀장 폴더>/*.jsonl`). 넣으면 대화창 · 사무실 보기에 「읽고 답을 쓰는 중」 대신 팀장이 지금 하는 일이 보입니다(`/lead-live`). orca 방식이면 카드 방 · 팀원 자리에 그 팀원이 하는 일도 보입니다(`/worker-live`). 명령 원문 · 도구 결과 · 파일 내용은 내보내지 않고 명령 설명 · 파일 이름 · 중간 글만 보입니다 | 비면 안 봄 |
+| `orca` · `run` · `lead` | orca 방식의 명령 위치 · 실행 ID · 팀장 창. 창은 `lead.txt` 가 먼저이고, 둘 다 `board.sh lead` 나 훅이 저절로 고침 | |
+| `lead_log` | 팀장 Claude Code 대화 기록(JSONL) 위치. 폴더나 glob(예: `~/.claude/projects/<팀장 폴더>/*.jsonl`). 넣으면 대화창 · 사무실 보기에 「읽고 답을 쓰는 중」 대신 팀장이 지금 하는 일이 보입니다(`/lead-live`). orca 방식이면 카드 방 · 팀원 자리에 그 팀원이 하는 일도 보입니다(`/worker-live`). 명령 원문 · 도구 결과 · 파일 내용은 내보내지 않고 명령 설명 · 파일 이름 · 중간 글만 보입니다 | 설치가 찾아 넣음. 비면 안 봄 |
 | `port` | 서버 포트 | 7050 |
 
 ## 켜고 끄기
@@ -248,7 +266,7 @@ BOARD_PROJECT=~/작업/프로젝트 BOARD_PORT=7050 bash install.sh
 
 ## 새 판 받기
 
-`git pull` 한 뒤 「끄기」 → 「켜기」 하세요. 카드 · 대화 · 설정(`status.json` · `feed.json` · `config.json` 등)은
+`git pull` 한 뒤 `install.sh` 를 다시 실행하세요. 새로 생긴 훅을 넣고 서버를 다시 켭니다. 카드 · 대화 · 설정(`status.json` · `feed.json` · `config.json` 등)은
 `.gitignore` 로 저장소 밖에 있어 지워지지 않습니다.
 
 ## 지우기
@@ -271,9 +289,11 @@ bash <이 폴더>/uninstall.sh
 | `theme.js` | 화면 밝기(컴퓨터 설정에 맞춤 · 밝게 · 어둡게). 화면을 그리기 전에 정하고, 열려 있는 다른 화면도 함께 바꿈 |
 | `lightbox.js` | 그림 크게 보기: 대화 · 서류함 · 사무실의 그림 링크를 새 탭 대신 딤 위에 띄움(Esc · 딤 누르기로 닫기, ← → 로 같은 말의 그림 넘기기, 「새 탭으로 열기」) |
 | `kinds.json` | 일 종류와 단계 목록 |
-| `board.sh` | 팀원이 현황판에 알리는 명령(plain) |
+| `board.sh` | 팀원이 현황판에 알리는 명령(plain), `doctor` 점검, `lead` 팀장 창 적기 |
+| `connect.py` | 창 · 실행 · 폴더 · 이름 후보 찾기, 연결 점검(`board.sh doctor`), 팀장 창 적기(`board.sh lead`) |
 | `reply.sh` | 팀장이 카드에 답을 붙이는 명령(`--as <이름>` 이면 카드 팀원 이름으로) |
-| `mirror-hook.py` · `inbox-hook.py` | 팀장 Claude Code 훅(답 옮기기 · 받은 말) |
+| `mirror-hook.py` · `inbox-hook.py` · `lead-hook.py` | 팀장 Claude Code 훅(답 옮기기 · 받은 말 · 규칙 다시 읽기와 팀장 창 적기) |
 | `install.sh` · `uninstall.sh` | 설치 · 지우기 |
+| `setup-test.py` | 설치 · 점검 시험. 빈 HOME 에서 가짜 launchctl · orca 로 돌아 켜진 현황판을 건드리지 않음 |
 | `AGENTS.md` | 팀장 에이전트가 읽는 안내 |
 | `status.example.json` · `config.example.json` | 빈 카드 파일 · 설정 보기 |

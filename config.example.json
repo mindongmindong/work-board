@@ -4,6 +4,7 @@
  "tmux_target": "lead",
  "quiet_minutes": 15,
  "notify": true,
+ "project": "~/work/my-project",
  "worktrees": "~/work/my-project",
  "features": "",
  "repo": "",
