@@ -95,11 +95,10 @@ function waited(it){var x=since(it);if(!x)return "";var a=new Date(x),b=new Date
 function heldWord(it){return it.decide||it.state==="wait"?"결정":"직접 할 일"}
 function clean(s){return String(s||"").replace(/\bctx_[0-9a-f]+\b/g,"").replace(/\b[0-9a-f]{7,40}\b/g,"").replace(/[ \t]{2,}/g," ").trim()}
 // 정할 것: one part for the 결정함 (사장 책상) and the card room head. The question in one line; one button per choice
-// (a small picture when the lead gave one, 추천 marked) that sends the pick at once; the reasons (why) in one line,
-// 더 보기 opens the rest; 비교 보기 opens the card's comparison page in the board's modal; 「A로 정하기」 picks the
+// (a small picture when the lead gave one, 추천 marked) that sends the pick at once; the reasons (why),
+// shown whole, nothing cut (user 12-22); 비교 보기 opens the card's comparison page in the board's modal; 「A로 정하기」 picks the
 // recommended choice; a one-line box says something else. Every answer here goes to the 팀장, who wrote the question,
 // whatever room it is pressed in, and names the card and the choice (「112번: 결정 A(할 일 먼저)」).
-var WHYOPEN={};
 function decideParts(it){var c=window.BoardKinds&&BoardKinds.choices?BoardKinds.choices(it):null,d=clean(it.decide||"");
   if(c)return {c:c,q:c.own?d:(c.title?c.title+": ":"")+"어느 안으로 할까요?",rec:""};
   var m=/[(\s,·]*추천\s*[:：]?\s*([^)/?]+?)\s*[)]?\s*$/.exec(d)||/추천\s*[:：]\s*([^/?.]+)/.exec(d);
@@ -116,8 +115,7 @@ function decHtml(it){var p=decideParts(it),c=p.c,no=it.no,r=c?c.opts.filter(func
     if(c.more)h+='<div class="pm">그리고: '+e(c.more)+'</div>'}
   else if(p.rec)h+='<div class="drec"><span class="bdg">추천</span>'+e(p.rec)+'</div>';
   var why=String(it.why||"").trim();
-  if(why){var op=!!WHYOPEN[no],ls=why.split(/\n+/),long=ls.length>1;
-    h+='<div class="dzw'+(op?" open":"")+'"><span class="st">근거</span><div class="wt">'+(op?ls.map(e).join("<br>"):e(ls[0]))+'</div>'+(long?'<button type="button" class="lnk2" data-why="'+no+'" aria-expanded="'+op+'">'+(op?"접기":"더 보기")+'</button>':'')+'</div>'}
+  if(why)h+='<div class="dzw"><span class="st">근거</span><div class="wt">'+why.split(/\n+/).map(e).join("<br>")+'</div></div>';
   var main=r?'<button type="button" class="cb pri sm" data-go="'+e(r.v)+'" data-no="'+no+'">'+e(r.v)+ro(r.v)+' 정하기</button>':
     !c&&p.rec?'<button type="button" class="cb pri sm" data-act="추천대로 해" data-no="'+no+'">추천대로 해</button>':'';
   h+='<div class="dacts acts">'+(it.compare?'<a class="cb out sm" href="'+e(it.compare)+'" target="_blank" rel="noopener" data-view>비교 보기</a>':'')+'<span class="sp"></span><button type="button" class="lnk2" data-act="보류" data-no="'+no+'">보류</button>'+main+'</div>'+
@@ -614,10 +612,8 @@ GRIP.addEventListener("dblclick",function(){setW(null,true)});
 GRIP.addEventListener("keydown",function(e){var cur=P.getBoundingClientRect().width;if(e.key==="ArrowLeft"){e.preventDefault();setW(cur+20,true)}else if(e.key==="ArrowRight"){e.preventDefault();setW(cur-20,true)}});
 
 setOpen(OPEN);setMode(MODE==="list"||MODE==="mine"?MODE:"conv");if(window.boardSelect)window.boardSelect(CONV);if(DEMO&&window.last)draw();
-// the decision part: a choice sends at once; 더 보기 opens the reasons; the one-line box sends other words (all to the 팀장)
-document.addEventListener("click",function(ev){var w=ev.target.closest&&ev.target.closest("[data-why]");
-  if(w){ev.stopPropagation();ev.preventDefault();WHYOPEN[w.dataset.why]=!WHYOPEN[w.dataset.why];drawCard();drawMine();return}
-  var b=ev.target.closest&&ev.target.closest("[data-go]");if(!b)return;ev.stopPropagation();ev.preventDefault();
+// the decision part: a choice sends at once; the one-line box sends other words (all to the 팀장)
+document.addEventListener("click",function(ev){var b=ev.target.closest&&ev.target.closest("[data-go]");if(!b)return;ev.stopPropagation();ev.preventDefault();
   var no=+b.dataset.no,it=item(no);if(!it||!it.decide)return;var c=BoardKinds.choices(it),o=c&&c.opts.filter(function(x){return x.v===b.dataset.go})[0];if(!o)return;
   [].forEach.call(b.closest(".dz").querySelectorAll("button,input"),function(x){x.disabled=true});ASK=false;
   send({cid:cid(),no:no,text:"결정 "+o.v+(o.label?"("+o.label+")":""),act:o.v,answer:!c.more,to:"lead",pick:{v:o.v,label:o.label,rec:o.rec},imgs:[]})},true);

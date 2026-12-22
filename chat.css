@@ -392,7 +392,7 @@ body.chat-resizing iframe{pointer-events:none}
 .dz{display:flex;flex-direction:column;gap:10px}
 .dz .dq{font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
 .dzo{display:flex;flex-direction:column;gap:6px}
-.dzo.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.dzo.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px}
 .dzc{display:flex;align-items:stretch;gap:6px;min-width:0}
 .dzo.pics .dzc{flex-direction:column;gap:6px}
 .dzt{display:block;aspect-ratio:16/10;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);overflow:hidden;background:var(--ds-color-bg-subtle)}

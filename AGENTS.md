@@ -75,7 +75,7 @@ redraws within a second. Shape:
   `"rec": "A"` on the card). With `options`, write `decide` as the question alone in one line (「홈 첫 화면을 어느 안으로 할까요?」).
   Without `options` the board reads the choices from `decide` when it is written as 「안 A(…) / 안 B(…)? 추천: B」 or
   「제목: A …(추천) / B …」, and shows the text with 「추천대로 해」 otherwise.
-- `why` (optional, with `decide`): the reasons, one or two lines (newlines allowed). The first line shows; 더 보기 opens the rest.
+- `why` (optional, with `decide`): the reasons, one or two lines (newlines allowed). Shown whole, never cut.
 - `compare` (optional, with `decide`): the comparison page (지금 vs 안), opened in the board's modal by 「비교 보기」.
   The decision shows the same way in the 결정함 (the office's 사장 desk) and at the top of the card's room. Every choice
   pressed reaches you, never the card's worker, as an `[현황판] N번:` message:
