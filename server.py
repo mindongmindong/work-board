@@ -899,7 +899,7 @@ RECENT = {}
 # with "Content-Security-Policy: sandbox", so its scripts run in an origin of their own and cannot call /say or /reply.
 UPLOADS = os.path.join(HERE, "uploads")
 UPLOAD_NAME = r"uploads/[0-9]{8}-[0-9]{6}-[0-9a-f]{8}\.(png|jpg|webp|html)"
-HTML_MAX = 5 * 1024 * 1024
+HTML_MAX = 50 * 1024 * 1024
 SANDBOX_CSP = "sandbox allow-scripts allow-forms allow-modals allow-popups"
 
 

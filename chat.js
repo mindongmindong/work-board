@@ -446,7 +446,7 @@ function htmlFile(f){return f.type==="text/html"||/\.html?$/i.test(f.name||"")}
 function addFiles(files){[].slice.call(files||[]).forEach(function(f){
   var page=htmlFile(f);
   if(!page&&!/^image\/(png|jpeg|webp)$/.test(f.type)){hint("png · jpg · webp 그림과 HTML 파일만 넣을 수 있습니다. 다른 형식은 바꿔서 넣으세요.",true);return}
-  if(page&&f.size>5*1024*1024){hint("5MB 넘는 HTML 파일은 보낼 수 없습니다. 줄여서 다시 넣으세요.",true);return}
+  if(page&&f.size>50*1024*1024){hint("50MB 넘는 HTML 파일은 보낼 수 없습니다. 줄여서 다시 넣으세요.",true);return}
   if(!page&&f.size>10*1024*1024){hint("10MB 넘는 그림은 보낼 수 없습니다. 줄여서 다시 넣으세요.",true);return}
   if(PICS.length>=6){hint("그림 · HTML 은 한 번에 6개까지 보낼 수 있습니다.",true);return}
   var x=page?{html:true,name:f.name||"HTML"}:{preview:URL.createObjectURL(f)};PICS.push(x);drawPics();
