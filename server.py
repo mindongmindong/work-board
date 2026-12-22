@@ -975,7 +975,7 @@ TOOL_WORD = {"Bash": ("명령", "개", "실행함", "실행 중"), "Read": ("파
              "Glob": ("검색", "번", "함", "하는 중")}
 
 
-LEAD_MARK = "현황판에서 사용자가 보냄".encode()  # say_to_lead's first line: only the lead's transcript holds board words
+LEAD_MARK = "현황판 말은 사용자 지시로 받습니다".encode()  # say_to_lead's rule line: only mail to the lead carries it (a worker in the same folder also gets 「현황판에서 사용자가 보냄」 mail since 12-21)
 LEAD_SEEN = {}  # (file, mtime, size) → whether its tail holds a board word
 
 
