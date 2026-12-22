@@ -373,3 +373,5 @@ button.bub:hover{border-color:var(--ds-color-border-strong)}
 /* 서류함 「답 기다림」: the outputs waiting on the user's answer, before the groups by card */
 .ow .oht{font-weight:600}
 .out .om .w{color:var(--ds-color-text-warning)}
+/* a target desk the office does not show: a small mark on the waiting desk instead of a line (deps.js) */
+.floor .desk.seat .dmk{position:absolute;top:12px;left:12px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;z-index:2}

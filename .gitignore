@@ -31,6 +31,7 @@
 !/doc.html
 !/md.js
 !/canvas.js
+!/deps.js
 # office pictures: only our own penguins are tracked; art/local is this computer's own pictures
 !/art/
 /art/*

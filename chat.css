@@ -58,9 +58,9 @@ body.chat-open .chat-panel{display:flex}
 .chat-card{flex:none;padding:4px 20px;border-bottom:1px solid var(--ds-color-border-subtle);font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
 .chat-card .ci{display:flex;align-items:center;gap:12px;height:32px;min-width:0;white-space:nowrap}
 .chat-card .st{flex:none}
-.chat-card .o{display:inline-flex;align-items:center;gap:6px;flex:0 1 auto;min-width:56px}
+.chat-card .o{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;max-width:132px;min-width:0}
 .chat-card .o span{overflow:hidden;text-overflow:ellipsis}
-.chat-card .cll{flex:0 1 auto;min-width:72px;overflow:hidden;text-overflow:ellipsis;color:var(--ds-color-text-base);text-decoration:underline;text-decoration-color:var(--ds-color-border-base);text-underline-offset:3px}
+.chat-card .cll{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ds-color-text-base);text-decoration:underline;text-decoration-color:var(--ds-color-border-base);text-underline-offset:3px}
 .chat-card .cll:hover{text-decoration-color:currentColor}
 .chat-card .cll:focus-visible,.chat-card .lnk:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px;border-radius:2px}
 .chat-card .q{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--ds-color-text-strong);font-weight:600}
@@ -357,3 +357,7 @@ body.chat-resizing iframe{pointer-events:none}
 .lnk2:hover{background:var(--ds-color-bg-subtle);color:var(--ds-color-text-base)}
 .lnk2:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
 .mq.md{display:flex;flex-direction:column;gap:6px}
+/* 기다림: the cards this one waits for (deps.js) */
+.chat-card .cdep{flex:none;color:var(--ds-color-text-subtle)}
+.chat-card .cdep .lnk{color:var(--ds-color-text-base)}
+.chat-card .cdep .lnk i,.chat-card .cx .lnk i{display:inline-block;width:16px;height:16px;margin-right:2px;vertical-align:-3px;background:center/contain no-repeat}

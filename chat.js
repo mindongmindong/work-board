@@ -189,10 +189,13 @@ function drawCard(){var c=$("chCard"),it=MODE==="conv"&&CONV&&!topicNo(CONV)?ite
   if(CARDNO!==it.no){CARDNO=it.no;INFO=ASK=false}
   if(!it.decide)ASK=false;
   var L=(WKS.filter(function(w){return w.data&&w.data.ok})[0]||{}).data||null;
-  var xs=linkList((it.links||[]).filter(forUser)),top=xs[0],st=stepOf(it),ow=owner(it),away=!!it.hidden,prs=it.pr||[],other=busyElse(it,ow),pg=progHtml(it,L);
+  var xs=linkList((it.links||[]).filter(forUser)),top=xs[0],st=stepOf(it),ow=owner(it),away=!!it.hidden,prs=it.pr||[],other=busyElse(it,ow),pg=progHtml(it,L),wt=window.BoardDeps?BoardDeps.live(it,items()):[],
+    depBtn=function(n,full){var x=item(n);return '<button type="button" class="lnk" data-goto="'+n+'"'+(full?'':' aria-label="'+e(n+"번 "+clean(x?x.title:""))+'"')+'>'+(full?'<i aria-hidden="true" style="background-image:url('+e(pengUrl(n))+')"></i>'+n+' '+e(clean(x?x.title:"")):n)+'</button>'};
   // the state itself is beside the title above (drawHead)
   var h='<div class="ci">'+(away?'<span class="bdg">치운 카드</span>':st?'<span class="st">'+e(st)+'</span>':'')+
     (ow?'<span class="o">'+(window.BoardKinds&&BoardKinds.face?BoardKinds.face(ow):"")+'<span>'+e(ow)+'</span></span>':'')+
+        // the cards this one waits for (status.json "after", deps.js): only their numbers here, the titles in 자세히
+    (wt.length?'<span class="cdep">기다림 '+wt.map(function(n){return depBtn(n)}).join(", ")+'</span>':'')+
     (top?'<a class="cll" href="'+e(top.href)+'" target="_blank" rel="noopener" data-view>'+e(top.label||top.href)+'</a>':'')+
     '<button type="button" class="cb ghost sm more" data-info aria-expanded="'+INFO+'">'+(INFO?"접기":"자세히")+'</button></div>';
   if(it.decide){var p=decideParts(it);h+='<div class="ci cq"><span class="st">정할 것</span><span class="q">'+(ASK?'':e(p.c&&p.c.title?p.c.title:p.q))+'</span>'+
@@ -202,6 +205,7 @@ function drawCard(){var c=$("chCard"),it=MODE==="conv"&&CONV&&!topicNo(CONV)?ite
     h+='<div class="cbody"><dl class="cx">'+
       row("지금",e(clean(it.short)))+
       row("단계",pg?e(st)+pg+stepList(it,L):"")+
+      row("기다림",wt.map(function(n){return depBtn(n,true)}).join("<br>"))+
       // one worker, several cards: say which card it is on now, and that this one comes after
       row("순서",other?e(ow)+'는 지금 <button type="button" class="lnk" data-goto="'+other.no+'">'+other.no+'번 「'+e(clean(other.title))+'」</button>을 하는 중입니다. 이 카드는 그다음입니다.':"")+
       row("답",it.decided?e(clean(it.answer))+(it.answerAt?' · '+e(it.answerAt.slice(11,16)):'')+'. 팀장이 반영하면 카드가 바뀝니다.':"")+

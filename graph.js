@@ -40,7 +40,7 @@ function drawGraph(root,d,L,SG){
   tasks.forEach(function(it){var STEPS=BoardKinds.shown(it),sg=stepOf(it),cur=STEPS.indexOf(sg),merged=sg==="합침",bad=held(it),h=SG[it.no]||{},K=BoardKinds.of(it);
     if(merged)cur=STEPS.length;
     var who=(it.workers||[]).join(", ")||String(it.who||"").replace(/\bctx_[0-9a-f]+\b/g,"").replace(/^팀원\s*/,"").trim();
-    col0+='<div class="task'+(bad?" hold":"")+'" data-id="c:'+it.no+'" data-no="'+it.no+'" title="'+esc(it.title)+'"><div class="t"><span class="no">'+it.no+'</span>'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</div>'+
+    col0+='<div class="task'+(bad?" hold":"")+'" data-id="c:'+it.no+'" data-no="'+it.no+'" data-dep-from="'+it.no+'" title="'+esc(it.title)+'">'+(window.BoardDeps?BoardDeps.marks(it,d.items):'')+'<div class="t"><span class="no">'+it.no+'</span>'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</div>'+
       '<div class="s">'+(bad?'<span class="bd warning">'+(it.decide||it.state==="wait"?"결정 기다림":"직접 할 일")+'</span>'+esc(it.decide||it.short||""):esc(who||"맡은 팀원 없음"))+'</div></div>';
     col1+='<div class="sp2">'+STEPS.map(function(s,i){var c=i<cur?"d":i===cur?"c":"",t=h[s];
       var first=i===0,idle=first||BoardKinds.isWait(it,s)||(it.state==="ready"&&i===cur); // waiting steps are not 하는 중; a finished worker waits
@@ -60,6 +60,17 @@ function drawGraph(root,d,L,SG){
   edges.forEach(function(e){var a=box(e[0]),b=box(e[1]);if(!a||!b)return;var st=e[0].slice(0,2)==="s:",x1=(st?a.left+a.width/2+7:a.right)-W.left+sx,y1=(st?a.top+6:a.top+a.height/2)-W.top,x2=b.left-W.left+sx,y2=b.top+b.height/2-W.top,mx=(x1+x2)/2;
     out+='<path d="M'+x1+' '+y1+' C'+mx+' '+y1+' '+mx+' '+y2+' '+x2+' '+y2+'" fill="none" stroke="'+e[2]+'" stroke-width="1.25"/>'});
   S.innerHTML=out;
+  // lines from a waiting card to the cards it waits for (deps.js): rows in one column, so they bow out to the left
+  if(window.BoardDeps){var list=BoardDeps.pairs(tasks,d.items),bx={};
+    var at=function(no){if(!(no in bx)){var e=G.querySelector('.task[data-no="'+no+'"]');bx[no]=e?BoardDeps.rel(e,root):null}return bx[no]};
+    list.forEach(function(p){p.a=at(p.from);p.b=at(p.to)});
+    // rows above the target take its upper slots, rows below the lower ones; the farther a row, the nearer the middle
+    // its slot and the wider its bow, so the arcs nest instead of crossing
+    var key=function(p){return !p.a||!p.b?0:p.a.t<p.b.t?-p.a.t-1e7:-p.a.t},dist=function(p){return p.a&&p.b?Math.abs(p.a.t-p.b.t):0};
+    BoardDeps.slots(list,"to",function(x,y){return key(x)-key(y)});BoardDeps.slots(list,"from",function(x,y){return x.b&&y.b?x.b.t-y.b.t:0});
+    list.forEach(function(p){p.bow=10+5*list.filter(function(q){return q.to===p.to&&dist(q)<dist(p)}).length});
+    BoardDeps.paint(root,list,function(p){return !p.a?null:!p.b?false:BoardDeps.side(p.a,p.b,p)},root.scrollWidth,root.scrollHeight);
+    BoardDeps.bindHover(root,function(t){var c=t.closest&&t.closest(".task[data-no]");return c?+c.dataset.no:0})}
   return tasks.length}
 
 return drawGraph})();

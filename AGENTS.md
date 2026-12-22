@@ -33,6 +33,7 @@ redraws within a second. Shape:
    "workers": ["login-fix"],
    "dispatch": ["ctx_..."],
    "pr": [123],
+   "after": [93],
    "links": [{"label": "시안", "href": "/f/<feature>/compare.html"}],
    "since": "2026-12-21T10:00:00",
    "added": "2026-12-21T10:00:00"
@@ -77,6 +78,10 @@ redraws within a second. Shape:
 - `dispatch` (orca): the Orca dispatch ids of the workers on this card. Put them in when you start a worker.
 - `pr`: PR numbers (only when `config.json` names a Bitbucket `repo`). The server writes a merge at the front of `short`
   (「develop 합침(#N)」) and finds a worker's PR from its worktree's branch.
+- `after` (optional, always a list): numbers of the cards this card waits for — it moves only after they end. The kanban,
+  graph and office draw a line from this card to each of them (`deps.js`), and its chat room head line says 「기다림 93」 (the titles under 자세히).
+  A number not on the board, or whose card is `done` or hidden, draws nothing; one the view does not show gets a small
+  「93번 기다림」 mark instead. Drop a number when that card no longer blocks this one.
 - `links`: buttons on the card. `/f/...` serves files from the features folder set in `config.json`; a `.md` link opens
   in the document viewer (`doc.html`), `?raw=1` gives the plain text.
   Links are also the card's outputs in the office view's 서류함 (cabinet), which holds only what the user reads: a link
