@@ -536,3 +536,9 @@ else{load();setInterval(load,30000);try{new EventSource("events").onmessage=load
 
 // inside the full board (index.html 「사무실」 보기): no own header
 if(/[?&]embed=1/.test(location.search)){var _h=document.querySelector("header.top");if(_h)_h.style.display="none";document.documentElement.classList.add("embed")}
+
+// result links open in the board's modal (index.html boardView) when the office sits inside the board; outside pages
+// (claude.ai and other http addresses) and Cmd/Ctrl/Shift clicks keep the browser's own new tab (user 12-22)
+document.addEventListener("click",function(e){if(parent===window||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  var a=e.target.closest("a.out");if(!a)return;var h=a.getAttribute("data-out")||a.getAttribute("href")||"";if(!h||/^https?:/i.test(h))return;
+  e.preventDefault();try{parent.postMessage({board:"view",href:h,label:(a.getAttribute("aria-label")||a.textContent||"").trim(),no:+a.dataset.no||0},location.origin)}catch(x){}});

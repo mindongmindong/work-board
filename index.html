@@ -131,8 +131,10 @@ button{font-family:inherit}
 /* 사무실: the office page in its own frame, on the same white ground */
 #obox{border:0;width:100%;height:100%;display:block}
 /* links open over the board */
-.viewer{position:fixed;inset:0;background:var(--ds-color-bg-base);display:none;flex-direction:column;z-index:10}
+/* a modal over the dimmed board (user 12-22 「모달 방식으로 … 모달 밖에 클릭하면 나가게」) */
+.viewer{position:fixed;inset:0;background:var(--ds-color-bg-dim,rgba(0,0,0,.45));display:none;align-items:center;justify-content:center;z-index:10;padding:32px}
 .viewer.on{display:flex}
+.vbox{width:min(1400px,100%);height:100%;display:flex;flex-direction:column;background:var(--ds-color-bg-base);border-radius:12px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.28)}
 .vhead{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 20px;border-bottom:1px solid var(--ds-color-border-subtle)}
 .vhead b{flex:1;font-size:14px;font-weight:600;color:var(--ds-color-text-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .viewer iframe{flex:1;border:0;width:100%;background:var(--ds-color-bg-base)}
@@ -179,7 +181,7 @@ body{padding-bottom:150px}
   </div>
   <div class="view" id="cols-w" data-v="kanban" hidden><div class="cols" id="cols"></div></div>
 </div>
-<div class="viewer" id="viewer"><div class="vhead"><b id="vtitle"></b><a class="b out sm" id="vnew" target="_blank" rel="noopener">새 창으로</a><button class="b ghost sm" id="vclose" type="button">닫기 (Esc)</button></div><iframe id="vframe" title="시안 보기"></iframe></div>
+<div class="viewer" id="viewer"><div class="vbox" role="dialog" aria-modal="true" aria-labelledby="vtitle"><div class="vhead"><b id="vtitle"></b><a class="b out sm" id="vnew" target="_blank" rel="noopener">새 창으로</a><button class="b ghost sm" id="vclose" type="button">닫기 (Esc)</button></div><iframe id="vframe" title="시안 보기"></iframe></div></div>
 <script src="kinds.js"></script>
 <script src="lightbox.js"></script>
 <script src="tip.js"></script>
@@ -365,6 +367,7 @@ window.boardView=function(href,label,title){if(/^https?:/.test(href)){window.ope
   document.getElementById("vtitle").textContent=label+(title?" — "+title:"");document.getElementById("vnew").href=href;V.classList.add("on");document.getElementById("vclose").focus()};
 function unview(){V.classList.remove("on");VF.removeAttribute("srcdoc");VF.src="about:blank"}
 document.getElementById("vclose").addEventListener("click",unview);
+V.addEventListener("click",function(e){if(e.target===V)unview()}); // a click outside the modal closes it
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&V.classList.contains("on"))unview()});
 P.addEventListener("click",function(e){
   var la=e.target.closest("a.lk");if(la&&window.BoardLightbox&&BoardLightbox.isPic(la))la=null; // a picture: lightbox.js
@@ -381,6 +384,8 @@ P.addEventListener("click",function(e){
   readOne(no)});
 // the 사장 desk in the office (and its count) opens 내 차례 in the chat panel
 addEventListener("message",function(e){if(e.origin===location.origin&&e.data&&e.data.board==="mine"&&window.boardOpenMine)window.boardOpenMine()});
+// the office (an iframe) opens its result links here, in the modal, not in a new tab
+addEventListener("message",function(e){var d=e.data;if(e.origin===location.origin&&d&&d.board==="view"&&typeof d.href==="string")boardView(d.href,String(d.label||"보기"),d.no?d.no+"번":"")});
 // drag a row or card to another group (내 차례 = 결정): the server keeps the move
 function clearMarks(){[].forEach.call(P.querySelectorAll(".over"),function(x){x.classList.remove("over")})}
 function zone(e){return e.target.closest("[data-zone]:not(.shut)")}
