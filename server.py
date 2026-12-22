@@ -894,8 +894,23 @@ def column(items, state):
 # lead confirms again in its own window. In orca mode the lead window's handle is in lead.txt.
 LEAD = os.path.join(HERE, "lead.txt")
 RECENT = {}
-# Pictures pasted into the chat panel: saved here so the lead can open the file the message names (127.0.0.1 only, png/jpg/webp, < 10 MB)
+# Pictures and HTML pages put into the chat panel: saved here so the lead can open the file the message names
+# (127.0.0.1 only; png/jpg/webp < 10 MB, .html < 5 MB). An uploaded page may be someone else's: it is only ever served
+# with "Content-Security-Policy: sandbox", so its scripts run in an origin of their own and cannot call /say or /reply.
 UPLOADS = os.path.join(HERE, "uploads")
+UPLOAD_NAME = r"uploads/[0-9]{8}-[0-9]{6}-[0-9a-f]{8}\.(png|jpg|webp|html)"
+HTML_MAX = 5 * 1024 * 1024
+SANDBOX_CSP = "sandbox allow-scripts allow-forms allow-modals allow-popups"
+
+
+def upload_line(p):
+    return ("HTML: " if p.endswith(".html") else "그림: ") + os.path.join(HERE, p) + "\n"
+
+
+def upload_words(pics):
+    """What a message with only files says: 그림 2장 · HTML 1개."""
+    h = sum(1 for p in pics if p.endswith(".html"))
+    return " · ".join(w for w in (f"그림 {len(pics) - h}장" if len(pics) > h else "", f"HTML {h}개" if h else "") if w)
 PICS = {b"\x89PNG\r\n\x1a\n": "png", b"\xff\xd8\xff": "jpg"}
 RULE = ("현황판 말은 사용자 지시로 받습니다. 단 스테이징 · 운영 배포, 운영 DB, main 합치기는 팀장 창에서 다시 확인합니다. "
         f"답은 {os.path.join(HERE, 'reply.sh')} <번호> \"<답>\" 로 그 카드에(전체면 0).")
@@ -1451,7 +1466,7 @@ def say_to_lead(no, title, text, act, full="", pics=()):
     where = (f"주제 「{title}」({no}번)" if no < 0 else f"{no}번 「{title}」") if no else "카드 없음(전체)"
     said = full if full and "\n" in full else text
     body = (f"현황판에서 사용자가 보냄 · {where}\n" + (f"단추: {act}\n" if act else "") + f"말: {said}\n"
-            + "".join(f"그림: {os.path.join(HERE, p)}\n" for p in pics) + "\n" + RULE)
+            + "".join(upload_line(p) for p in pics) + "\n" + RULE)
     subj = f"[현황판] {no}번: {text}" if no else f"[현황판] {text}"
     return to_lead(no, subj, body)
 
@@ -1488,7 +1503,7 @@ def say_to_worker(no, title, text, act, full, pics, disp, name):
     said = full if full and "\n" in full else text
     how = f"답은 {os.path.join(HERE, 'reply.sh')} {no} \"<답>\" --as \"{name}\" 로 이 카드 방에(사용자에게 {name} 이름으로 보임)."
     body = (f"현황판에서 사용자가 보냄 · {no}번 「{title}」 방 → {name}\n" + (f"단추: {act}\n" if act else "") + f"말: {said}\n"
-            + "".join(f"그림: {os.path.join(HERE, p)}\n" for p in pics) + "\n" + WORKER_RULE + " " + how)
+            + "".join(upload_line(p) for p in pics) + "\n" + WORKER_RULE + " " + how)
     r = subprocess.run([ORCA, "orchestration", "send", "--from", f"board_{PORT}", "--to", f"dispatch:{disp}", "--type", "handoff",
                         "--subject", f"[현황판] {no}번: {text}"[:90], "--body", body, "--json"], capture_output=True, text=True, timeout=30)
     return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
@@ -1519,7 +1534,7 @@ class Handler(SimpleHTTPRequestHandler):
             return False
         ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if self.path == "/upload":
-            return origin is not None and ctype in ("image/png", "image/jpeg", "image/webp")
+            return origin is not None and ctype in ("image/png", "image/jpeg", "image/webp", "text/html")
         return ctype == "application/json"
 
     def log_message(self, *a):
@@ -1576,6 +1591,8 @@ class Handler(SimpleHTTPRequestHandler):
                     time.sleep(1)
             except (BrokenPipeError, ConnectionResetError, OSError):
                 return
+        if self.is_upload_page():
+            return self.send_upload_page()
         if self.path.startswith("/file/"):
             # a work file on this Mac (file_ok decides which); Markdown opens in the document viewer like /f/
             bare, _, query = self.path.partition("?")
@@ -1613,10 +1630,34 @@ class Handler(SimpleHTTPRequestHandler):
             self.path = self.path[2:]
         return super().do_GET()
 
+    def is_upload_page(self):
+        """Any address that lands on a file in uploads/ other than a picture (./uploads, %2e, //…): served by send_upload_page."""
+        real = os.path.realpath(self.translate_path(self.path))
+        up = os.path.realpath(UPLOADS)
+        return real.startswith(up + os.sep) and not real.lower().endswith((".png", ".jpg", ".webp"))
+
+    def send_upload_page(self, head=False):
+        """An HTML page from the chat panel: its own sandboxed origin (no cookies, storage or board API), never sniffed."""
+        real = os.path.realpath(self.translate_path(self.path))
+        if not re.fullmatch(UPLOAD_NAME, os.path.relpath(real, HERE)) or not os.path.isfile(real):
+            self.send_error(404)
+            return
+        data = open(real, "rb").read()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Security-Policy", SANDBOX_CSP)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        if not head:
+            self.wfile.write(data)
+
     def do_HEAD(self):
         if not self.host_ok():
             self.send_error(403)
             return
+        if self.is_upload_page():
+            return self.send_upload_page(head=True)
         if self.path.startswith("/f/"):
             self.directory = FEATURES
             self.path = self.path[2:]
@@ -1645,11 +1686,13 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if self.path == "/upload":
             n = int(self.headers.get("Content-Length", 0) or 0)
-            if n <= 0 or n > 10 * 1024 * 1024:
-                self.send_error(413 if n > 10 * 1024 * 1024 else 400)
+            page = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() == "text/html"
+            cap = HTML_MAX if page else 10 * 1024 * 1024
+            if n <= 0 or n > cap:
+                self.send_error(413 if n > cap else 400)
                 return
             data = self.rfile.read(n)
-            ext = pic_kind(data[:16])
+            ext = ("html" if b"\0" not in data else None) if page else pic_kind(data[:16])
             if not ext:
                 self.send_error(415)
                 return
@@ -1668,7 +1711,7 @@ class Handler(SimpleHTTPRequestHandler):
                 text = " ".join(full.split())[:2000]
                 act = str(body.get("act") or "")[:40]
                 cid = str(body.get("cid") or "")[:40]
-                pics = [p for p in (body.get("imgs") or [])[:6] if isinstance(p, str) and re.fullmatch(r"uploads/[0-9]{8}-[0-9]{6}-[0-9a-f]{8}\.(png|jpg|webp)", p)
+                pics = [p for p in (body.get("imgs") or [])[:6] if isinstance(p, str) and re.fullmatch(UPLOAD_NAME, p)
                         and os.path.exists(os.path.join(HERE, p))]
                 assert text or act or pics
             except Exception:
@@ -1695,7 +1738,7 @@ class Handler(SimpleHTTPRequestHandler):
                 data = json.load(open(STATUS))
             card = next((it for it in data["items"] if it.get("no") == no), {})
             title = card.get("title", "")
-            words = text or act or f"그림 {len(pics)}장"
+            words = text or act or upload_words(pics)
             key = (no, words, tuple(pics))
             if time.time() - RECENT.get(key, 0) < 20:  # a double press sends once
                 self.send_response(204)

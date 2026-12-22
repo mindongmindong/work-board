@@ -361,3 +361,15 @@ body.chat-resizing iframe{pointer-events:none}
 .chat-card .cdep{flex:none;color:var(--ds-color-text-subtle)}
 .chat-card .cdep .lnk{color:var(--ds-color-text-base)}
 .chat-card .cdep .lnk i,.chat-card .cx .lnk i{display:inline-block;width:16px;height:16px;margin-right:2px;vertical-align:-3px;background:center/contain no-repeat}
+/* HTML in the talk: a small live preview (sandboxed, scaled to the width, capped height); a click opens it large */
+.pic.doc{width:120px}
+.pic .dn{display:flex;flex-direction:column;justify-content:center;gap:2px;height:100%;padding:0 8px;font-size:11px;line-height:14px;color:var(--ds-color-text-subtle);overflow:hidden;word-break:break-all}
+.pic .dn b{font-size:12px;color:var(--ds-color-text-strong)}
+.pic.up .dn{opacity:.45}
+.hvs{display:flex;flex-direction:column;gap:6px}
+.hv{display:block;width:100%;max-width:360px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);overflow:hidden;background:var(--ds-color-bg-base);text-decoration:none;color:inherit}
+.msg .pics .hv{width:280px}
+.hv:hover{border-color:var(--ds-color-border-base)}
+.hvf{display:block;position:relative;height:200px;overflow:hidden;background:#fff;pointer-events:none}
+.hvf iframe{position:absolute;left:0;top:0;width:1024px;height:600px;border:0;transform-origin:0 0;transform:scale(.35);background:#fff}
+.hvn{display:block;padding:4px 10px;font-size:12px;line-height:18px;color:var(--ds-color-text-subtle);border-top:1px solid var(--ds-color-border-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

@@ -69,11 +69,11 @@ root.innerHTML='<button type="button" class="chat-tab" id="chTab" aria-controls=
    '<div class="chat-compose" id="chCompose"><div class="box">'+
     '<div class="chat-pics" id="chPics"></div>'+
     '<textarea id="chText" rows="2" aria-label="팀장에게 보낼 말" placeholder="팀장에게 보낼 말을 쓰세요"></textarea>'+
-    '<div class="row"><button type="button" class="rb" id="chAttach" aria-label="그림 넣기 (붙여넣기 · 끌어 놓기도 됩니다)" title="그림 넣기 (붙여넣기 · 끌어 놓기도 됩니다)">'+ICON.plus+'</button>'+
+    '<div class="row"><button type="button" class="rb" id="chAttach" aria-label="그림 · HTML 넣기 (붙여넣기 · 끌어 놓기도 됩니다)" title="그림 · HTML 넣기 (붙여넣기 · 끌어 놓기도 됩니다)">'+ICON.plus+'</button>'+
      '<span class="to" id="chTo"></span>'+
      '<button type="button" class="rb send" id="chSend" disabled aria-label="보내기" title="Enter 보내기 · Shift+Enter 줄 바꿈">'+ICON.up+'</button></div></div>'+
-    '<input type="file" id="chFile" accept="image/png,image/jpeg,image/webp" multiple hidden>'+
-    '<div class="chat-hint" id="chHint" aria-live="polite">Enter 보내기 · Shift+Enter 줄 바꿈 · 그림은 붙여넣기 · 끌어 놓기도 됩니다</div>'+
+    '<input type="file" id="chFile" accept="image/png,image/jpeg,image/webp,text/html,.html,.htm" multiple hidden>'+
+    '<div class="chat-hint" id="chHint" aria-live="polite">Enter 보내기 · Shift+Enter 줄 바꿈 · 파일은 붙여넣기 · 끌어 놓기도 됩니다</div>'+
    '</div></div></div>';
 document.body.appendChild(root);document.body.classList.add("chat2");
 var LOG=$("chLog"),TA=$("chText"),HINT=$("chHint");
@@ -297,7 +297,7 @@ function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false
       h+='<button type="button" class="wr msgf'+(done?" done":"")+'" data-mail="'+e(id)+'" aria-expanded="'+o+'" tabindex="-1"><span class="ar">'+(done?ICON.ok:ICON.right)+'</span><span class="s"><b>'+e(st[0]||(/^(소식|지시)$/.test(x.kind)?"":x.kind))+'</b>'+e(clean(st[1]))+'</span>'+(same?'<time>'+e(hhmm(x.at))+'</time>':'')+'</button>'+
         (o?'<div class="wb">'+e(clean(st[1]))+(x.body&&x.body!==x.subject?'<br>'+e(x.body):'')+'</div>':'')+"<!--wl-open-->";return}
     if(w==="me"){var text=(x.body||x.subject||"").replace(/ \((팀장 창|팀원에게) 못 보냄\)$/,""),pics=x.imgs||[],stt="",cls="";
-      if(/^그림 \d+장$/.test(text)&&pics.length)text="";
+      if(/^(그림 \d+장|HTML \d+개)( · HTML \d+개)?$/.test(text)&&pics.length)text="";
       if(x.state==="sending"){cls=" sending";stt='<div class="st">보내는 중</div>'}
       else if(x.state==="failed"||x.fail){cls=" failed";stt='<div class="st bad">보내지 못했습니다<button type="button" class="cb ghost sm" data-retry="'+e(id)+'" data-no="'+no+'">다시 보내기</button></div>'}
       else if(i===lu&&!list.slice(i+1).some(function(y){return who(y)==="lead"})&&x.dir==="사용자 → 팀원")stt='<div class="st">'+e((x.who||"팀원")+"에게 감")+'</div>'; // its progress shows in the worker's row below
@@ -307,16 +307,29 @@ function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false
           // with the lead's transcript readable (server GET /lead-live) the row shows what the lead is actually doing
           (liveOn()?'<div class="lv" id="chLiveBody" role="status" aria-label="팀장이 하는 일"></div>':'<div class="shim" role="status">팀장이 읽고 답을 쓰는 중</div>')+'</div>'}
       h+='<div class="msg me msgf'+cls+'" tabindex="-1" data-id="'+e(id)+'" aria-label="'+e("내 말 "+hhmm(x.at))+'">'+
-        (pics.length?'<div class="pics">'+pics.map(function(p){return '<a href="'+e(p)+'" target="_blank" rel="noopener" data-view><img src="'+e(p)+'" alt="보낸 그림"></a>'}).join("")+"</div>":"")+
+        (pics.length?'<div class="pics">'+pics.map(function(p){return isHtml(p)?hvHtml(p,"보낸 HTML"):'<a href="'+e(p)+'" target="_blank" rel="noopener" data-view><img src="'+e(p)+'" alt="보낸 그림"></a>'}).join("")+"</div>":"")+
         (text?'<div class="bub"><div class="bt'+(EXP[id]?"":" clip")+'">'+(x.act&&text.indexOf(x.act)<0?'<span class="act">'+e(x.act)+"</span>":"")+e(text)+'</div><button type="button" class="fold msgf" tabindex="-1" data-fold="'+e(id)+'" aria-expanded="'+!!EXP[id]+'" hidden>'+(EXP[id]?"내 말 접기":"내 말 펼치기")+"</button></div>":"")+stt+"</div>";return}
     var src0=x.body||x.subject||"",n=decisions(src0),k=n?src0.search(/^.*정할 것/m):-1,src=k>0?src0.slice(0,k).replace(/\s+$/,""):k===0?"":src0,dec=k>=0?src0.slice(k):"",op=!!EXP[id];
     var answered=list.slice(i+1).some(function(y){var v=who(y);return v!=="mail"&&v!=="sys"})||Object.keys(feed()).some(function(kk){return (feed()[kk]||[]).some(function(y){return /^사용자 →/.test(y.dir||"")&&(y.at||"")>(x.at||"")})}); // any later word from the user, in any thread, answers it
     var chips=n&&!answered&&!DONE[id]?'<div class="acts" role="group" aria-label="정할 것 빠른 답"><button type="button" class="cb ghost sm msgf" tabindex="-1" data-chip="보류" data-for="'+e(id)+'" data-no="'+no+'" data-n="'+n+'">보류</button><button type="button" class="cb ghost sm msgf" tabindex="-1" data-chip="" data-for="'+e(id)+'" data-no="'+no+'">다르게 말하기</button><button type="button" class="cb pri sm msgf" tabindex="-1" data-chip="추천대로 해" data-for="'+e(id)+'" data-no="'+no+'" data-n="'+n+'">'+(n>1?"모두 추천대로 해":"추천대로 해")+'</button></div>':"";
-    h+='<div class="msg lead msgf" tabindex="-1" data-id="'+e(id)+'" aria-label="'+e(sd+" 답 "+hhmm(x.at))+'">'+(src?'<div class="md">'+md(src)+"</div>":"")+
+    var srcHtml=src?md(src):"";
+    h+='<div class="msg lead msgf" tabindex="-1" data-id="'+e(id)+'" aria-label="'+e(sd+" 답 "+hhmm(x.at))+'">'+(src?'<div class="md">'+srcHtml+"</div>":"")+hvLinks(srcHtml+(dec?md(dec):""))+
       (dec?'<div class="md dec">'+md(dec)+"</div>":"")+chips+"</div>"});
   if(h.slice(-14)==="<!--wl-open-->")h+="</div>";close();
   return h.replace(/<!--wl-open-->/g,"")+TYPING}
 var TYPING="";
+/* HTML 미리보기: 보낸 HTML 과 답에 든 이 맥의 HTML 링크를 말풍선 안에 작게 (폭에 맞춰 줄이고 높이는 상한까지).
+   남이 만든 파일일 수 있어 sandbox iframe(allow-same-origin 없음)으로만 그립니다. 누르면 보기 창에서 크게 (boardView). */
+var HV_W=1024,HV_H=200;
+function isHtml(u){return /\.html?(\?|#|$)/i.test(String(u||""))}
+function localHtml(u){u=String(u||"").replace(/&amp;/g,"&");if(/^file:\/\//i.test(u))u="/file"+u.slice(7);else if(/^\/Users\//.test(u))u="/file"+u;
+  return /^\/(f|file)\//.test(u)&&isHtml(u)?u:""}
+function hvName(u){var b=decodeURIComponent(String(u).split(/[?#]/)[0].split("/").pop()||"");return b||"HTML"}
+function hvHtml(href,name){return '<a class="hv" href="'+e(href)+'" target="_blank" rel="noopener" data-view title="크게 보기"><span class="hvf"><iframe sandbox="allow-scripts" src="'+e(href)+'" loading="lazy" tabindex="-1" aria-hidden="true" title="'+e(name)+' 미리보기"></iframe></span><span class="hvn">'+e(name)+'</span></a>'}
+function hvLinks(html){var seen={},out=[];String(html).replace(/href="([^"]+)"/g,function(m,u){var l=localHtml(u);if(l&&!seen[l]&&out.length<2){seen[l]=1;out.push(l)}});
+  return out.length?'<div class="hvs">'+out.map(function(u){return hvHtml(u,hvName(u))}).join("")+'</div>':""}
+function fitHv(root){[].forEach.call((root||document).querySelectorAll(".hvf"),function(f){var w=f.clientWidth;if(!w)return;var s=w/HV_W,fr=f.firstChild;fr.style.transform="scale("+s+")";fr.style.height=Math.ceil(HV_H/s)+"px"})}
+addEventListener("resize",function(){fitHv(LOG)});
 // a message being sent shows from PEND until the feed has it; a resend of a failed one replaces the failed line meanwhile
 function convList(){var list=CONV?entries(CONV):allEntries(),by={};list.forEach(function(x){if(x.cid)by[x.cid]=x});
   PEND=PEND.filter(function(p){var f=by[p.cid];if(!CONV&&!f)return true;var mineConv=p.no===CONV;return !(mineConv||!CONV)||!f||(f.fail&&p.state==="sending")});
@@ -346,7 +359,7 @@ function drawConv(force){var list=convList(),sig=CONV+"/"+FILT+"|"+(liveOn()?"L"
   var newFromOthers=grew&&list.slice(lastCount[CONV]||0).some(function(x){return who(x)!=="me"});lastSig=sig;
   var stick=nearBottom(),top=LOG.scrollTop,fid=document.activeElement&&LOG.contains(document.activeElement)?(document.activeElement.dataset.id||document.activeElement.dataset.more||document.activeElement.dataset.mail||document.activeElement.dataset.mid||document.activeElement.dataset.chip):null;
   LOG.innerHTML=(list.length?msgHtml(list):'<div class="chat-empty">'+(CONV&&topicNo(CONV)?"이 주제로 주고받은 말이 아직 없습니다.<br>아래에 쓰면 팀장에게 이 주제 이야기로 갑니다.":CONV?"이 카드에 주고받은 말이 아직 없습니다.<br>아래에 쓰면 팀장에게 이 카드 이야기로 갑니다.":FILT==="mail"?"팀원 소식이 아직 없습니다.":FILT?"이 꼬리표로 주고받은 말이 아직 없습니다.":"팀장과 주고받은 말이 여기에 모입니다.")+"</div>")+wkHtml();
-  lastCount[CONV]=list.length;
+  lastCount[CONV]=list.length;fitHv(LOG);
   // a fold button only where the 4-line clip actually hides something (or the word is open)
   [].forEach.call(LOG.querySelectorAll(".msg.me .fold"),function(b){var t=b.previousElementSibling;b.hidden=!(EXP[b.dataset.fold]||t.scrollHeight>t.clientHeight+2)});
   if(fid!=null){var el=LOG.querySelector('[data-id="'+fid+'"],[data-more="'+fid+'"],[data-mail="'+fid+'"],[data-mid="'+fid+'"]');if(el)el.focus({preventScroll:true})}
@@ -428,14 +441,17 @@ function grow(){TA.style.height="auto";TA.style.height=Math.min(TA.scrollHeight,
 
 /* 그림 */
 function hint(t,bad){HINT.textContent=t||HINT0;HINT.className="chat-hint"+(bad?" err":"");if(t)setTimeout(function(){if(HINT.textContent===t){HINT.textContent=HINT0;HINT.className="chat-hint"}},6000)}
-function drawPics(){$("chPics").innerHTML=PICS.map(function(x,i){return '<div class="pic'+(x.url?"":" up")+'"><img src="'+e(x.preview)+'" alt="넣은 그림 '+(i+1)+'">'+(x.url?"":'<span class="w">올리는 중</span>')+'<button type="button" class="x" data-unpic="'+i+'" aria-label="그림 '+(i+1)+' 빼기">×</button></div>'}).join("");canSend()}
+function drawPics(){$("chPics").innerHTML=PICS.map(function(x,i){var nm=x.html?"HTML":"그림";return '<div class="pic'+(x.url?"":" up")+(x.html?" doc":"")+'">'+(x.html?'<span class="dn" title="'+e(x.name)+'"><b>HTML</b>'+e(x.name)+'</span>':'<img src="'+e(x.preview)+'" alt="넣은 그림 '+(i+1)+'">')+(x.url?"":'<span class="w">올리는 중</span>')+'<button type="button" class="x" data-unpic="'+i+'" aria-label="'+nm+' '+(i+1)+' 빼기">×</button></div>'}).join("");canSend()}
+function htmlFile(f){return f.type==="text/html"||/\.html?$/i.test(f.name||"")}
 function addFiles(files){[].slice.call(files||[]).forEach(function(f){
-  if(!/^image\/(png|jpeg|webp)$/.test(f.type)){hint("png · jpg · webp 그림만 넣을 수 있습니다. 다른 형식은 바꿔서 넣으세요.",true);return}
-  if(f.size>10*1024*1024){hint("10MB 넘는 그림은 보낼 수 없습니다. 줄여서 다시 넣으세요.",true);return}
-  if(PICS.length>=6){hint("그림은 한 번에 6장까지 보낼 수 있습니다.",true);return}
-  var x={preview:URL.createObjectURL(f)};PICS.push(x);drawPics();
-  var up=DEMO?Promise.resolve({url:x.preview}):fetch("upload",{method:"POST",headers:{"Content-Type":f.type},body:f}).then(function(r){if(!r.ok)throw r.status;return r.json()});
-  up.then(function(j){x.url=j.url;drawPics()}).catch(function(){PICS=PICS.filter(function(y){return y!==x});drawPics();hint("그림을 올리지 못했습니다. 다시 넣으세요.",true)})})}
+  var page=htmlFile(f);
+  if(!page&&!/^image\/(png|jpeg|webp)$/.test(f.type)){hint("png · jpg · webp 그림과 HTML 파일만 넣을 수 있습니다. 다른 형식은 바꿔서 넣으세요.",true);return}
+  if(page&&f.size>5*1024*1024){hint("5MB 넘는 HTML 파일은 보낼 수 없습니다. 줄여서 다시 넣으세요.",true);return}
+  if(!page&&f.size>10*1024*1024){hint("10MB 넘는 그림은 보낼 수 없습니다. 줄여서 다시 넣으세요.",true);return}
+  if(PICS.length>=6){hint("그림 · HTML 은 한 번에 6개까지 보낼 수 있습니다.",true);return}
+  var x=page?{html:true,name:f.name||"HTML"}:{preview:URL.createObjectURL(f)};PICS.push(x);drawPics();
+  var up=DEMO?Promise.resolve({url:page?"demo.html":x.preview}):fetch("upload",{method:"POST",headers:{"Content-Type":page?"text/html":f.type},body:f}).then(function(r){if(!r.ok)throw r.status;return r.json()});
+  up.then(function(j){x.url=j.url;drawPics()}).catch(function(){PICS=PICS.filter(function(y){return y!==x});drawPics();hint((page?"HTML 파일":"그림")+"을 올리지 못했습니다. 다시 넣으세요.",true)})})}
 
 /* 이벤트 */
 $("chTab").addEventListener("click",function(){setOpen(true);TA.focus()});
@@ -472,9 +488,9 @@ $("chAttach").addEventListener("click",function(){$("chFile").click()});
 $("chFile").addEventListener("change",function(){addFiles(this.files);this.value="";TA.focus()});
 TA.addEventListener("input",grow);
 TA.addEventListener("keydown",function(ev){if(ev.key==="Enter"&&!ev.shiftKey&&!ev.isComposing&&ev.keyCode!==229){ev.preventDefault();sendNow()}});
-TA.addEventListener("paste",function(ev){var fs=[].slice.call((ev.clipboardData||{}).files||[]).filter(function(f){return /^image\//.test(f.type)});if(fs.length){ev.preventDefault();addFiles(fs)}});
+TA.addEventListener("paste",function(ev){var fs=[].slice.call((ev.clipboardData||{}).files||[]).filter(function(f){return /^image\//.test(f.type)||htmlFile(f)});if(fs.length){ev.preventDefault();addFiles(fs)}});
 var P=$("chPanel"),dz=0;
-P.addEventListener("dragenter",function(ev){if([].indexOf.call(ev.dataTransfer.types||[],"Files")<0)return;ev.preventDefault();dz++;$("chCompose").classList.add("drop");hint("여기에 놓으면 그림이 들어갑니다")});
+P.addEventListener("dragenter",function(ev){if([].indexOf.call(ev.dataTransfer.types||[],"Files")<0)return;ev.preventDefault();dz++;$("chCompose").classList.add("drop");hint("여기에 놓으면 그림 · HTML 이 들어갑니다")});
 P.addEventListener("dragover",function(ev){if([].indexOf.call(ev.dataTransfer.types||[],"Files")>=0)ev.preventDefault()});
 P.addEventListener("dragleave",function(){if(--dz<=0){dz=0;$("chCompose").classList.remove("drop");hint()}});
 P.addEventListener("drop",function(ev){if(!ev.dataTransfer.files.length)return;ev.preventDefault();dz=0;$("chCompose").classList.remove("drop");hint();if(MODE!=="conv")setMode("conv");addFiles(ev.dataTransfer.files)});

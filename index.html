@@ -352,7 +352,13 @@ window.boardSelect=function(no){SEL=+no||0;[].forEach.call(document.querySelecto
 var P=document.querySelector(".page");
 var V=document.getElementById("viewer"),VF=document.getElementById("vframe");
 // a link (시안 · 비교 페이지) opens over the board; outside pages refuse to show inside another page, so they get a new window
+// a page that is not the board's own (시안, a page put into the talk) runs sandboxed: its scripts work, but in an origin
+// of their own, so they cannot call the board (/say, /reply) or read its storage
+var VSANDBOX="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads";
 window.boardView=function(href,label,title){if(/^https?:/.test(href)){window.open(href,"_blank","noopener");return}
+  if(/^file:\/\//i.test(href))href="/file"+href.slice(7);
+  var own=/\.md(\?|#|$)/i.test(href)||/^\/?(doc|shots|graph|office|org-layout)\.html(\?|#|$)/.test(href);
+  if(own||/\.(png|jpe?g|gif|webp)(\?|#|$)/i.test(href))VF.removeAttribute("sandbox");else VF.setAttribute("sandbox",VSANDBOX);
   // a picture fits the window (an image shown alone inside a frame keeps its full size)
   if(/\.(png|jpe?g|gif|webp)(\?|#|$)/i.test(href)){VF.removeAttribute("src");VF.srcdoc='<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f4f5"><img src="'+new URL(href,location.href).href.replace(/"/g,"&quot;")+'" style="max-width:100%;max-height:100%;object-fit:contain"></body>'}
   else{VF.removeAttribute("srcdoc");VF.src=href}
