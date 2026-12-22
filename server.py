@@ -718,6 +718,11 @@ def sync_cards(live):
         for it in data["items"]:
             if it.get("state") not in ("run", "ready") or not kind_of(it, ks).get("pr"):
                 continue  # only kinds that go through a PR (code · screen) follow one
+            if not isinstance(it.get("pr"), list):  # written by hand as one value ("#2939"): keep its numbers
+                it["pr"] = [int(x) for x in re.findall(r"\d+", str(it.get("pr") or ""))]
+            for k in ("dispatch", "workers"):
+                if it.get(k) and not isinstance(it[k], list):
+                    it[k] = [it[k]]
             for d in (it.get("dispatch") or []) + (it.get("workers") or []):
                 n = by_src.get(disp_branch.get(d))
                 if n and n not in (it.get("pr") or []):

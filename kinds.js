@@ -9,7 +9,11 @@ function J(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json
 function load(){return Promise.all([J("kinds.json"),J("live.json"),J("people"),art()]).then(function(x){if(x[0]&&x[0].code)K=x[0];if(x[1]&&x[1].envs&&x[1].envs.length){ENVS=x[1].envs;SHIP=null}if(x[2]&&x[2].cards)PEOPLE=x[2]})}
 // a question the user already answered (server /say keeps the card's "decide" on the answer) is put away until the
 // lead writes a new one: decide moves to "decided", "answer" says what was answered, and "answered" stops 내 차례
-function settle(items,feed){(items||[]).forEach(function(it){if(!it.decide)return;
+// list fields written by hand as one value ("#2939", "ctx_…", 93) become lists, so one odd card cannot stop a page
+var LISTS=["pr","dispatch","workers","after","links"];
+function tidy(it){LISTS.forEach(function(k){var v=it[k];if(v==null||Array.isArray(v))return;
+  it[k]=k==="pr"||k==="after"?(String(v).match(/\d+/g)||[]).map(Number):typeof v==="object"?[v]:[v]})}
+function settle(items,feed){(items||[]).forEach(function(it){if(it&&typeof it==="object")tidy(it)});(items||[]).forEach(function(it){if(!it.decide)return;
   var a=((feed||{})[String(it.no)]||[]).filter(function(x){return x.decide===it.decide&&!x.fail}).pop();
   if(!a)return;it.decided=it.decide;it.answer=a.act||a.subject||"";it.answerAt=a.at;if(a.pick)it.pick=a.pick;delete it.decide;it.answered=true})}
 // the choices of a card's question: status.json "options" ([{v, label, href, rec}]) when the lead wrote them, else
