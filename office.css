@@ -389,7 +389,7 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 .job.on{background:var(--board-on-card);color:var(--ds-color-text-base)}
 /* the steps of the card being worked on: a quiet second line of its row (thin segments and 「n/m」 in helper size) */
 .job.haspg{height:44px;flex-wrap:wrap;align-content:center;row-gap:4px}
-.job .pg{flex:0 0 100%;display:flex;align-items:center;gap:8px;padding-left:18px}
+.job .pg{flex:0 0 100%;min-width:0;max-width:100%;display:flex;align-items:center;gap:8px;padding-left:18px}
 .job .trk{flex:1;display:flex;gap:2px;min-width:0}
 .job .trk i{flex:1;height:2px;border-radius:1px;background:var(--ds-color-bg-neutral-subtle)}
 .job .trk i.d{background:var(--ds-color-border-strong)}
