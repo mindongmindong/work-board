@@ -109,12 +109,16 @@
 /* lines from a waiting card to the cards it waits for (deps.js): pale, behind the cards; the hovered card's lines in
    brand colour over them. A target the view does not show gets a small mark on the waiting card instead. */
 :root{--dep-line:var(--ds-color-border-base);--dep-hot:var(--ds-color-fill-brand)}
-svg.deps{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:0}
+svg.deps{position:absolute;left:0;top:0;padding:0;border:0;pointer-events:none;overflow:visible;z-index:0}
 svg.deps path{fill:none;stroke:var(--dep-line);stroke-width:1.25;transition:opacity .15s}
 svg.deps path.dim{opacity:.3}
-svg.deps.top{z-index:3}
+svg.deps.top{z-index:3} /* padding:0 above: the office header is also ".top" and its padding moved the hot lines */
 svg.deps.top path{stroke:var(--dep-hot);stroke-width:1.75}
 .dep-mark{display:inline-flex;align-items:center;height:20px;padding:0 6px;border:1px dashed var(--ds-color-border-base);border-radius:var(--ds-shape-radius-075,6px);font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);white-space:nowrap;background:var(--ds-color-bg-base)}
 .dep-mark[hidden]{display:none}
+/* the cards a card waits for, small on its top line (kanban), and the graph's waiting rows indented under their targets */
+.dep-head{display:block;font-size:12px;line-height:16px;color:var(--ds-color-text-subtlest);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 2px}
+.gwrap .task.dep{margin-left:calc(var(--dep,1) * 24px)}
+.gwrap .task .up{color:var(--ds-color-text-subtlest);margin-right:4px}
 .gwrap .task{position:relative}
 .gwrap .task .dep-mark{position:absolute;bottom:8px;right:8px}
