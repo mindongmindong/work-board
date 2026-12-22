@@ -1721,6 +1721,8 @@ class Handler(SimpleHTTPRequestHandler):
             if self.path == "/reply":
                 toks, full = split_mark(full)
                 targets = mark_targets(toks)
+                if not body.get("as"):  # the lead stays out of a room its live worker talks in (user 12-22): the answer stays where it was asked
+                    targets = [t for t in targets if not card_worker(t)]
                 first = next((l.strip() for l in full.splitlines() if l.strip()), "")
                 if not first:
                     self.send_error(400)
