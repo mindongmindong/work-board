@@ -1,4 +1,33 @@
 /* 현황판 「사무실」 보기 시안: 진행 중인 할 일마다 책상 하나 */
+/* the colours of the office drawing (office.js): furniture, paper, screens. The dark room keeps the same wood and metal,
+   mixed into the page's neutral-950; a screen keeps its meaning (red · amber · orange = someone must act). */
+:root{
+ --of-desk-top:#eadfcb;--of-desk:#e7dcc8;--of-desk-line:#d6c6aa;--of-desk-side:#d8c6a6;--of-desk-leg:#bca986;--of-ldesk:#e3d3b6;--of-ldesk-line:#cdb894;
+ --of-ldesk-side:#cfba95;--of-chair:#c7ced8;--of-chair-in:#d5dbe3;--of-frame:#3b4250;--of-scr-none:#cbd2dc;--of-metal:#9ca3af;--of-scr-lines:#93b4f8;--of-paper:#fff;
+ --of-paper-2:#f3f4f6;--of-paper-line:#c9cdd5;--of-pad:#f8fafc;--of-pad-line:#cbd5e1;--of-steam:#b9c0cb;--of-plate:#e9d8a6;--of-plate-line:#b89a55;--of-tray:#b7c1ce;
+ --of-cab:#a3aebd;--of-cab-dark:#8c97a6;--of-cab-top:#cdd5df;--of-cab-front:#c3cbd6;--of-cab-line:#95a1b1;--of-cab-pull:#7b8696;--of-cab-lip:#94a0b0;--of-fold-1:#f2c66d;
+ --of-fold-2:#eab65a;--of-fold-3:#f5d58c;--of-fold-line:#c99a3e;--of-suit:#2b3140;--of-scr-on:#e3ebfa;--of-scr-off:#e2e6ec;--of-scr-done:#16a34a;--of-ink-on:#1e3a8a;
+ --of-ink-off:#3f4451;--of-ink-bad:#fff;--of-ink:#3f4451;--of-label:#3f4451;--of-shadow:rgba(0,0,0,.06);
+}
+html[data-theme="dark"]{
+ --of-desk:color-mix(in srgb,#bca986 50%,var(--ds-color-neutral-950));--of-desk-top:color-mix(in srgb,#bca986 56%,var(--ds-color-neutral-950));
+ --of-desk-line:color-mix(in srgb,#bca986 72%,var(--ds-color-neutral-950));--of-desk-side:color-mix(in srgb,#bca986 42%,var(--ds-color-neutral-950));
+ --of-desk-leg:color-mix(in srgb,#bca986 36%,var(--ds-color-neutral-950));--of-ldesk:color-mix(in srgb,#bca986 56%,var(--ds-color-neutral-950));
+ --of-ldesk-line:color-mix(in srgb,#bca986 72%,var(--ds-color-neutral-950));--of-ldesk-side:color-mix(in srgb,#bca986 42%,var(--ds-color-neutral-950));
+ --of-chair:color-mix(in srgb,#c7ced8 55%,var(--ds-color-neutral-950));--of-chair-in:color-mix(in srgb,#d5dbe3 55%,var(--ds-color-neutral-950));
+ --of-plate:color-mix(in srgb,#e9d8a6 75%,var(--ds-color-neutral-950));--of-plate-line:color-mix(in srgb,#b89a55 75%,var(--ds-color-neutral-950));
+ --of-tray:color-mix(in srgb,#b7c1ce 55%,var(--ds-color-neutral-950));--of-cab:color-mix(in srgb,#a3aebd 55%,var(--ds-color-neutral-950));
+ --of-cab-dark:color-mix(in srgb,#8c97a6 55%,var(--ds-color-neutral-950));--of-cab-top:color-mix(in srgb,#cdd5df 55%,var(--ds-color-neutral-950));
+ --of-cab-front:color-mix(in srgb,#c3cbd6 55%,var(--ds-color-neutral-950));--of-cab-line:color-mix(in srgb,#95a1b1 55%,var(--ds-color-neutral-950));
+ --of-cab-pull:color-mix(in srgb,#7b8696 55%,var(--ds-color-neutral-950));--of-cab-lip:color-mix(in srgb,#94a0b0 55%,var(--ds-color-neutral-950));
+ --of-fold-1:color-mix(in srgb,#f2c66d 75%,var(--ds-color-neutral-950));--of-fold-2:color-mix(in srgb,#eab65a 75%,var(--ds-color-neutral-950));
+ --of-fold-3:color-mix(in srgb,#f5d58c 75%,var(--ds-color-neutral-950));--of-fold-line:color-mix(in srgb,#c99a3e 60%,var(--ds-color-neutral-950));
+ --of-frame:var(--ds-color-neutral-600);--of-scr-none:var(--ds-color-neutral-800);--of-metal:var(--ds-color-neutral-500);--of-paper:var(--ds-color-neutral-300);
+ --of-paper-2:var(--ds-color-neutral-400);--of-paper-line:var(--ds-color-neutral-500);--of-pad:var(--ds-color-neutral-300);--of-pad-line:var(--ds-color-neutral-500);
+ --of-steam:var(--ds-color-neutral-500);--of-suit:var(--ds-color-neutral-600);--of-scr-on:var(--ds-color-brand-900);--of-ink-on:var(--ds-color-brand-200);
+ --of-scr-off:var(--ds-color-neutral-700);--of-ink-off:var(--ds-color-neutral-300);--of-scr-done:var(--ds-color-success-700);--of-ink-bad:var(--ds-color-neutral-950);
+ --of-ink:var(--ds-color-neutral-950);--of-label:var(--ds-color-neutral-300);--of-shadow:rgba(0,0,0,.3);
+}
 *{box-sizing:border-box}
 body{margin:0;background:var(--ds-color-bg-window);color:var(--ds-color-text-base);font-family:var(--ds-font-sans);word-break:keep-all;overflow-wrap:anywhere}
 .page{padding:24px 32px 40px;display:flex;flex-direction:column;gap:16px;max-width:1400px;margin:0 auto}
@@ -7,7 +36,7 @@ h1{margin:0;font-size:22px;line-height:32px;font-weight:700;color:var(--ds-color
 .vseg{display:inline-flex;gap:2px;padding:2px;height:32px;background:var(--ds-color-fill-subtle-hover);border-radius:6px}
 .vseg a{display:inline-flex;align-items:center;font-size:13px;line-height:18px;padding:0 12px;border-radius:4px;color:var(--ds-color-text-subtle);text-decoration:none}
 .vseg a:hover{color:var(--ds-color-text-strong)}
-.vseg a[aria-current]{background:var(--ds-color-bg-base);box-shadow:0 0 0 1px var(--ds-color-border-base);color:var(--ds-color-text-strong);font-weight:500}
+.vseg a[aria-current]{background:var(--ds-color-surface-overlay);box-shadow:0 0 0 1px var(--ds-color-border-base);color:var(--ds-color-text-strong);font-weight:500}
 .sum{display:flex;gap:12px;font-size:13px;color:var(--ds-color-text-subtle);flex-wrap:wrap}
 .sum b{color:var(--ds-color-text-base)}
 .sum .red b{color:var(--ds-color-text-danger)}
@@ -62,8 +91,8 @@ h1{margin:0;font-size:22px;line-height:32px;font-weight:700;color:var(--ds-color
 /* 팀장 자리 */
 .lead{min-width:280px}
 .lead svg{width:240px;height:160px}
-.bubble{position:relative;max-width:420px;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-brand);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.45;color:var(--ds-color-text-base);box-shadow:var(--ds-effect-shadow-sm);text-align:left}
-.bubble::after{content:"";position:absolute;left:50%;bottom:-8px;width:12px;height:12px;background:var(--ds-color-bg-base);border-right:1px solid var(--ds-color-border-brand);border-bottom:1px solid var(--ds-color-border-brand);transform:translateX(-50%) rotate(45deg)}
+.bubble{position:relative;max-width:420px;background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-brand);border-radius:12px;padding:8px 12px;font-size:13px;line-height:1.45;color:var(--ds-color-text-base);box-shadow:var(--ds-effect-shadow-sm);text-align:left}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-8px;width:12px;height:12px;background:var(--ds-color-surface-overlay);border-right:1px solid var(--ds-color-border-brand);border-bottom:1px solid var(--ds-color-border-brand);transform:translateX(-50%) rotate(45deg)}
 .bubble .k{font-size:11px;color:var(--ds-color-text-subtle);display:flex;align-items:center;gap:6px;margin-bottom:1px}
 .bno{font-size:11px;font-weight:500;color:var(--ds-color-text-brand-strong);background:var(--ds-color-bg-brand-subtle);border-radius:4px;padding:0 6px}
 .bubble .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -97,15 +126,15 @@ body.popen .page{padding-right:428px}
 .talk div:last-child{border-bottom:0}
 .talk span{display:block;font-size:12px;color:var(--ds-color-text-subtle)}
 .plinks{display:flex;flex-wrap:wrap;gap:6px}
-.plinks a{display:inline-flex;align-items:center;min-height:24px;font-size:12px;font-weight:500;color:var(--ds-color-text-base);background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);border-radius:6px;padding:0 8px;text-decoration:none}
+.plinks a{display:inline-flex;align-items:center;min-height:24px;font-size:12px;font-weight:500;color:var(--ds-color-text-base);background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-base);border-radius:6px;padding:0 8px;text-decoration:none}
 .plinks a:hover{background:var(--ds-color-fill-subtle-hover)}
-.mine button{display:block;width:100%;text-align:left;font:inherit;font-size:13px;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-subtle);border-radius:8px;padding:8px 12px;margin-bottom:8px;cursor:pointer}
+.mine button{display:block;width:100%;text-align:left;font:inherit;font-size:13px;background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-subtle);border-radius:8px;padding:8px 12px;margin-bottom:8px;cursor:pointer}
 .mine button:hover{background:var(--ds-color-fill-subtle-hover);border-color:var(--ds-color-border-base)}
 .mine button small{display:block;color:var(--ds-color-text-danger);font-size:12px}
 .muted{color:var(--ds-color-text-subtle)}
 .psay{border-top:1px solid var(--ds-color-border-subtlest);padding:12px 20px 16px;display:flex;flex-direction:column;gap:6px}
 .psay label{font-size:14px;line-height:20px;font-weight:500;color:var(--ds-color-text-strong)}
-.psay textarea{font:inherit;font-size:14px;line-height:1.5;border:1px solid var(--ds-color-border-base);border-radius:8px;padding:6px 12px;resize:none;color:var(--ds-color-text-base)}
+.psay textarea{font:inherit;font-size:14px;line-height:1.5;border:1px solid var(--ds-color-border-base);border-radius:8px;padding:6px 12px;resize:none;background:var(--ds-color-bg-base);color:var(--ds-color-text-base)}
 .psay textarea:hover{border-color:var(--ds-color-border-strong)}
 .psay textarea:focus{outline:none;border-color:var(--ds-color-border-focus)}
 .prow{display:flex;align-items:center;gap:8px}
@@ -176,10 +205,10 @@ body{background:var(--ds-color-bg-base)}
 .desk .bd.danger{background:var(--ds-color-bg-danger-subtle);color:var(--ds-color-text-danger)}
 .desk .why,.desk .why.calm{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);font-weight:400;text-align:left}
 .desk .mark,.anim .mark{display:none}
-.desk ellipse[fill^="rgba(220"]{fill:rgba(0,0,0,.06)}
-.desk [stroke="#DC2626"]{stroke:#D6C6AA;stroke-width:1}
-.memo,.memo+.memo{transform:none;background:var(--ds-color-bg-base);color:var(--ds-color-text-subtle);border:1px solid var(--ds-color-border-subtle);box-shadow:none;border-radius:var(--ds-shape-radius-075);font-size:12px}
-.memo.ok,.memo.run,.memo.bad,.memo.gone{background:var(--ds-color-bg-base);color:var(--ds-color-text-subtle)}
+.desk ellipse[fill^="rgba(220"]{fill:var(--of-shadow)}
+.desk [stroke="#DC2626"]{stroke:var(--of-desk-line);stroke-width:1}
+.memo,.memo+.memo{transform:none;background:var(--ds-color-surface-overlay);color:var(--ds-color-text-subtle);border:1px solid var(--ds-color-border-subtle);box-shadow:none;border-radius:var(--ds-shape-radius-075);font-size:12px}
+.memo.ok,.memo.run,.memo.bad,.memo.gone{background:var(--ds-color-surface-overlay);color:var(--ds-color-text-subtle)}
 .memo b{font-size:12px;color:var(--ds-color-text-strong)}
 .bubble,.bubble.boss-say{border-color:var(--ds-color-border-subtle);box-shadow:none;font-size:13px}
 .bubble::after,.bubble.boss-say::after{border-color:var(--ds-color-border-subtle)}
@@ -187,7 +216,7 @@ body{background:var(--ds-color-bg-base)}
 .lead .role,.boss .role{font-size:14px;font-weight:600;color:var(--ds-color-text-strong)}
 .boss .tl{font-size:13px;color:var(--ds-color-text-subtle)}
 .boss{align-items:flex-start;padding:0 0 8px}
-.lg.work{background:var(--ds-color-neutral-800)}.lg.rest{background:var(--ds-color-neutral-400)}.lg.hand{background:var(--ds-color-warning-500)}
+.lg.work{background:var(--ds-color-text-base)}.lg.rest{background:var(--ds-color-chart-bar-neutral-pressed)}.lg.hand{background:var(--ds-color-warning-500)}
 .sum .red b{color:var(--ds-color-text-warning)}
 html.embed .page{padding-top:24px}
 
@@ -254,14 +283,14 @@ html.embed .page{padding-top:24px}
 /* pointing at an output outlines the desk it came from, the same line as the selected desk */
 .desk.lit{outline:2px solid var(--ds-color-fill-strong);outline-offset:6px;border-radius:var(--ds-shape-radius-150)}
 /* 치우기 in the desk panel (a lone action: outline) and the 되돌리기 notice (same as the kanban's) */
-.ohide{height:32px;padding:0 12px;border-radius:var(--ds-shape-radius-100);border:1px solid var(--ds-color-border-base,var(--ds-color-border-subtle));background:var(--ds-color-bg-base);color:var(--ds-color-text-strong);font:inherit;font-size:13px;cursor:pointer}
+.ohide{height:32px;padding:0 12px;border-radius:var(--ds-shape-radius-100);border:1px solid var(--ds-color-border-base,var(--ds-color-border-subtle));background:var(--ds-color-surface-overlay);color:var(--ds-color-text-strong);font:inherit;font-size:13px;cursor:pointer}
 .ohide:hover{background:var(--ds-color-fill-subtle-hover)}
 .otoast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:30;background:var(--ds-color-bg-inverse);color:var(--ds-color-text-inverse);border-radius:var(--ds-shape-radius-100);padding:8px 8px 8px 16px;font-size:14px;line-height:20px;display:flex;align-items:center;gap:12px;box-shadow:var(--ds-effect-shadow-lg)}
 .otoast[hidden],.otoast button[hidden]{display:none}
 .otoast button{height:28px;padding:0 10px;border:0;border-radius:var(--ds-shape-radius-075);background:none;color:var(--ds-color-text-inverse);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline}
-.otoast button:hover{background:rgba(255,255,255,.12)}
+.otoast button:hover{background:var(--board-inverse-hover)}
 
-/* ---------- the canvas: the org chart on the DS canvas (graph.css .cvw, canvas.js), every seat a white DS card ----------
+/* ---------- the canvas: the org chart on the DS canvas (graph.css .cvw, canvas.js), every seat a DS card ----------
    All seats (사장 · 팀장 · 서류함 · each desk) are the same card: white, 1px border-subtle, radius 150, no shadow,
    picture · name · one status line inside it. Bubbles hang on a card: a desk's above it (tail down to the member),
    the 사장's and the 팀장's beside it (tail toward the seat). Selected = a 2px strong border, nothing tinted. */
@@ -286,8 +315,8 @@ body.popen .page{padding-right:400px}
 .sky{position:absolute;inset:0;pointer-events:none;z-index:5}
 
 .floor .desk.seat{position:relative;z-index:1;width:264px;height:264px;min-width:0;padding:16px 12px;gap:8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;
-  background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-150);box-shadow:none;outline:0;overflow:hidden}
-.floor .desk.seat:hover{background:var(--ds-color-bg-base);border-color:var(--ds-color-border-strong)}
+  background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-150);box-shadow:none;outline:0;overflow:hidden}
+.floor .desk.seat:hover{background:var(--ds-color-surface-overlay);border-color:var(--ds-color-border-strong)}
 .floor .desk.seat:hover .name .t{text-decoration:none}
 .floor .desk.seat:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px}
 .floor .desk.seat.sel,.floor .desk.seat[aria-pressed="true"],.floor .desk.seat.lit{border-color:var(--ds-color-fill-strong);box-shadow:inset 0 0 0 1px var(--ds-color-fill-strong);outline:0}
@@ -307,7 +336,7 @@ body.popen .page{padding-right:400px}
 .dwrap .dx{top:8px;right:8px;z-index:2}
 
 /* speech bubbles: head (who · time · card chip) 13px, body 14px in two lines at most */
-.bub{position:absolute;z-index:3;display:flex;flex-direction:column;gap:4px;width:264px;margin:0;padding:12px 16px;background:var(--ds-color-bg-base);
+.bub{position:absolute;z-index:3;display:flex;flex-direction:column;gap:4px;width:264px;margin:0;padding:12px 16px;background:var(--ds-color-surface-overlay);
   border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-150);box-shadow:none;font:inherit;color:var(--ds-color-text-base);text-align:left;transition:opacity .4s}
 button.bub{cursor:pointer}
 button.bub:hover{border-color:var(--ds-color-border-strong)}
@@ -325,16 +354,19 @@ button.bub:hover{border-color:var(--ds-color-border-strong)}
 .bub .dots i:nth-child(2){animation-delay:.15s}.bub .dots i:nth-child(3){animation-delay:.3s}
 @media (prefers-reduced-motion:reduce){.bub .dots i{animation:none;opacity:.7}.bub{transition:none}}
 .bub.old{opacity:.5}
+html[data-theme="dark"] .bub.old{opacity:.7}
+/* a black penguin on a dark card: a thin light line around it */
+html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-neutral-300))}
 .bub::before,.bub::after{content:"";position:absolute;width:0;height:0;border:8px solid transparent}
 /* a desk's bubble sits above its card, the tail down to the member's head */
 .team .bub{left:0;bottom:calc(100% + 12px)}
 .team .bub::before{top:100%;left:calc(55% - 8px);border-top-color:var(--ds-color-border-base)}
-.team .bub::after{top:calc(100% - 1px);left:calc(55% - 8px);border-top-color:var(--ds-color-bg-base)}
+.team .bub::after{top:calc(100% - 1px);left:calc(55% - 8px);border-top-color:var(--ds-color-surface-overlay)}
 .team button.bub:hover::before{border-top-color:var(--ds-color-border-strong)}
 /* the 사장's and the 팀장's beside the card, the tail toward the seat */
 .front .bub{left:calc(100% + 16px);top:24px;width:288px}
 .front .bub::before{right:100%;top:20px;border-right-color:var(--ds-color-border-base)}
-.front .bub::after{right:calc(100% - 1px);top:20px;border-right-color:var(--ds-color-bg-base)}
+.front .bub::after{right:calc(100% - 1px);top:20px;border-right-color:var(--ds-color-surface-overlay)}
 /* what a session is doing now (GET /lead-live · /worker-live): one line in the typing bubble */
 .bub .lvnow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
@@ -347,19 +379,19 @@ button.bub:hover{border-color:var(--ds-color-border-strong)}
 .floor .desk.seat.wseat .jspace{flex:none;display:block;height:calc(var(--jobs,1) * 30px - 8px + var(--pg,0px))}
 .dwrap .jobs{position:absolute;z-index:2;left:50%;top:214px;transform:translateX(-50%);width:240px;display:flex;flex-direction:column;gap:2px}
 .job{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:28px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;color:var(--ds-color-text-subtlest)}
-.job:hover{background:var(--ds-color-bg-subtle)}
+.job:hover{background:var(--board-on-card)}
 .job:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
 .job .n{flex:none;font-variant-numeric:tabular-nums}
 .job .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .job .s{flex:none;font-size:12px;line-height:16px}
 .job .s.warn{color:var(--ds-color-text-warning)}
 .job .s.danger{color:var(--ds-color-text-danger)}
-.job.on{background:var(--ds-color-bg-subtle);color:var(--ds-color-text-base)}
+.job.on{background:var(--board-on-card);color:var(--ds-color-text-base)}
 /* the steps of the card being worked on: a quiet second line of its row (thin segments and 「n/m」 in helper size) */
 .job.haspg{height:44px;flex-wrap:wrap;align-content:center;row-gap:4px}
 .job .pg{flex:0 0 100%;display:flex;align-items:center;gap:8px;padding-left:18px}
 .job .trk{flex:1;display:flex;gap:2px;min-width:0}
-.job .trk i{flex:1;height:2px;border-radius:1px;background:var(--ds-color-border-subtlest)}
+.job .trk i{flex:1;height:2px;border-radius:1px;background:var(--ds-color-bg-neutral-subtle)}
 .job .trk i.d{background:var(--ds-color-border-strong)}
 .job .trk i.c{background:var(--ds-color-text-subtle)}
 .job .pg .k{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--ds-color-text-subtlest);font-weight:400;font-variant-numeric:tabular-nums}
@@ -368,7 +400,7 @@ button.bub:hover{border-color:var(--ds-color-border-strong)}
 .job[aria-current="true"] .t{text-decoration:underline;text-underline-offset:3px}
 /* a card no worker holds yet: an empty seat, a dashed outline and no one at the desk */
 .floor .desk.seat.empty{background:transparent;border-style:dashed}
-.floor .desk.seat.empty:hover{background:var(--ds-color-bg-base)}
+.floor .desk.seat.empty:hover{background:var(--ds-color-surface-overlay)}
 
 /* 서류함 「답 기다림」: the outputs waiting on the user's answer, before the groups by card */
 .ow .oht{font-weight:600}

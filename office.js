@@ -42,8 +42,9 @@ function deskOf(it){var P=prsOf(),prs=(it.pr||[]).slice(-2).map(function(n){retu
 /* ---------- drawing ---------- */
 /* The monitor colour says who acts next. Only the person's turn (decide red, own task amber) and a failed check (orange) are
    strong; a worker at work is a pale screen with its step, so a glance finds the seats that need the person. */
-var SCREEN={me:"#DC2626",mine:"#FBBF24",bad:"#D97706",on:"#E3EBFA",off:"#E2E6EC",done:"#16A34A",lead:"#1E3A8A"},
-    INK={mine:"#3D2A00",on:"#1E3A8A",off:"#3F4451"};
+// office.css :root has every --of-* colour of the drawing, once for the light room and once for the dark one
+var SCREEN={me:"#DC2626",mine:"#FBBF24",bad:"#D97706",on:"var(--of-scr-on)",off:"var(--of-scr-off)",done:"var(--of-scr-done)",lead:"#1E3A8A"},
+    INK={mine:"#3D2A00",bad:"var(--of-ink-bad)",on:"var(--of-ink-on)",off:"var(--of-ink-off)"};
 function screen(o){var k=o.kind;
   if(k==="empty")return ["","none"];
   if(k==="hand")return ["결정","me"]; // the screen says it once; no badge under the name repeats it (user 12-22)
@@ -64,20 +65,20 @@ function person(o,raise,lean){var sh=SHIRTS[o.no%SHIRTS.length],hr=HAIR[o.no%HAI
 function arms(o){var sh=SHIRTS[o.no%SHIRTS.length],sk="#F1D1B5";
   return '<g class="hl"><path d="M94 67 L101 90" stroke="'+sh+'" stroke-width="7" stroke-linecap="round"/><circle cx="101.5" cy="92" r="4" fill="'+sk+'"/></g>'+
     '<g class="hr"><path d="M126 67 L119 90" stroke="'+sh+'" stroke-width="7" stroke-linecap="round"/><circle cx="118.5" cy="92" r="4" fill="'+sk+'"/></g>'}
-function chair(){return '<rect x="86" y="24" width="48" height="58" rx="11" fill="#C7CED8"/><rect x="90" y="28" width="40" height="50" rx="9" fill="#D5DBE3"/>'}
-function deskTop(stroke){return '<path d="M18 84 L182 84 L196 108 L4 108 Z" fill="#EADFCB" stroke="'+(stroke||"#D6C6AA")+'" stroke-width="'+(stroke?2:1)+'"/>'+
-  '<rect x="4" y="108" width="192" height="11" fill="#D8C6A6"/><rect x="10" y="119" width="6" height="16" fill="#BCA986"/><rect x="184" y="119" width="6" height="16" fill="#BCA986"/>'}
-function monitor(text,mode){var on=!!mode&&mode!=="none",color=SCREEN[mode]||"#CBD2DC",ink=INK[mode]||"#fff";
-  if(mode==="done")text="✓ "+text;return '<rect x="50" y="80" width="8" height="8" fill="#9CA3AF"/><ellipse cx="54" cy="89" rx="12" ry="2.6" fill="#9CA3AF"/>'+
-  '<rect x="20" y="42" width="68" height="40" rx="4" fill="#3B4250"/><rect x="23" y="45" width="62" height="34" rx="2" fill="'+(on?color:"#CBD2DC")+'"/>'+
+function chair(){return '<rect x="86" y="24" width="48" height="58" rx="11" fill="var(--of-chair)"/><rect x="90" y="28" width="40" height="50" rx="9" fill="var(--of-chair-in)"/>'}
+function deskTop(stroke){return '<path d="M18 84 L182 84 L196 108 L4 108 Z" fill="var(--of-desk-top)" stroke="'+(stroke||"var(--of-desk-line)")+'" stroke-width="'+(stroke?2:1)+'"/>'+
+  '<rect x="4" y="108" width="192" height="11" fill="var(--of-desk-side)"/><rect x="10" y="119" width="6" height="16" fill="var(--of-desk-leg)"/><rect x="184" y="119" width="6" height="16" fill="var(--of-desk-leg)"/>'}
+function monitor(text,mode){var on=!!mode&&mode!=="none",color=SCREEN[mode]||"var(--of-scr-none)",ink=INK[mode]||"#fff";
+  if(mode==="done")text="✓ "+text;return '<rect x="50" y="80" width="8" height="8" fill="var(--of-metal)"/><ellipse cx="54" cy="89" rx="12" ry="2.6" fill="var(--of-metal)"/>'+
+  '<rect x="20" y="42" width="68" height="40" rx="4" fill="var(--of-frame)"/><rect x="23" y="45" width="62" height="34" rx="2" fill="'+(on?color:"var(--of-scr-none)")+'"/>'+
   (on&&text?'<text x="54" y="66.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+ink+'">'+esc(text)+'</text>':'')+
-  (mode==="lead"?'<rect x="30" y="53" width="40" height="3" rx="1.5" fill="#93B4F8"/><rect x="30" y="60" width="30" height="3" rx="1.5" fill="#93B4F8"/><rect x="30" y="67" width="36" height="3" rx="1.5" fill="#93B4F8"/>':'')+
-  (mode==="on"||mode==="bad"||mode==="lead"?'<rect class="cursor" x="29" y="73" width="10" height="2" fill="'+(mode==="on"?"#1E3A8A":"#fff")+'" opacity=".85"/>':'')}
-function keyboard(){return '<rect x="96" y="89" width="28" height="7" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/>'}
-function mug(){return '<g><rect x="146" y="85" width="12" height="12" rx="2.5" fill="#fff" stroke="#9CA3AF"/><path d="M158 88 q5 0 5 3.5 q0 3.5 -5 3.5" fill="none" stroke="#9CA3AF" stroke-width="1.6"/>'+
-  '<g class="steam" stroke="#B9C0CB" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M149 81 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M155 81 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>'}
-function papers(label){var s="";for(var i=4;i>=0;i--)s+='<path d="M'+(124+i*1.5)+' '+(80-i*3)+' l34 0 l6 10 l-34 0 Z" fill="'+(i%2?"#FFFFFF":"#F3F4F6")+'" stroke="#C9CDD5" stroke-width=".8"/>';
-  return s+(label?'<text x="146" y="75" text-anchor="middle" font-size="10" font-weight="600" fill="#3F4451">'+esc(label)+'</text>':'')}
+  (mode==="lead"?'<rect x="30" y="53" width="40" height="3" rx="1.5" fill="var(--of-scr-lines)"/><rect x="30" y="60" width="30" height="3" rx="1.5" fill="var(--of-scr-lines)"/><rect x="30" y="67" width="36" height="3" rx="1.5" fill="var(--of-scr-lines)"/>':'')+
+  (mode==="on"||mode==="bad"||mode==="lead"?'<rect class="cursor" x="29" y="73" width="10" height="2" fill="'+(mode==="on"?"var(--of-ink-on)":"#fff")+'" opacity=".85"/>':'')}
+function keyboard(){return '<rect x="96" y="89" width="28" height="7" rx="2" fill="var(--of-pad)" stroke="var(--of-pad-line)"/>'}
+function mug(){return '<g><rect x="146" y="85" width="12" height="12" rx="2.5" fill="var(--of-paper)" stroke="var(--of-metal)"/><path d="M158 88 q5 0 5 3.5 q0 3.5 -5 3.5" fill="none" stroke="var(--of-metal)" stroke-width="1.6"/>'+
+  '<g class="steam" stroke="var(--of-steam)" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M149 81 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M155 81 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>'}
+function papers(label){var s="";for(var i=4;i>=0;i--)s+='<path d="M'+(124+i*1.5)+' '+(80-i*3)+' l34 0 l6 10 l-34 0 Z" fill="'+(i%2?"var(--of-paper)":"var(--of-paper-2)")+'" stroke="var(--of-paper-line)" stroke-width=".8"/>';
+  return s+(label?'<text x="146" y="75" text-anchor="middle" font-size="10" font-weight="600" fill="var(--of-label)">'+esc(label)+'</text>':'')}
 // the card the board's chat panel is on: its desk is marked (the board posts {board:"sel",no})
 var SELNO=0;
 addEventListener("message",function(e){if(e.origin!==location.origin||!e.data||e.data.board!=="sel")return;SELNO=+e.data.no||0;
@@ -86,7 +87,7 @@ addEventListener("message",function(e){if(e.origin!==location.origin||!e.data||e
 // inside the board with the chat on 「전체」 (no card): the talk is with the lead, so the lead's card is the selected one
 function leadSel(){return parent!==window&&!SELNO}
 function deskSvg(o){if(ART)return artDesk(o);var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">';
-  s+='<ellipse cx="100" cy="134" rx="94" ry="9" fill="'+(k==="hand"?"rgba(220,38,38,.16)":"rgba(0,0,0,.06)")+'"/>';
+  s+='<ellipse cx="100" cy="134" rx="94" ry="9" fill="'+(k==="hand"?"rgba(220,38,38,.16)":"var(--of-shadow)")+'"/>';
   if(k==="empty")return s+'<g transform="translate(14 6)">'+chair()+'</g>'+deskTop()+monitor("","none")+papers("시작 전")+'</svg>';
   if(k==="rest")s+='<g class="lean" style="transform-origin:110px 104px">'+chair()+person(o,false,true)+'</g>';
   else s+=chair()+person(o,k==="hand",false);
@@ -97,31 +98,31 @@ function deskSvg(o){if(ART)return artDesk(o);var k=o.kind,s='<svg viewBox="0 0 2
   if(k==="hand")s+=arms(o).split('<g class="hr">')[0].replace('class="hl"','');
   if(k==="hand")s+='<g class="mark"><circle cx="164" cy="22" r="11" fill="#DC2626"/><text x="164" y="27" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">!</text></g>';
   return s+'</svg>'}
-function leadSvg(busy){if(ART)return artLead(busy);var o={no:3},s='<svg viewBox="-20 0 240 160" aria-hidden="true"><ellipse cx="100" cy="136" rx="112" ry="10" fill="rgba(0,0,0,.06)"/>';
+function leadSvg(busy){if(ART)return artLead(busy);var o={no:3},s='<svg viewBox="-20 0 240 160" aria-hidden="true"><ellipse cx="100" cy="136" rx="112" ry="10" fill="var(--of-shadow)"/>';
   s+=busy?chair()+person(o,false,false):'<g class="lean" style="transform-origin:110px 104px">'+chair()+person(o,false,true)+'</g>';
-  s+='<path d="M8 84 L192 84 L210 110 L-10 110 Z" fill="#E3D3B6" stroke="#CDB894"/><rect x="-10" y="110" width="220" height="12" fill="#CFBA95"/>';
+  s+='<path d="M8 84 L192 84 L210 110 L-10 110 Z" fill="var(--of-ldesk)" stroke="var(--of-ldesk-line)"/><rect x="-10" y="110" width="220" height="12" fill="var(--of-ldesk-side)"/>';
   s+=monitor("","lead")+keyboard()+(busy?arms(o):mug());
   s+='<rect x="178" y="56" width="16" height="22" rx="3" fill="#B8865B"/><circle cx="180" cy="50" r="9" fill="#5FA36E"/><circle cx="192" cy="46" r="8" fill="#4E9260"/><circle cx="186" cy="38" r="8" fill="#6DB37C"/>';
   return s+'</svg>'}
-function traySvg(n){var s='<svg viewBox="0 0 92 80" aria-hidden="true"><ellipse cx="46" cy="76" rx="40" ry="4" fill="rgba(0,0,0,.07)"/>';
-  s+='<rect x="12" y="34" width="68" height="40" rx="3" fill="#B7C1CE"/><rect x="16" y="38" width="60" height="16" rx="2" fill="#CDD5DF"/><rect x="16" y="57" width="60" height="14" rx="2" fill="#CDD5DF"/><rect x="40" y="44" width="12" height="3" rx="1.5" fill="#8C97A6"/><rect x="40" y="62" width="12" height="3" rx="1.5" fill="#8C97A6"/>';
-  s+='<path d="M8 30 L84 30 L80 36 L12 36 Z" fill="#94A0B0"/>';
-  for(var i=0;i<Math.min(n,5);i++)s+='<path d="M'+(20+i)+' '+(28-i*3.2)+' l50 0 l-3 3 l-50 0 Z" fill="#fff" stroke="#C9CDD5" stroke-width=".8"/>';
+function traySvg(n){var s='<svg viewBox="0 0 92 80" aria-hidden="true"><ellipse cx="46" cy="76" rx="40" ry="4" fill="var(--of-shadow)"/>';
+  s+='<rect x="12" y="34" width="68" height="40" rx="3" fill="var(--of-tray)"/><rect x="16" y="38" width="60" height="16" rx="2" fill="var(--of-cab-top)"/><rect x="16" y="57" width="60" height="14" rx="2" fill="var(--of-cab-top)"/><rect x="40" y="44" width="12" height="3" rx="1.5" fill="var(--of-cab-dark)"/><rect x="40" y="62" width="12" height="3" rx="1.5" fill="var(--of-cab-dark)"/>';
+  s+='<path d="M8 30 L84 30 L80 36 L12 36 Z" fill="var(--of-cab-lip)"/>';
+  for(var i=0;i<Math.min(n,5);i++)s+='<path d="M'+(20+i)+' '+(28-i*3.2)+' l50 0 l-3 3 l-50 0 Z" fill="var(--of-paper)" stroke="var(--of-paper-line)" stroke-width=".8"/>';
   if(n)s+='<path d="M70 '+(24-Math.min(n,5)*3.2)+' l0 -14 l12 4 l-12 4" fill="#DC2626" stroke="#B91C1C" stroke-width="1"/>';
   return s+'</svg>'}
 // the user's own seat: a dark suit and tie behind a wide desk with a
 // 「사장」 name plate; the 내 차례 papers sit in the tray on the desk, a red flag when there is something to answer
-function bossSvg(n){if(ART)return artBoss(n);var sk="#F1D1B5",su="#2B3140",s='<svg viewBox="-20 0 240 160" aria-hidden="true"><ellipse cx="100" cy="136" rx="112" ry="10" fill="rgba(0,0,0,.06)"/>';
+function bossSvg(n){if(ART)return artBoss(n);var sk="#F1D1B5",su="var(--of-suit)",s='<svg viewBox="-20 0 240 160" aria-hidden="true"><ellipse cx="100" cy="136" rx="112" ry="10" fill="var(--of-shadow)"/>';
   s+='<rect x="80" y="14" width="60" height="72" rx="13" fill="#6B3F2A"/><rect x="85" y="19" width="50" height="62" rx="10" fill="#7E4B33"/>';
   s+='<path d="M89 96 Q89 60 110 58 Q131 60 131 96 Z" fill="'+su+'"/><path d="M103 59 L110 74 L117 59 Z" fill="#fff"/><path d="M108.5 62 L111.5 62 L113 80 L110 85 L107 80 Z" fill="#C0262D"/>'+
     '<circle cx="110" cy="41" r="12.5" fill="'+sk+'"/><path d="M97.5 40 Q98 26 110 26 Q123 26 122.5 40 Q118 31 110 32 Q102 31 97.5 40 Z" fill="#3A3A3A"/>';
   s+='<path d="M8 84 L192 84 L210 110 L-10 110 Z" fill="#8A5A3C" stroke="#6E4630"/><rect x="-10" y="110" width="220" height="12" fill="#6E4630"/>';
   s+='<path d="M94 67 L101 90" stroke="'+su+'" stroke-width="7" stroke-linecap="round"/><circle cx="101.5" cy="92" r="4" fill="'+sk+'"/><path d="M126 67 L119 90" stroke="'+su+'" stroke-width="7" stroke-linecap="round"/><circle cx="118.5" cy="92" r="4" fill="'+sk+'"/>';
-  s+='<rect x="74" y="98" width="52" height="14" rx="2" fill="#E9D8A6" stroke="#B89A55"/><text x="100" y="109" text-anchor="middle" font-size="10" font-weight="800" fill="#3F2E12">사장</text>';
+  s+='<rect x="74" y="98" width="52" height="14" rx="2" fill="var(--of-plate)" stroke="var(--of-plate-line)"/><text x="100" y="109" text-anchor="middle" font-size="10" font-weight="800" fill="#3F2E12">사장</text>';
   s+='<path d="M14 86 L58 86 L55 92 L17 92 Z" fill="#5B3A27"/>';
-  for(var i=0;i<Math.min(n,5);i++)s+='<path d="M'+(20+i)+' '+(84-i*3)+' l32 0 l-2 3 l-32 0 Z" fill="#fff" stroke="#C9CDD5" stroke-width=".8"/>';
+  for(var i=0;i<Math.min(n,5);i++)s+='<path d="M'+(20+i)+' '+(84-i*3)+' l32 0 l-2 3 l-32 0 Z" fill="var(--of-paper)" stroke="var(--of-paper-line)" stroke-width=".8"/>';
   if(n)s+='<path d="M48 '+(80-Math.min(n,5)*3)+' l0 -16 l12 4.5 l-12 4.5" fill="#DC2626" stroke="#B91C1C" stroke-width="1"/>';
-  s+='<rect x="150" y="70" width="34" height="16" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/><path d="M167 70 L167 86" stroke="#CBD5E1"/>';
+  s+='<rect x="150" y="70" width="34" height="16" rx="2" fill="var(--of-pad)" stroke="var(--of-pad-line)"/><path d="M167 70 L167 86" stroke="var(--of-pad-line)"/>';
   return s+'</svg>'}
 /* ---------- picture characters ----------
    When a manifest is found, desks are plain front-view plates and the people are pictures from its folder:
@@ -134,17 +135,17 @@ var ART=null;
 // the penguin's size on a desk; its feet stay on the desk top (y 108) whatever the size
 var PENG=88;
 function artImg(stem,state,cx){return '<image href="'+esc(ART.base||"art/local/")+esc(stem)+'-'+state+(RM.matches?".png":".gif")+'" x="'+(cx-PENG/2)+'" y="'+(108-PENG)+'" width="'+PENG+'" height="'+PENG+'"/>'}
-function flatDesk(x,w,stroke){return '<rect x="'+x+'" y="100" width="'+w+'" height="20" rx="6" fill="#E7DCC8" stroke="'+(stroke||"#D6C6AA")+'" stroke-width="'+(stroke?2:1)+'"/>'}
-function flatMonitor(x,text,mode){var on=!!mode&&mode!=="none",color=SCREEN[mode]||"#CBD2DC",ink=INK[mode]||"#fff",cx=x+32;
+function flatDesk(x,w,stroke){return '<rect x="'+x+'" y="100" width="'+w+'" height="20" rx="6" fill="var(--of-desk)" stroke="'+(stroke||"var(--of-desk-line)")+'" stroke-width="'+(stroke?2:1)+'"/>'}
+function flatMonitor(x,text,mode){var on=!!mode&&mode!=="none",color=SCREEN[mode]||"var(--of-scr-none)",ink=INK[mode]||"#fff",cx=x+32;
   if(mode==="done")text="✓ "+text;
-  return '<rect x="'+(cx-4)+'" y="92" width="8" height="7" fill="#9CA3AF"/><rect x="'+(cx-12)+'" y="97" width="24" height="3" rx="1.5" fill="#9CA3AF"/>'+
-  '<rect x="'+x+'" y="50" width="64" height="42" rx="5" fill="#3B4250"/><rect x="'+(x+3)+'" y="53" width="58" height="36" rx="3" fill="'+(on?color:"#CBD2DC")+'"/>'+
+  return '<rect x="'+(cx-4)+'" y="92" width="8" height="7" fill="var(--of-metal)"/><rect x="'+(cx-12)+'" y="97" width="24" height="3" rx="1.5" fill="var(--of-metal)"/>'+
+  '<rect x="'+x+'" y="50" width="64" height="42" rx="5" fill="var(--of-frame)"/><rect x="'+(x+3)+'" y="53" width="58" height="36" rx="3" fill="'+(on?color:"var(--of-scr-none)")+'"/>'+
   (on&&text?'<text x="'+cx+'" y="75.5" text-anchor="middle" font-size="12.5" font-weight="700" fill="'+ink+'">'+esc(text)+'</text>':'')+
-  (mode==="lead"?'<rect x="'+(x+10)+'" y="61" width="36" height="3" rx="1.5" fill="#93B4F8"/><rect x="'+(x+10)+'" y="68" width="26" height="3" rx="1.5" fill="#93B4F8"/><rect x="'+(x+10)+'" y="75" width="32" height="3" rx="1.5" fill="#93B4F8"/>':'')}
-function flatMug(x){return '<g><rect x="'+x+'" y="86" width="13" height="14" rx="3" fill="#fff" stroke="#9CA3AF"/><path d="M'+(x+13)+' 89 q5 0 5 4 q0 4 -5 4" fill="none" stroke="#9CA3AF" stroke-width="1.6"/>'+
-  '<g class="steam" stroke="#B9C0CB" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M'+(x+4)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M'+(x+9)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>'}
-function flatPapers(x,n,label){var s="";for(var i=0;i<n;i++)s+='<rect x="'+x+'" y="'+(97-i*3)+'" width="36" height="3" rx="1" fill="'+(i%2?"#F3F4F6":"#fff")+'" stroke="#C9CDD5" stroke-width=".8"/>';
-  return s+(label?'<text x="'+(x+18)+'" y="'+(88-n*3)+'" text-anchor="middle" font-size="10" font-weight="600" fill="#3F4451">'+esc(label)+'</text>':'')}
+  (mode==="lead"?'<rect x="'+(x+10)+'" y="61" width="36" height="3" rx="1.5" fill="var(--of-scr-lines)"/><rect x="'+(x+10)+'" y="68" width="26" height="3" rx="1.5" fill="var(--of-scr-lines)"/><rect x="'+(x+10)+'" y="75" width="32" height="3" rx="1.5" fill="var(--of-scr-lines)"/>':'')}
+function flatMug(x){return '<g><rect x="'+x+'" y="86" width="13" height="14" rx="3" fill="var(--of-paper)" stroke="var(--of-metal)"/><path d="M'+(x+13)+' 89 q5 0 5 4 q0 4 -5 4" fill="none" stroke="var(--of-metal)" stroke-width="1.6"/>'+
+  '<g class="steam" stroke="var(--of-steam)" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M'+(x+4)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M'+(x+9)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>'}
+function flatPapers(x,n,label){var s="";for(var i=0;i<n;i++)s+='<rect x="'+x+'" y="'+(97-i*3)+'" width="36" height="3" rx="1" fill="'+(i%2?"var(--of-paper-2)":"var(--of-paper)")+'" stroke="var(--of-paper-line)" stroke-width=".8"/>';
+  return s+(label?'<text x="'+(x+18)+'" y="'+(88-n*3)+'" text-anchor="middle" font-size="10" font-weight="600" fill="var(--of-label)">'+esc(label)+'</text>':'')}
 function artDesk(o){var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">',w=ART.workers||[],nm=o.who||(o.it?memberOf(o.it):"")||(o.no?"":o.title),
     stem=!w.length?"":nm?BoardKinds.lookStem(nm,w):w[o.no%w.length]; // one worker, one look everywhere (server /people)
   if(k!=="empty"&&stem)s+=artImg(stem,k==="work"&&o.step==="검사"?"check":k,110);
@@ -161,25 +162,25 @@ function artLead(busy){var s='<svg viewBox="-20 0 240 160" aria-hidden="true">';
   return s+'</svg>'}
 function artBoss(n){var s='<svg viewBox="-20 0 240 160" aria-hidden="true">';
   if(ART.boss)s+=artImg(ART.boss,n?"wait":"idle",100);
-  s+=flatDesk(-10,220)+'<rect x="80" y="104" width="40" height="12" rx="2" fill="#E9D8A6" stroke="#B89A55"/><text x="100" y="113.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#3F2E12">사장</text>';
+  s+=flatDesk(-10,220)+'<rect x="80" y="104" width="40" height="12" rx="2" fill="var(--of-plate)" stroke="var(--of-plate-line)"/><text x="100" y="113.5" text-anchor="middle" font-size="9.5" font-weight="800" fill="#3F2E12">사장</text>';
   s+=flatPapers(2,Math.min(n,5),"");
   if(n)s+='<path d="M34 '+(97-Math.min(n,5)*3)+' l0 -16 l12 4.5 l-12 4.5" fill="#DC2626" stroke="#B91C1C" stroke-width="1"/>';
-  s+='<rect x="160" y="86" width="30" height="14" rx="2" fill="#F8FAFC" stroke="#CBD5E1"/><path d="M175 86 L175 100" stroke="#CBD5E1"/>';
+  s+='<rect x="160" y="86" width="30" height="14" rx="2" fill="var(--of-pad)" stroke="var(--of-pad-line)"/><path d="M175 86 L175 100" stroke="var(--of-pad-line)"/>';
   return s+'</svg>'}
-function plane(){return '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M2 11 L22 3 L15 21 L11 13 Z" fill="#fff" stroke="#1E4FD8" stroke-width="1.4" stroke-linejoin="round"/><path d="M11 13 L22 3" stroke="#1E4FD8" stroke-width="1.2"/></svg>'}
+function plane(){return '<svg viewBox="0 0 24 24" width="26" height="26"><path d="M2 11 L22 3 L15 21 L11 13 Z" fill="var(--of-paper)" stroke="#1E4FD8" stroke-width="1.4" stroke-linejoin="round"/><path d="M11 13 L22 3" stroke="#1E4FD8" stroke-width="1.2"/></svg>'}
 
 // the 서류함 beside the lead desk: a grey filing cabinet, manila folders sticking out of the open top drawer,
 // the output count on the top drawer's label
-function cabinetSvg(n){var s='<svg viewBox="0 0 130 160" aria-hidden="true"><ellipse cx="65" cy="146" rx="52" ry="7" fill="rgba(0,0,0,.06)"/>';
-  s+='<rect x="24" y="40" width="82" height="104" rx="4" fill="#A3AEBD"/><rect x="100" y="42" width="6" height="100" rx="2" fill="#8C97A6"/>';
-  s+='<rect x="22" y="36" width="86" height="7" rx="2" fill="#8C97A6"/>';
-  var k=Math.min(n,6);for(var i=0;i<k;i++){var x=32+i*10,c=["#F2C66D","#EAB65A","#F5D58C"][i%3];s+='<path d="M'+x+' 44 L'+x+' '+(30-(i%2)*4)+' l4 -4 l10 0 l2 4 L'+(x+16)+' 44 Z" fill="'+c+'" stroke="#C99A3E" stroke-width=".8"/>'}
-  [46,78,110].forEach(function(y,i){s+='<rect x="28" y="'+y+'" width="70" height="29" rx="3" fill="'+(i?"#C3CBD6":"#CDD5DF")+'" stroke="#95A1B1" stroke-width=".8"/>'+
-    '<rect x="53" y="'+(y+17)+'" width="20" height="4" rx="2" fill="#7B8696"/>'+
-    '<rect x="51" y="'+(y+4)+'" width="24" height="10" rx="1.5" fill="#fff" stroke="#95A1B1" stroke-width=".7"/>'});
-  s+='<text x="63" y="57.5" text-anchor="middle" font-size="9" font-weight="800" fill="#3F4451">'+(n>99?"99+":n)+'</text>';
+function cabinetSvg(n){var s='<svg viewBox="0 0 130 160" aria-hidden="true"><ellipse cx="65" cy="146" rx="52" ry="7" fill="var(--of-shadow)"/>';
+  s+='<rect x="24" y="40" width="82" height="104" rx="4" fill="var(--of-cab)"/><rect x="100" y="42" width="6" height="100" rx="2" fill="var(--of-cab-dark)"/>';
+  s+='<rect x="22" y="36" width="86" height="7" rx="2" fill="var(--of-cab-dark)"/>';
+  var k=Math.min(n,6);for(var i=0;i<k;i++){var x=32+i*10,c=["var(--of-fold-1)","var(--of-fold-2)","var(--of-fold-3)"][i%3];s+='<path d="M'+x+' 44 L'+x+' '+(30-(i%2)*4)+' l4 -4 l10 0 l2 4 L'+(x+16)+' 44 Z" fill="'+c+'" stroke="var(--of-fold-line)" stroke-width=".8"/>'}
+  [46,78,110].forEach(function(y,i){s+='<rect x="28" y="'+y+'" width="70" height="29" rx="3" fill="'+(i?"var(--of-cab-front)":"var(--of-cab-top)")+'" stroke="var(--of-cab-line)" stroke-width=".8"/>'+
+    '<rect x="53" y="'+(y+17)+'" width="20" height="4" rx="2" fill="var(--of-cab-pull)"/>'+
+    '<rect x="51" y="'+(y+4)+'" width="24" height="10" rx="1.5" fill="var(--of-paper)" stroke="var(--of-cab-line)" stroke-width=".7"/>'});
+  s+='<text x="63" y="57.5" text-anchor="middle" font-size="9" font-weight="800" fill="var(--of-ink)">'+(n>99?"99+":n)+'</text>';
   return s+'</svg>'}
-function sheet(){return '<svg viewBox="0 0 24 28" width="22" height="26"><path d="M3 2 L16 2 L21 7 L21 26 L3 26 Z" fill="#fff" stroke="#8C97A6" stroke-width="1.3" stroke-linejoin="round"/><path d="M16 2 L16 7 L21 7" fill="none" stroke="#8C97A6" stroke-width="1.1"/><path d="M7 12 H17 M7 16 H17 M7 20 H13" stroke="#B7C1CE" stroke-width="1.4"/></svg>'}
+function sheet(){return '<svg viewBox="0 0 24 28" width="22" height="26"><path d="M3 2 L16 2 L21 7 L21 26 L3 26 Z" fill="var(--of-paper)" stroke="var(--of-cab-dark)" stroke-width="1.3" stroke-linejoin="round"/><path d="M16 2 L16 7 L21 7" fill="none" stroke="var(--of-cab-dark)" stroke-width="1.1"/><path d="M7 12 H17 M7 16 H17 M7 20 H13" stroke="var(--of-tray)" stroke-width="1.4"/></svg>'}
 
 /* ---------- page ---------- */
 // cards the user put away (status.json "hidden") are out of the office too
