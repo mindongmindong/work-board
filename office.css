@@ -461,3 +461,57 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 .walker{position:absolute;left:0;top:0;width:88px;height:88px;background-size:880px 88px;background-repeat:no-repeat;transform-origin:50% 100%;will-change:transform}
 .handed{position:absolute;left:-13px;top:-13px;width:26px;height:26px}
 html[data-theme="dark"] .walker{filter:drop-shadow(0 0 1px var(--ds-color-neutral-300))}
+
+/* 때리기 · 칭찬하기 (office.js fxRun): two small buttons at a worker seat's top right, always shown, and the play's parts */
+.dwrap .hbtns{position:absolute;top:8px;right:8px;z-index:3;display:flex;gap:4px}
+.dwrap .hbtns button{height:24px;padding:0 8px;border:1px solid var(--ds-color-border-subtle);border-radius:999px;background:var(--ds-color-bg-base);color:var(--ds-color-text-base);font:inherit;font-size:12px;line-height:22px;cursor:pointer}
+.dwrap .hbtns button:hover{border-color:var(--ds-color-border-strong)}
+.dwrap .hbtns button:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
+.hcry,.hjoy,.hfl,.hht text{opacity:0}
+.hit-cry .hcry,.hit-joy .hjoy{opacity:1}
+.hbody,.hdesk,.hmon,.hfl{transform-box:view-box}
+.hbody{transform-origin:110px 108px}.hdesk{transform-origin:4px 120px}.hmon{transform-origin:72px 100px}
+.hfl.r{transform-origin:131px 96px}.hfl.l{transform-origin:89px 96px}
+.hht text{transform-box:fill-box;transform-origin:center}
+.hit-cry .hst{stroke-dasharray:3 2;animation:hflow .45s linear infinite}
+.hit-cry .htd{animation:hdrop .7s ease-in infinite}.hit-cry .htd+.htd{animation-delay:.35s}
+@keyframes hflow{to{stroke-dashoffset:-5}}
+@keyframes hdrop{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
+.hsay{position:absolute;left:50%;top:40px;transform:translateX(-50%);z-index:4;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-subtle);border-radius:10px;padding:2px 10px;font-size:12.5px;line-height:20px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.08);opacity:0;transition:opacity .15s;pointer-events:none}
+.hsay.on{opacity:1}
+.hpow{position:absolute;left:58%;top:64px;z-index:4;font-size:40px;pointer-events:none;opacity:0}
+@media (prefers-reduced-motion:reduce){.hit-cry .hst,.hit-cry .htd{animation:none}.hit-cry .htd{opacity:1}}
+.hlow{display:none}.hit-on .hlow{display:inline}
+
+/* lead plan chalkboard, left of the 사장 desk */
+#entry .dwrap{position:relative}
+.chalk{position:absolute;right:calc(100% + 28px);top:0;width:300px;box-sizing:border-box;padding:12px 14px 22px;background:#2f4a3c;
+  background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.5px);background-size:7px 7px;
+  border:9px solid #a9784d;border-radius:6px;box-shadow:inset 0 0 18px rgba(0,0,0,.35),0 2px 0 #7d5534,0 6px 14px rgba(0,0,0,.12);
+  color:rgba(255,255,255,.9);font-size:12.5px;line-height:17px;text-align:left}
+.chalk .ch-h{font-weight:700;font-size:14px;letter-spacing:.5px;border-bottom:1.5px dashed rgba(255,255,255,.35);padding-bottom:5px;margin-bottom:7px;display:flex;justify-content:space-between}
+.chalk .ch-h em{font-style:normal;font-weight:500;opacity:.75;font-size:12px}
+.chalk ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.chalk li{display:flex;gap:7px}
+.chalk li i{font-style:normal;flex:0 0 12px;text-align:center}
+.chalk li span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.chalk li.completed{opacity:.5}.chalk li.completed span{text-decoration:line-through;text-decoration-color:rgba(255,255,255,.55)}
+.chalk li.in_progress{color:#ffe38a;font-weight:600}
+.chalk .ch-more,.chalk .ch-none{opacity:.7;margin-top:6px;font-size:12px}
+.chalk .ch-tray{position:absolute;left:18px;right:18px;bottom:-9px;height:7px;background:#8a5f3a;border-radius:2px}
+.chalk .ch-tray b{position:absolute;bottom:5px;left:30px;width:22px;height:5px;border-radius:2px;background:#f4f1e8}
+.chalk .ch-tray b.y{left:60px;width:15px;background:#ffe38a}
+
+/* 팀장: headset flies off on 때리기 */
+.hhs{opacity:0;transform-box:view-box;transform-origin:110px 62px}.hit-on .hhs{opacity:1}
+.seat.lead .hmon{transform-origin:60px 100px}.seat.lead .hdesk{transform-origin:-10px 120px}
+
+/* chalkboard fits the 사장 seat's height (never over the 서류함 below); long plans scroll inside */
+.chalk{top:0;bottom:0;width:330px;display:flex;flex-direction:column}
+.chalk .ch-list{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.35) transparent;padding-right:4px}
+.chalk li span{display:block;-webkit-line-clamp:unset;overflow:visible}
+.chalk li.completed span{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+
+/* chalkboard sits right of the 팀장 seat (팀장's plan); the 팀장 bubble moves past it */
+#leadzone .chalk{right:auto;left:calc(100% + 28px)}
+#leadzone .bub{left:calc(100% + 374px)}

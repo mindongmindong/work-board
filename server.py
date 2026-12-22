@@ -275,9 +275,25 @@ def say_orca(subject, body):
     lead = lead or CFG["lead"]
     if not lead:
         return False
-    r = subprocess.run([ORCA, "orchestration", "send", "--from", f"board_{PORT}", "--to", lead, "--type", "handoff",
-                        "--subject", subject[:90], "--body", body, "--json"], capture_output=True, text=True, timeout=30)
+    return type_into(lead, subject + "\n" + body)
+
+
+def type_into(term, text):
+    """(local, user 12-22) Type the words into the agent's own Orca window and press Enter, the same as the person typing
+    there, so its prompt hooks and rules see the person's words. Orca's mail (orchestration send) only woke the agent
+    with a 「1 orchestration message」 notice. A window id that is not a terminal handle falls back to Orca mail."""
+    if not term.startswith("term_"):
+        r = subprocess.run([ORCA, "orchestration", "send", "--from", f"board_{PORT}", "--to", term, "--type", "handoff",
+                            "--subject", text.splitlines()[0][:90], "--body", text, "--json"], capture_output=True, text=True, timeout=30)
+        return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
+    r = subprocess.run([ORCA, "terminal", "send", "--terminal", term, "--text", text, "--enter", "--wait-submit", "5", "--json"],
+                       capture_output=True, text=True, timeout=40)
+    try:
+        open(os.path.join(HERE, "type.log"), "a").write(now_iso() + " " + term + " rc=" + str(r.returncode) + " " + r.stdout.strip()[:400] + "\n")
+    except OSError:
+        pass
     return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
+
 
 
 def bb_get(path):
@@ -1226,6 +1242,13 @@ def lead_file():
     if not LEAD_LOG:
         return None
     pat = os.path.join(LEAD_LOG, "*.jsonl") if os.path.isdir(LEAD_LOG) else LEAD_LOG
+    try:  # (local) the managing session named in the ledger header, kept in lead_session.txt by work-board-serve
+        sid = open(os.path.join(HERE, "lead_session.txt")).read().strip()
+        own = [f for f in _glob.glob(pat) if sid and os.path.basename(f) == sid + ".jsonl"]
+        if own:
+            return max(own, key=os.path.getmtime)
+    except OSError:
+        pass
     try:
         newest = {}
         for f in _glob.glob(pat):
@@ -1487,6 +1510,7 @@ def live_of(f):
         if st.st_size > LEAD_TAIL:
             lines = lines[1:]  # the first line is cut in half
         out, imgs = lead_parse(lines)
+        out["plan"] = out.get("plan") or jy_plan(f)
     except Exception:
         return None
     with LOCK:
@@ -1572,6 +1596,65 @@ def worker_file(dispatch):
             WORKER_FILE[dispatch] = b
             return f
     return None
+
+
+def brief_file(dispatch):
+    """(local) The worker's own transcript: the one whose first 256 KB (its brief) names the dispatch id. Other sessions
+    in the same folder can name the id later (the lead reading worker lists), so a whole-file match is not enough."""
+    try:
+        w = next((x for x in json.load(open(LIVE)).get("workers") or [] if x.get("dispatch") == dispatch), None)
+    except Exception:
+        return None
+    if not w or not w.get("path"):
+        return None
+    enc = re.sub(r"[^A-Za-z0-9]", "-", w["path"].split("::")[-1])
+    hit = BRIEF_FILE.get(dispatch)
+    if hit and os.path.exists(hit):
+        return hit
+    needle, best = dispatch.encode(), None
+    for r in projects_roots():
+        for f in _glob.glob(os.path.join(_glob.escape(os.path.join(r, enc)), "*.jsonl")):
+            try:
+                st = os.stat(f)
+                if time.time() - st.st_mtime > 86400 or (best and st.st_mtime <= best[1]):
+                    continue
+                with open(f, "rb") as fh:
+                    for ln in fh:
+                        if needle in ln and is_brief(ln):
+                            best = (f, st.st_mtime)
+                            break
+            except OSError:
+                continue
+    if best:
+        BRIEF_FILE[dispatch] = best[0]
+    return best[0] if best else None
+
+
+BRIEF_FILE = {}
+
+
+def is_brief(ln):
+    """A prompt the session was given (its brief or a follow-up), not a tool result that only shows the id."""
+    try:
+        o = json.loads(ln)
+    except Exception:
+        return False
+    if o.get("type") != "user" or o.get("isMeta"):
+        return False
+    c = (o.get("message") or {}).get("content")
+    return isinstance(c, str) or (isinstance(c, list) and not any(isinstance(b, dict) and b.get("type") == "tool_result" for b in c))
+
+
+def jy_plan(f):
+    """(local) The jy-mods plan board of the session behind transcript f (~/.claude/state/jy-plan-<session>.json):
+    this user's agents draw their steps there (through a REPL script), not with TodoWrite."""
+    if not f:
+        return None
+    try:
+        s = json.load(open(os.path.expanduser("~/.claude/state/jy-plan-" + os.path.basename(f)[:-6] + ".json")))
+    except Exception:
+        return None
+    return [{"text": str(x.get("text") or "")[:120], "status": x.get("status") or "pending"} for x in s.get("steps") or [] if isinstance(x, dict)] or None
 
 
 def worker_live(dispatch):
@@ -1723,12 +1806,17 @@ def worker_live_log(d):
     The same fields as the transcript view, without its steps (the card room draws the record itself)."""
     rec = worker_log(d)
     if rec is None or not rec.get("items"):
-        return {"ok": False}
+        p = jy_plan(brief_file(d))  # (local) no record read yet: the worker's own plan board still shows its step
+        if not p:
+            return {"ok": False}
+        t = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        return {"ok": True, "done": False, "start": t, "at": t, "steps": [], "now": "", "plan": p, "model": "",
+                "tools": 0, "recent": [], "subagents": []}
     xs = rec["items"]
     iso = lambda ms: datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     run = bool(rec.get("run"))
     return {"ok": True, "done": not run, "start": iso(xs[0]["at"]), "at": iso(xs[-1]["at"]), "steps": [],
-            "now": wlog_line(xs[-1]) if run else "", "plan": plan_of([e["row"] for e in rec.get("pev") or []]),
+            "now": wlog_line(xs[-1]) if run else "", "plan": plan_of([e["row"] for e in rec.get("pev") or []]) or jy_plan(brief_file(d)),
             "model": short_model(rec.get("model")), "tools": len(xs),
             "recent": [{"name": WLOG_WORD.get(x.get("t"), "도구 사용").split()[0], "line": wlog_line(x)} for x in xs[-3:][::-1]],
             "subagents": []}
@@ -1958,9 +2046,9 @@ def say_to_worker(no, title, text, act, full, pics, disp, name):
     how = f"답은 {os.path.join(HERE, 'reply.sh')} {no} \"<답>\" --as \"{name}\" 로 이 카드 방에(사용자에게 {name} 이름으로 보임)."
     body = (f"현황판에서 사용자가 보냄 · {no}번 「{title}」 방 → {name}\n" + (f"단추: {act}\n" if act else "") + f"말: {said}\n"
             + "".join(upload_line(p) for p in pics) + "\n" + WORKER_RULE + " " + how)
-    r = subprocess.run([ORCA, "orchestration", "send", "--from", f"board_{PORT}", "--to", f"dispatch:{disp}", "--type", "handoff",
-                        "--subject", f"[현황판] {no}번: {text}"[:90], "--body", body, "--json"], capture_output=True, text=True, timeout=30)
-    return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
+    ws = sh_json(ORCA, "orchestration", "worker-list", "--json") or {}
+    term = next((w.get("terminal") or "" for w in ws.get("result", {}).get("workers", []) if w.get("dispatchId") == disp), "")
+    return type_into(term or f"dispatch:{disp}", f"[현황판] {no}번: {text}"[:90] + "\n" + body)
 
 
 SELF_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}

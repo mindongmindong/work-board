@@ -152,19 +152,40 @@ function flatMug(x){return '<g><rect x="'+x+'" y="86" width="13" height="14" rx=
   '<g class="steam" stroke="var(--of-steam)" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M'+(x+4)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M'+(x+9)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>'}
 function flatPapers(x,n,label){var s="";for(var i=0;i<n;i++)s+='<rect x="'+x+'" y="'+(97-i*3)+'" width="36" height="3" rx="1" fill="'+(i%2?"var(--of-paper-2)":"var(--of-paper)")+'" stroke="var(--of-paper-line)" stroke-width=".8"/>';
   return s+(label?'<text x="'+(x+18)+'" y="'+(88-n*3)+'" text-anchor="middle" font-size="10" font-weight="600" fill="var(--of-label)">'+esc(label)+'</text>':'')}
+/* 때리기 · 칭찬하기 faces over a penguin picture (hidden until fxRun shows one). The eyes sit at x 100.7 / 118.4;
+   their height differs per picture (measured on art/penguin/*-work.png). Flippers turn on their shoulder. */
+var EYEY={p1:71,p2:74.2,p3:71.3,p4:75.3,p5:73,lead:71.7},FXN=0;
+/* During a play the picture is cut under the scarf (its own arms rest there) and a plain body is drawn instead,
+   so the moving flippers are the only arms. */
+function fxFace(stem,cid){var dy=(EYEY[stem]||72)-71,cy=92+dy;var cover='<circle cx="100.7" cy="71" r="4.6" fill="#121212"/><circle cx="118.4" cy="71" r="4.6" fill="#121212"/>';
+  return '<g transform="translate(0 '+((EYEY[stem]||72)-71)+')">'+
+    // crying: squeezed eyes (> <), tears running down both cheeks and dropping
+    '<g class="hcry">'+cover+'<path d="M97.6 68.6 L103.2 71.2 L97.6 73.8 M121.5 68.6 L115.9 71.2 L121.5 73.8" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<path class="hst" d="M99.6 74 Q98.6 79 99 85 M119.5 74 Q120.5 79 120.1 85" stroke="#4dabf7" stroke-width="2.2" fill="none" stroke-linecap="round"/>'+
+      '<circle class="htd" cx="99" cy="86" r="1.5" fill="#4dabf7"/><circle class="htd" cx="120.1" cy="86" r="1.5" fill="#4dabf7"/></g>'+
+    // praised: smiling eyes (^ ^), pink cheeks
+    '<g class="hjoy">'+cover+'<path d="M97.2 72.6 Q100.7 67.8 104.2 72.6 M114.9 72.6 Q118.4 67.8 121.9 72.6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>'+
+      '<ellipse cx="95.5" cy="77" rx="3.4" ry="1.8" fill="#ff8fab" opacity=".8"/><ellipse cx="123.6" cy="77" rx="3.4" ry="1.8" fill="#ff8fab" opacity=".8"/></g></g>'+
+  '<clipPath id="'+cid+'"><rect x="0" y="0" width="200" height="'+cy+'"/></clipPath>'+
+  '<g class="hlow"><path d="M84 '+cy+' L136 '+cy+' Q138 102 136 110 L84 110 Q82 102 84 '+cy+' Z" fill="#121212"/><path d="M93 '+cy+' L127 '+cy+' Q129 102 127 110 L93 110 Q91 102 93 '+cy+' Z" fill="#f4f4f2"/></g>'+
+  '<path class="hfl r" d="M127 96 Q125 80 129.5 70 Q133 67.5 134.2 72 Q136 84 135 96 Z" fill="#141414" stroke="#4a4a4a" stroke-width=".7"/>'+
+  '<path class="hfl l" d="M93 96 Q95 80 90.5 70 Q87 67.5 85.8 72 Q84 84 85 96 Z" fill="#141414" stroke="#4a4a4a" stroke-width=".7"/>'+
+  '<g class="hht" fill="#f06595" font-size="17"><text x="72" y="64">♥</text><text x="138" y="58">♥</text><text x="80" y="82">♥</text><text x="146" y="78">♥</text></g>'}
 function artDesk(o){var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">',w=ART.workers||[],nm=o.who||(o.it?memberOf(o.it):"")||(o.no?"":o.title),
     stem=!w.length?"":nm?BoardKinds.lookStem(nm,w):w[o.no%w.length]; // one worker, one look everywhere (server /people)
-  if(k!=="empty"&&stem)s+=artImg(stem,k==="work"&&o.step==="검사"?"check":k,110);
-  s+=flatDesk(4,192,k==="hand"?"#DC2626":"")+flatMonitor.apply(null,[8].concat(screen(o)));
-  if(k==="empty")s+=flatPapers(150,5,"시작 전");
-  if(k==="rest")s+=flatMug(164);
+  // 때리기 · 칭찬하기 (fxRun) move these groups: the penguin (hbody), the desk with what sits on it (hdesk), the monitor (hmon)
+  var cid="hclip"+(++FXN);
+  if(k!=="empty"&&stem)s+='<g class="hbody" data-clip="'+cid+'" data-png="'+esc((ART.base||"art/local/")+stem+'-work.png')+'">'+artImg(stem,k==="work"&&o.step==="검사"?"check":k,110)+fxFace(stem,cid)+'</g>';
+  s+='<g class="hdesk">'+flatDesk(4,192,k==="hand"?"#DC2626":"")+(k==="empty"?flatPapers(150,5,"시작 전"):"")+(k==="rest"?flatMug(164):"")+'</g>';
+  s+='<g class="hmon">'+flatMonitor.apply(null,[8].concat(screen(o)))+'</g>';
   if(k==="hand")s+='<g class="mark"><circle cx="176" cy="24" r="11" fill="#DC2626"/><text x="176" y="29" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">!</text></g>';
   return s+'</svg>'}
 // 사장 and 팀장 use the same frame: same picture size and desk line, a wider plate
-function artLead(busy){var s='<svg viewBox="-20 0 240 160" aria-hidden="true">';
-  if(ART.lead)s+=artImg(ART.lead,busy?"work":"rest",110);
-  s+=flatDesk(-10,220)+flatMonitor(-4,"","lead")+(busy?"":flatMug(160));
-  s+='<rect x="184" y="82" width="16" height="18" rx="3" fill="#B8865B"/><circle cx="186" cy="76" r="9" fill="#5FA36E"/><circle cx="198" cy="72" r="8" fill="#4E9260"/><circle cx="192" cy="64" r="8" fill="#6DB37C"/>';
+function artLead(busy){var s='<svg viewBox="-20 0 240 160" aria-hidden="true">',b=ART.base||"art/local/",cid="hclip"+(++FXN);
+  // 때리기 · 칭찬하기 move the same groups as on a member's desk; the headset is its own picture (lead-hs) over a head without it (lead-nohs)
+  if(ART.lead)s+='<g class="hbody" data-clip="'+cid+'" data-png="'+esc(b+ART.lead+'-nohs.png')+'">'+artImg(ART.lead,busy?"work":"rest",110)+'<g transform="translate(1,0)">'+fxFace("lead",cid)+'</g></g>';
+  s+='<g class="hdesk">'+flatDesk(-10,220)+(busy?"":flatMug(160))+'<rect x="184" y="82" width="16" height="18" rx="3" fill="#B8865B"/><circle cx="186" cy="76" r="9" fill="#5FA36E"/><circle cx="198" cy="72" r="8" fill="#4E9260"/><circle cx="192" cy="64" r="8" fill="#6DB37C"/>'+'</g><g class="hmon">'+flatMonitor(-4,"","lead")+'</g>';
+  if(ART.lead)s+='<image class="hhs" href="'+esc(b+ART.lead+'-hs.png')+'" x="66" y="20" width="88" height="88"/>';
   return s+'</svg>'}
 function artBoss(n){var s='<svg viewBox="-20 0 240 160" aria-hidden="true">';
   if(ART.boss)s+=artImg(ART.boss,n?"wait":"idle",100);
@@ -291,7 +312,7 @@ function cardSeat(d){var id=d.no||d.key,it=d.it||{};
   var on=d.no&&d.no===SELNO;
   return seatBubble([d],d,who)+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(d.no?' data-dep-from="'+d.no+'"':'')+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+depMarks([d])+
     '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span><span class="line">'+line+'</span></button>'+
-    (d.over&&d.no?'<button type="button" class="dx" data-dx="'+d.no+'" aria-label="'+d.no+'번 카드 치우기" title="화면에서 치웁니다. 카드는 지워지지 않습니다."><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>':'')}
+    (ART&&!d.over&&d.kind!=="empty"?'<span class="hbtns"><button type="button" data-fx="hit" aria-label="'+esc(who||clean(d.title))+' 때리기">👊 때리기</button><button type="button" data-fx="joy" aria-label="'+esc(who||clean(d.title))+' 칭찬하기">👏 칭찬하기</button></span>':'')+(d.over&&d.no?'<button type="button" class="dx" data-dx="'+d.no+'" aria-label="'+d.no+'번 카드 치우기" title="화면에서 치웁니다. 카드는 지워지지 않습니다."><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>':'')}
 // above a seat (no name in the bubble: the desk below shows it, user 12-22): a question of any of its cards (stays), else what the worker's session is doing now (GET /worker-live),
 // else its newest word to the lead (fades, then goes)
 function seatBubble(jobs,rep,who){var q=jobs.filter(function(d){return d.it&&d.it.decide&&!d.over})[0];
@@ -321,7 +342,7 @@ function workerSeat(x){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){return j
     return '<button type="button" class="job'+(lit?" on":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+now)+'" title="'+esc(j.no+"번 "+clean(j.title)+"\n"+now)+'">'+
       '<span class="n">'+j.no+'</span><span class="t">'+esc(clean(j.title))+'</span><span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(now)+BoardKinds.workedHtml(j.no)+'</span>'+
       (pg?'<span class="pg">'+track(pg)+BoardKinds.stepLabel(pg)+'</span>':"")+'</button>'}).join("");
-  return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" data-dep-cards="'+nos.join(" ")+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+depMarks(x.jobs)+'</button>'+
+  return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" data-dep-cards="'+nos.join(" ")+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+depMarks(x.jobs)+'</button>'+(ART?'<span class="hbtns"><button type="button" data-fx="hit" aria-label="'+esc(who)+' 때리기">👊 때리기</button><button type="button" data-fx="joy" aria-label="'+esc(who)+' 칭찬하기">👏 칭찬하기</button></span>':'')+
     '<div class="jobs'+(many?" many":"")+'" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+(named?'<span class="who">'+esc(who)+'</span>':'')+rows+'</div>'}
 // 확인할 것, fixed at the top left of the ground (user 12-23): what waits for the person's word (a press opens that card's
 // talk) and the results not opened yet (a press opens the result). Always there, one quiet line at 0.
@@ -336,7 +357,55 @@ function drawTodo(my){var el=$("todo"),un=[],row=function(tag,no,t,s,tip){return
     n=A.length+B.length,sec=function(t,l){return l.length?'<h3>'+t+' '+l.length+'</h3>'+l.join(""):""};
   var h='<h2>'+(n?'확인할 것<span class="c">'+n+'</span>':'확인할 것 없음')+'</h2>'+(n?'<div class="tl">'+sec("정할 것",A)+sec("안 본 것",B)+'</div>':"");
   el.classList.toggle("zero",!n);if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
-function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
+/* 때리기 · 칭찬하기 on a worker seat: a picture play in this browser only. Nothing is sent to the worker or the lead.
+   One play at a time; a render that comes during a play waits for its end (a render rebuilds the seats). */
+var HIT=0,HITRE=0,FXBTN='<span class="hbtns"><button type="button" data-fx="hit">👊 때리기</button><button type="button" data-fx="joy">👏 칭찬하기</button></span>';
+$("leadzone").addEventListener("click",function(e){var f=e.target.closest("[data-fx]");if(!f)return;e.stopPropagation();fxRun(f.closest(".dwrap"),f.dataset.fx)},true);
+var DOFF="rotate(16deg) translate(6px,16px)",MOFF="translate(-4px,24px) rotate(-95deg)";
+function fxRun(w,kind){if(HIT||!w)return;var seat=w.querySelector(".seat"),svg=seat&&seat.querySelector("svg"),body=svg&&svg.querySelector(".hbody");if(!body)return;HIT=1;
+  var q=function(s){return svg.querySelector(s)},desk=q(".hdesk"),mon=q(".hmon"),img=body.querySelector("image"),fr=q(".hfl.r"),fl=q(".hfl.l"),
+      gif=img.getAttribute("href"),hs=q(".hhs"),all=[],bub=document.createElement("span");
+  bub.className="hsay";w.appendChild(bub);
+  img.setAttribute("href",body.getAttribute("data-png")); // the still picture, so the face lines up
+  img.setAttribute("clip-path","url(#"+body.getAttribute("data-clip")+")");svg.classList.add("hit-on");
+  function say(t){bub.textContent=t;bub.classList.toggle("on",!!t)}
+  function A(el,kf,ms,o){if(!el)return Promise.resolve();var a=el.animate(kf,Object.assign({duration:RM.matches?1:ms,fill:"forwards",easing:"ease-in-out"},o||{}));all.push(a);return a.finished}
+  function W(ms){return new Promise(function(r){setTimeout(r,RM.matches?Math.min(ms,700):ms)})}
+  function pop(ch){var p=document.createElement("span");p.className="hpow";p.textContent=ch;w.appendChild(p);
+    p.animate([{opacity:0,transform:"scale(.4)"},{opacity:1,transform:"scale(1.2)"},{opacity:0,transform:"scale(1)"}],{duration:RM.matches?1:500}).finished.then(function(){p.remove()})}
+  function flip(el,a,ms,wipe){var s=el===fl?-1:1,k=wipe?[{opacity:0,transform:"rotate("+(30*s)+"deg)"},{opacity:1,transform:"rotate("+(-22*s)+"deg)",offset:.25},{transform:"rotate("+(-31*s)+"deg)",offset:.45},{transform:"rotate("+(-20*s)+"deg)",offset:.65},{transform:"rotate("+(-31*s)+"deg)",offset:.8},{opacity:1,transform:"rotate("+(-24*s)+"deg)",offset:.9},{opacity:0,transform:"rotate("+(30*s)+"deg)"}]
+      :[{opacity:0,transform:"rotate(0deg)"},{opacity:1,transform:"rotate("+(a[0]*s)+"deg)",offset:.2},{transform:"rotate("+(a[1]*s)+"deg)",offset:.45},{transform:"rotate("+(a[0]*s)+"deg)",offset:.7},{opacity:1,transform:"rotate("+(a[1]*s)+"deg)",offset:.9},{opacity:0,transform:"rotate(0deg)"}];
+    return A(el,k,ms)}
+  var STOOP_M="translate(-44px,20px) rotate(-14deg)",STOOP_D="translate(50px,24px) rotate(12deg)",HOFF="translate(62px,40px) rotate(200deg)";
+  async function hit(){
+    pop("💥");seat.animate([{transform:"translateX(0)"},{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"translateX(-3px)"},{transform:"translateX(0)"}],{duration:RM.matches?1:350});
+    say(hs?"아야! 헤드셋이…!":"아야!");
+    await Promise.all([A(hs,[{transform:"none"},{transform:"translate(26px,-70px) rotate(120deg)",offset:.45},{transform:HOFF}],950,{easing:"cubic-bezier(.25,.6,.5,1)"}),A(desk,[{transform:"none"},{transform:DOFF}],450,{easing:"cubic-bezier(.5,0,.8,.4)"}),A(mon,[{transform:"none"},{transform:MOFF}],500,{easing:"cubic-bezier(.5,0,.8,.4)"}),
+      A(body,[{transform:"none"},{transform:"translateY(-12px)"},{transform:"none"}],420)]);
+    svg.classList.add("hit-cry");say("으앙… 😭");
+    await A(body,[{transform:"none"},{transform:"translateY(2px)"},{transform:"none"}],350,{iterations:3});
+    say("훌쩍… 눈물 닦는 중");
+    await flip(fr,0,900,true);await flip(fl,0,900,true);
+    say("주섬주섬… 모니터부터");
+    await A(body,[{transform:"none"},{transform:STOOP_M}],500);await W(250);
+    await Promise.all([A(body,[{transform:STOOP_M},{transform:"none"}],750),A(mon,[{transform:MOFF},{transform:"none"}],750),flip(fr,[-35,-25],750),flip(fl,[-35,-25],750)]);
+    say("끙차! 책상도");
+    await A(body,[{transform:"none"},{transform:STOOP_D}],450);await W(200);
+    await Promise.all([A(body,[{transform:STOOP_D},{transform:"none"}],850),A(desk,[{transform:DOFF},{transform:"none"}],850),flip(fr,[20,30],850),flip(fl,[20,30],850)]);
+    if(hs){say("헤드셋도 다시 써야지");await A(body,[{transform:"none"},{transform:STOOP_D}],450);await W(200);
+      await Promise.all([A(body,[{transform:STOOP_D},{transform:"none"}],800),A(hs,[{transform:HOFF},{transform:"translate(28px,-34px) rotate(90deg)",offset:.55},{transform:"none"}],800),flip(fr,[-35,-25],800),flip(fl,[-35,-25],800)])}
+    svg.classList.remove("hit-cry");img.setAttribute("href",gif);say("다시 일합니다 (훌쩍)");
+    await W(1300)}
+  async function joy(){
+    pop("👏");svg.classList.add("hit-joy");say("헤헤, 고맙습니다 😊");
+    var hs=[].slice.call(svg.querySelectorAll(".hht text"));
+    hs.forEach(function(h,i){A(h,[{opacity:0,transform:"translateY(0) scale(.6)"},{opacity:1,transform:"translateY(-6px) scale(1)",offset:.15},{opacity:1,offset:.7},{opacity:0,transform:"translateY(-26px) scale(1.15)"}],1600,{delay:RM.matches?0:i*220,fill:"none"})});
+    await Promise.all([A(body,[{transform:"none"},{transform:"translateY(-12px)",offset:.25},{transform:"none",offset:.5},{transform:"translateY(-10px)",offset:.75},{transform:"none"}],1000),flip(fr,[40,15],1500),flip(fl,[40,15],1500)]);
+    say("더 열심히 할게요!");await W(1000)}
+  function end(){all.forEach(function(a){a.cancel()});svg.classList.remove("hit-cry","hit-joy","hit-on");img.removeAttribute("clip-path");img.setAttribute("href",gif);bub.remove();HIT=0;if(HITRE){HITRE=0;render()}}
+  (kind==="hit"?hit():joy()).then(end,end)}
+
+function render(){if(HIT){HITRE=1;return}var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
   $("sum").innerHTML='<span><i class="lg work"></i>하는 중 <b>'+c.work+'</b></span><span><i class="lg rest"></i>기다림 <b>'+c.rest+'</b></span><span class="'+(c.hand?"red":"")+'"><i class="lg hand"></i>정할 것 <b>'+c.hand+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+c.empty+'</b></span>';
   var lm=leadMail(),um=leadMail(/^사용자 → 팀장/),busy=c.work+c.hand>0,now=Date.now();
   // the user's word newer than the lead's last answer: the bubble says it is being answered, not the old answer
@@ -345,7 +414,7 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   var lb=wait?roomOpen(0)||roomOpen(um.no)?"":bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc((/[가-힣]/.test(liveNow()||"")?liveNow():"")||"사장 말을 읽고 답을 쓰는 중")+'</span>',cls:"typing",keep:true}):
     lm&&now-Date.parse(lm.m.at)<BUB_GONE&&!wasRead(lm.no,lm.m.at)&&lm.m.at>chatLS("chatSeenAll","")?bubble({who:"팀장",at:lm.m.at,no:lm.no,html:esc(clean(lm.m.subject))}):"";
   $("leadzone").innerHTML='<div class="dwrap">'+lb+'<button type="button" class="desk seat lead'+(leadSel()?" sel":"")+'" data-lead="1"'+(leadSel()?' aria-current="true"':'')+' aria-label="팀장 자리">'+
-    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button></div>';
+    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button>'+(ART&&ART.lead?FXBTN:"")+'<div class="chalk" id="chalk" aria-label="팀장 계획판"></div></div>';drawChalk();
   // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
   var live=seats(ds.filter(function(d){return !d.over})),over=ds.filter(function(d){return d.over}).map(function(d){return {one:d}});
   var L=layers(live),h="",mid=Math.max(0,Math.floor((over.length-L.cols)/2)); // many finished desks widen the grid: the working ones stay under the lead
@@ -578,7 +647,7 @@ function setHidden(no,hide,undo){var it=((D&&D.items)||[]).filter(function(x){re
 function toast(text,undo){var T=$("otoast");T.querySelector("span").textContent=text;T.querySelector("button").hidden=!undo;T.hidden=false;
   T.onclick=function(e){if(!undo||!e.target.closest("button"))return;T.hidden=true;clearTimeout(TOASTT);undo()};clearTimeout(TOASTT);TOASTT=setTimeout(function(){T.hidden=true},6000)}
 $("pbody").addEventListener("click",function(e){var h=e.target.closest("[data-ohide]");if(h)setHidden(+h.dataset.ohide,true)});
-$("team").addEventListener("click",function(e){var x=e.target.closest("[data-dx]");if(x){e.stopPropagation();setHidden(+x.dataset.dx,true)}});
+$("team").addEventListener("click",function(e){var f=e.target.closest("[data-fx]");if(f){e.stopPropagation();fxRun(f.closest(".dwrap"),f.dataset.fx);return}var x=e.target.closest("[data-dx]");if(x){e.stopPropagation();setHidden(+x.dataset.dx,true)}});
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&PANEL)closePanel()});
 function send(){var v=$("ptext").value.trim(),m=$("pmsg"),btn=$("psend");if(!v||!PANEL)return;var no=PANEL.t==="desk"?+PANEL.id:0;
   if(DEMO){m.className="pmsg";m.textContent="시험 화면이라 보내지 않았습니다.";return}
@@ -592,6 +661,17 @@ RM.addEventListener&&RM.addEventListener("change",render);
 /* ---------- the canvas (canvas.js, the same as the 그래프): drag to move, pinch or ctrl/⌘ + wheel to zoom, 화면에 맞추기 ---------- */
 var OC=BoardCanvas({cv:$("ocv"),zs:$("ozs"),bar:document.querySelector(".ocvw .zb"),mm:$("omm"),key:"officeView",parts:".seat",skip:"input,textarea,select",home:"#leadzone .seat"});
 
+
+/* ---------- the lead's plan (jy-mods plan board) as a chalkboard left of the 사장 desk ---------- */
+var LPLAN=null,LPSIG="";
+function drawChalk(){var c=$("chalk");if(!c)return;var p=(LPLAN||[]).filter(function(x){return x&&x.text});
+  var ic={completed:"✓",in_progress:"▶",pending:"·"},open=p.filter(function(x){return x.status!=="completed"}).length;
+  // open steps first and whole; finished ones after, one faded line each; the board scrolls inside when it is still too long
+  var li=function(x){var st=ic[x.status]?x.status:"pending";return '<li class="'+st+'" title="'+esc(x.text)+'"><i>'+ic[st]+'</i><span>'+esc(x.text)+'</span></li>'};
+  var rows=p.filter(function(x){return x.status!=="completed"}).map(li).join("")+p.filter(function(x){return x.status==="completed"}).map(li).join("");
+  c.innerHTML='<div class="ch-h">팀장 계획 <em>'+(p.length?(p.length-open)+" / "+p.length+" 끝남":"")+'</em></div>'+(p.length?'<ol class="ch-list">'+rows+'</ol>':'<div class="ch-none">적힌 계획 없음</div>')+'<div class="ch-tray"><b></b><b class="y"></b></div>'}
+function pollPlan(){if(DEMO||document.hidden)return;getJSON("lead-live").then(function(j){var p=(j&&j.plan)||null,s=JSON.stringify(p);if(s!==LPSIG){LPSIG=s;LPLAN=p;drawChalk()}})}
+setInterval(pollPlan,8000);setTimeout(pollPlan,300);
 /* ---------- data ---------- */
 // what the lead is doing right now (server GET /lead-live); empty when the transcript is not set or not readable
 var LIVE=null;
@@ -634,7 +714,7 @@ function demo(kind){var T=Date.now(),iso=function(m){var d=new Date(T-m*6e4);ret
   render();checkMail();
   var n=0;setInterval(function(){var x=it[n%13],up=n%2===0;n++;FD[x.no].push({id:"live"+n,at:iso(0),dir:up?"팀원 → 팀장":"팀장 → 팀원",kind:"소식",subject:up?"검사 통과했습니다":"다음 단계로 넘어가세요"});render();checkMail()},4000)}
 if(DEMO)Promise.all([BoardKinds.load(),ARTP]).then(function(){demo(DEMO)});
-else{load();setInterval(load,30000);try{new EventSource("events").onmessage=load}catch(e){}}
+else{setInterval(load,30000);load();try{new EventSource("events").onmessage=load}catch(e){}}
 })();
 
 // inside the full board (index.html 「사무실」 보기): no own header
