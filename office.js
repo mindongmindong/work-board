@@ -46,8 +46,8 @@ var SCREEN={me:"#DC2626",mine:"#FBBF24",bad:"#D97706",on:"#E3EBFA",off:"#E2E6EC"
     INK={mine:"#3D2A00",on:"#1E3A8A",off:"#3F4451"};
 function screen(o){var k=o.kind;
   if(k==="empty")return ["","none"];
-  if(k==="hand")return [o.step,"me"];
-  if(o.ask)return ["기다림","me"]; // another card of this seat waits on a decision
+  if(k==="hand")return ["결정","me"]; // the screen says it once; no badge under the name repeats it (user 12-22)
+  if(o.ask)return ["결정","me"]; // another card of this seat waits on a decision
   if(o.held)return [o.step,"mine"];
   if(o.bad)return [o.step,"bad"];
   if(k==="rest")return [o.step,o.step==="합침"||o.step==="끝남"?"done":"off"];
@@ -275,7 +275,7 @@ function cardSeat(d){var id=d.no||d.key,it=d.it||{};
   var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.over?"오늘 끝남":d.calm?d.step+" · 할 일 없음":d.held?"직접 할 일 기다림":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
   var who=(d.no&&memberOf(it))||(d.no?"":clean(d.title)),
     // under the card: one line, a badge and a few words; the question itself is the bubble's
-    line=d.kind==="hand"?'<span class="bd warning">결정 기다림</span>'+(it.decide?'':esc(clean(it.short||""))):
+    line=d.kind==="hand"?(it.decide?'':esc(clean(it.short||""))):
       d.held?'<span class="bd warning">직접 할 일</span>'+esc(clean(it.short||"")):
       d.bad?'<span class="bd danger">검사 실패</span>팀원이 고치는 중':
       d.over?'<span class="bd">끝남</span>결과물은 서류함에':
@@ -299,16 +299,16 @@ function seatBubble(jobs,rep,who){var q=jobs.filter(function(d){return d.it&&d.i
 function liveOf(it){var ids=BoardKinds.workersOf(it);for(var i=ids.length-1;i>=0;i--)if(WKL[ids[i]]&&WKL[ids[i]].ok)return WKL[ids[i]];return null}
 // the steps of the card being worked on, one segment each: done dark, the current one brand, the rest light
 function track(pg){return '<span class="trk" aria-hidden="true">'+pg.steps.map(function(s,j){return '<i class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'"></i>'}).join("")+'</span>'}
-// one card only: its row is number + step, the title would repeat the desk name above (user 12-22)
+// one card only: its row is the number (and step track) only; the title repeats the desk name, the step the screen (user 12-22)
 function workerSeat(x,maxJobs){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){return j.no}),on=SELNO&&nos.indexOf(SELNO)>=0;
   var subs=0;x.jobs.forEach(function(j){var L=j.it&&liveOf(j.it);if(L&&L.subagents)subs=Math.max(subs,L.subagents.filter(function(a){return a.run}).length)});
   var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
   var label=who+" 자리 · "+x.jobs.map(function(j){return j.no+"번 "+clean(j.title)+" "+jobWord(j)[0]}).join(" · ");
   var rows=x.jobs.map(function(j){var w=jobWord(j),lit=j===x.cur||(!x.cur&&j===d),cur=SELNO&&j.no===SELNO,pg=lit&&j.kind==="work"&&j.it?BoardKinds.progress(j.it,liveOf(j.it)):null;
-    return '<button type="button" class="job'+(lit?" on":"")+(pg?" haspg":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span>'+(x.jobs.length>1?'<span class="t">'+esc(clean(j.title))+'</span>':'')+'<span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span>'+(pg?'<span class="pg">'+track(pg)+'<span class="k">'+(pg.own?esc(pg.now)+" ":"")+pg.i+'/'+pg.n+'</span></span>':"")+'</button>'}).join("");
+    return '<button type="button" class="job'+(lit?" on":"")+(pg?" haspg":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span>'+(x.jobs.length>1?'<span class="t">'+esc(clean(j.title))+'</span>':'')+''+(x.jobs.length>1?'<span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span>':'')+(pg?'<span class="pg">'+track(pg)+'<span class="k">'+(pg.own?esc(pg.now)+" ":"")+pg.i+'/'+pg.n+'</span></span>':"")+'</button>'}).join("");
   return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" data-dep-cards="'+nos.join(" ")+'" style="--jobs:'+maxJobs+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+depMarks(x.jobs)+
     '<span class="name"><span class="t">'+esc(who)+'</span>'+(x.jobs.length>1?'<span class="cnt">카드 '+x.jobs.length+'</span>':'')+(subs?'<span class="cnt">서브 '+subs+' 도는 중</span>':'')+'</span><span class="jspace" aria-hidden="true"></span></button>'+
-    '<div class="jobs" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+rows+'</div>'}
+    (x.jobs.length===1&&rows.indexOf('class="pg"')<0?'':'<div class="jobs" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+rows+'</div>')}
 function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
   $("sum").innerHTML='<span><i class="lg work"></i>하는 중 <b>'+c.work+'</b></span><span><i class="lg rest"></i>기다림 <b>'+c.rest+'</b></span><span class="'+(c.hand?"red":"")+'"><i class="lg hand"></i>정할 것 <b>'+c.hand+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+c.empty+'</b></span>';
   var lm=leadMail(),um=leadMail(/^사용자 → 팀장/),busy=c.work+c.hand>0,now=Date.now();
