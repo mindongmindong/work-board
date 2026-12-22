@@ -37,6 +37,15 @@ if [ -f "$CONF" ] && [ "${1:-}" != "--all" ]; then
   case "$BAD" in *" config "*) die "config.json 이 올바른 JSON 이 아닙니다. 쉼표 · 괄호를 고치거나 파일을 지우고 다시 실행하세요.";; esac
   say "이미 설치된 현황판입니다. 이어지지 않은 것만 다시 묻습니다(다 다시 정하려면 install.sh --all)."
 fi
+# plain 으로 깔려 있는데 Orca 가 있으면: 현황판에 쓴 말이 Orca 창에 안 보이는 까닭이라 바꿀지 묻는다(점검은 plain 으로는 다 「됨」)
+if [ -n "$AGAIN" ] && [ "$(cur agents)" != "orca" ] && [ -z "${BOARD_AGENTS:-}" ] && [ "${BOARD_YES:-}" != "1" ]; then
+  O="${BOARD_ORCA:-$(cur orca)}"; O="${O:-/Applications/Orca.app/Contents/Resources/bin/orca}"
+  if [ -x "$O" ] || command -v orca >/dev/null; then
+    say "지금은 Orca 없이 쓰는 방식(plain)입니다. 현황판에 쓴 말이 Orca 의 팀장 창에 바로 보이지 않습니다."
+    read -r -p "Orca 로 잇는 방식으로 바꿀까요? (예/아니요) [예]: " ANS </dev/tty
+    case "${ANS:-예}" in 예|네|y|Y|yes) AGAIN=""; BOARD_AGENTS=orca;; esac
+  fi
+fi
 need() { [ -z "$AGAIN" ] && return 0; local k; for k in $1; do case "$BAD" in *" $k "*) return 0;; esac; done; return 1; }
 
 ask() { # ask <점검 이름들> <BOARD_변수> <질문> <기본값>
@@ -248,6 +257,23 @@ os.replace(tmp, p)
 print("팀장 프로젝트에 훅을 등록했습니다: " + p)
 PYEOF
 fi
+
+# 팀장 규칙(lead/): 처음 한 번 묻고, 다시 실행할 때는 전에 고른 대로. 묻지 않고 돌리면(BOARD_YES=1) BOARD_RULES=예 일 때만 새로 넣음
+RULES="${BOARD_RULES:-}"; HAD="$(cur lead_rules)"; ASKED=""
+grep -q '"lead_rules"' "$CONF" && ASKED=1
+if [ -z "$RULES" ] && [ "${BOARD_YES:-}" != "1" ] && { [ -z "$AGAIN" ] || [ -z "$ASKED" ]; }; then
+  RDEF="예"; [ -n "$ASKED" ] && [ -z "$HAD" ] && RDEF="아니요"
+  say "팀장 규칙: 일하는 순서를 적은 글과, 점검 · 확인을 빠뜨리면 팀장을 멈춰 세우는 장치 4개입니다. 나중에 뺄 수 있습니다($HERE/lead)."
+  read -r -p "팀장 규칙도 넣을까요? (예/아니요) [$RDEF]: " RULES </dev/tty
+  RULES="${RULES:-$RDEF}"
+elif [ -z "$RULES" ] && [ -n "$HAD" ]; then
+  RULES="예"  # 이미 넣은 컴퓨터: 폴더나 프로젝트가 바뀌었으면 훅을 맞춤
+fi
+case "$RULES" in
+  예|네|y|Y|yes) "$PY" "$HERE/lead/setup.py" on "$PROJ" || say "주의: 팀장 규칙을 넣지 못했습니다. 현황판은 그대로 쓸 수 있습니다.";;
+  "") ;;
+  *) "$PY" "$HERE/lead/setup.py" off "$PROJ" || say "주의: 팀장 규칙을 빼지 못했습니다.";;
+esac
 
 # 7. 서버(launchd): 로그인할 때마다 켜지고, 멈추면 다시 켜짐
 if [ -n "$KEEP" ]; then

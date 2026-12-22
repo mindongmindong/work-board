@@ -10,6 +10,9 @@ you from the board. This file is everything the board needs from you. `<board>` 
   person) can do it; nothing else is needed.
 - `orca`: workers are Orca workers; the board reads their mail through the Orca CLI (section 2b).
 
+When `config.json` has `"lead_rules": true`, read `<board>/lead/RULES.md` right after this file: how to size work, brief
+workers, decide or ask, merge and report. This file wins where the two touch.
+
 ## 1. Cards: `<board>/status.json`
 
 You keep the cards. Edit the file directly (read it, change it, write it back whole; keep it valid JSON). The board

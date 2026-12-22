@@ -553,8 +553,11 @@ function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?
 // read once: art/local (this computer's own pictures, never committed) first, then the penguins in art/penguin;
 // ?art=0 shows the drawings even when pictures are there
 function artFrom(dir){return getJSON(dir+"manifest.json").then(function(m){return m&&(m.workers||m.boss||m.lead)?Object.assign({base:dir},m):null})}
-var ARTP=/[?&]art=0\b/.test(location.search)?Promise.resolve():artFrom("art/local/").then(function(m){return m||artFrom("art/penguin/")}).then(function(m){ART=m});
-function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load(),getJSON("outputs.json"),ARTP]).then(function(x){if(!x[0])return;D=x[0];BoardKinds.settle(D.items,x[2]);TOPICS=(D.items||[]).filter(BoardKinds.topic);D.items=(D.items||[]).filter(function(it){return !BoardKinds.topic(it)});LV=x[1]||{};FD=x[2]||{};OUT=x[4]||{};render();checkMail();checkOutputs()})}
+var NOART=/[?&]art=0\b/.test(location.search);
+// penguin art: fetched again on each load() until it arrives (a server restart during the first fetch left the office without penguins for good)
+function artTry(){return NOART||ART?Promise.resolve():artFrom("art/local/").then(function(m){return m||artFrom("art/penguin/")}).then(function(m){if(m)ART=m},function(){})}
+var ARTP=artTry();
+function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load(),getJSON("outputs.json"),artTry()]).then(function(x){if(!x[0])return;D=x[0];BoardKinds.settle(D.items,x[2]);TOPICS=(D.items||[]).filter(BoardKinds.topic);D.items=(D.items||[]).filter(function(it){return !BoardKinds.topic(it)});LV=x[1]||{};FD=x[2]||{};OUT=x[4]||{};render();checkMail();checkOutputs()})}
 function demo(kind){var T=Date.now(),iso=function(m){var d=new Date(T-m*6e4);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19)};
   if(kind==="empty"){D={items:[]};LV={workers:[],prs:[]};FD={};render();checkMail();return}
   var titles=["주문 표: 열 고정 단추","분류 트리: 끌어 놓기로 옮기기","상품 일괄 등록 엑셀 받기","영수증 미리보기 글꼴","장바구니 저장 오류","쿠폰 날짜 검사","배송지 자동 채우기","주문 이력 검색 속도","요금제 비교 화면","회원 목록 정렬","등급 코드 이름 바꾸기","검색: 추천어 채우기","권한 없는 화면 안내","비밀번호 바뀜 알림 메일","송장 인쇄 쪽 나눔"];

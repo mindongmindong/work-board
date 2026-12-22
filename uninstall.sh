@@ -59,3 +59,4 @@ os.replace(tmp, p)
 print("현황판 훅을 뺐습니다: " + p)
 PYEOF
 fi
+[ ! -f "$HERE/lead/setup.py" ] || "$PY" "$HERE/lead/setup.py" off "$PROJ"
