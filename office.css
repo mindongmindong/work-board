@@ -361,3 +361,5 @@ button.bub:hover{border-color:var(--ds-color-border-strong)}
 /* a card no worker holds yet: an empty seat, a dashed outline and no one at the desk */
 .floor .desk.seat.empty{background:transparent;border-style:dashed}
 .floor .desk.seat.empty:hover{background:var(--ds-color-bg-base)}
+/* a target desk the office does not show: a small mark on the waiting desk instead of a line (deps.js) */
+.floor .desk.seat .dmk{position:absolute;top:12px;left:12px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;z-index:2}

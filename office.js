@@ -245,7 +245,7 @@ function cardSeat(d){var id=d.no||d.key,it=d.it||{};
       d.kind==="empty"?esc(d.why||"시작 전"):
       d.calm?esc(d.why):esc((who?who+" · ":"")+(d.step?d.step+" ":"")+KINDWORD[d.kind]);
   var on=d.no&&d.no===SELNO;
-  return seatBubble([d],d,who)+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+
+  return seatBubble([d],d,who)+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(d.no?' data-dep-from="'+d.no+'"':'')+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+depMarks([d])+
     '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span><span class="line">'+line+'</span></button>'+
     (d.over&&d.no?'<button type="button" class="dx" data-dx="'+d.no+'" aria-label="'+d.no+'번 카드 치우기" title="화면에서 치웁니다. 카드는 지워지지 않습니다."><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>':'')}
 // above a seat: a question of any of its cards (stays), else what the worker's session is doing now (GET /worker-live),
@@ -263,7 +263,7 @@ function workerSeat(x,maxJobs){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){
   var label=who+" 자리 · "+x.jobs.map(function(j){return j.no+"번 "+clean(j.title)+" "+jobWord(j)[0]}).join(" · ");
   var rows=x.jobs.map(function(j){var w=jobWord(j),lit=j===x.cur||(!x.cur&&j===d),cur=SELNO&&j.no===SELNO;
     return '<button type="button" class="job'+(lit?" on":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span><span class="t">'+esc(clean(j.title))+'</span><span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span></button>'}).join("");
-  return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" style="--jobs:'+maxJobs+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who}))+memo+
+  return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" data-dep-cards="'+nos.join(" ")+'" style="--jobs:'+maxJobs+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who}))+memo+depMarks(x.jobs)+
     '<span class="name"><span class="t">'+esc(who)+'</span>'+(x.jobs.length>1?'<span class="cnt">카드 '+x.jobs.length+'</span>':'')+'</span><span class="jspace" aria-hidden="true"></span></button>'+
     '<div class="jobs" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+rows+'</div>'}
 function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
@@ -294,7 +294,7 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   markPressed();
   // the desk the lead last spoke to gets a short outline
   if(lm&&lm.m.id!==LASTSAID){var w=deskEl(lm.no);if(w&&LASTSAID!==null){w.classList.add("said");setTimeout(function(){w.classList.remove("said")},2000)}LASTSAID=lm.m.id}
-  if(PANEL)fillPanel();drawTree();if(OC)OC.paint()}
+  if(PANEL)fillPanel();drawTree();drawDeps();if(OC)OC.paint()}
 
 /* ---------- speech bubbles ----------
    A bubble's head names who spoke (팀장 · 사장 · the member), then the time and, for a card's talk, the card chip;
@@ -323,7 +323,24 @@ function drawTree(){var f=$("floor"),boss=document.querySelector("#entry .seat")
     var xs=row.map(function(x){return x.x}).concat([l.x]);d+="M"+l.x+" "+l.bottom+"V"+y+"M"+Math.min.apply(null,xs)+" "+y+"H"+Math.max.apply(null,xs);
     row.forEach(function(x){d+="M"+x.x+" "+y+"V"+x.top})}
   t.innerHTML='<path d="'+d+'" fill="none" stroke="var(--ds-color-border-base)" stroke-width="1"/>'}
-addEventListener("resize",function(){drawTree()});
+addEventListener("resize",function(){drawTree();drawDeps()});
+
+/* ---------- lines from a waiting desk to the desks it waits for (deps.js) ----------
+   The desks stand in one row, so each line leaves the waiting desk's bottom and bows under the row into the target's
+   bottom; lines into one desk spread along it, nearer pairs nested inside farther ones. Measured like the tree. */
+function depMarks(jobs){var all=(D&&D.items)||[],h=jobs.map(function(j){return j.it?BoardDeps.marks(j.it,all):""}).join("");return h?'<span class="dmk">'+h+'</span>':""}
+function drawDeps(){var f=$("floor");if(!f||!D)return;var bx={};
+  function at(no){if(!(no in bx)){var e=deskEl(no);if(e){var p=off(e,f);bx[no]={el:e,l:p.x,t:p.y,r:p.x+e.offsetWidth,b:p.y+e.offsetHeight,w:e.offsetWidth,h:e.offsetHeight}}else bx[no]=null}return bx[no]}
+  var list=BoardDeps.pairs(items(),D.items||[]);list.forEach(function(p){p.a=at(p.from);p.b=at(p.to)});
+  list=list.filter(function(p){return !(p.a&&p.b&&p.a.el===p.b.el)}); // two cards at one worker's seat
+  var key=function(p){if(!p.a||!p.b)return 0;var x=(p.a.l+p.a.r)/2,tx=(p.b.l+p.b.r)/2;return x<tx?x:1e7-x};
+  BoardDeps.slots(list,"to",function(x,y){return key(x)-key(y)});BoardDeps.slots(list,"from",function(){return 0});
+  // depth by rank: into one desk, each farther line runs a step lower, so the arcs nest apart instead of in one bundle
+  var dist=function(p){return p.a&&p.b?Math.abs(p.a.l-p.b.l):0};
+  list.forEach(function(p){p.dip=16+10*list.filter(function(q){return q.to===p.to&&dist(q)<dist(p)}).length});
+  BoardDeps.paint(f,list,function(p){return !p.a?null:!p.b?false:BoardDeps.arc(p.a,p.b,p,88)},f.offsetWidth,f.offsetHeight);
+  BoardDeps.bindHover(f,function(t){var s=t.closest&&t.closest(".seat[data-desk]");return s?+s.dataset.desk||0:0})}
+if(typeof ResizeObserver==="function")new ResizeObserver(function(){drawDeps()}).observe($("floor"));
 
 /* ---------- paper plane on new mail ---------- */
 function center(el){var p=off(el,$("floor"));return {x:p.x+el.offsetWidth/2,y:p.y+el.offsetHeight*0.45}}

@@ -118,10 +118,12 @@ function busyElse(it,w){if(!w||it.state==="run"||!window.BoardKinds)return null;
 // outputs the user reads (the same rule as the office cabinet): worker briefs and "team": true notes stay off
 function forUser(l){return l&&l.href&&!l.team&&!/^지시서/.test(l.label||"")}
 function drawCard(){var c=$("chCard"),it=MODE==="conv"&&CONV&&!topicNo(CONV)?item(CONV):null;c.hidden=!it;if(!it){c.innerHTML="";return}
-  var l=(it.links||[]).filter(forUser),st=stepOf(it),ow=owner(it),away=!!it.hidden,pr=(it.pr||[]).slice(-1)[0],other=busyElse(it,ow);
+  var l=(it.links||[]).filter(forUser),st=stepOf(it),ow=owner(it),away=!!it.hidden,pr=(it.pr||[]).slice(-1)[0],other=busyElse(it,ow),wt=window.BoardDeps?BoardDeps.live(it,items()):[];
   var h='<div class="ci"><span class="bdg'+(held(it)?" warn":"")+'">'+(away?"치운 카드":held(it)?heldWord(it)+" 기다림":STATE[it.state]||it.state)+'</span>'+(st?'<span>'+e(st)+'</span>':'')+
     (ow?'<span class="sep">·</span><span class="o">'+(window.BoardKinds&&BoardKinds.face?BoardKinds.face(ow):"")+'<span>'+e(ow)+'</span></span>':'')+(pr?'<span class="sep">·</span><span>PR #'+e(pr)+'</span>':'')+
     '<button type="button" class="cb ghost sm more" data-info aria-expanded="'+INFO+'">'+(INFO?"접기":"자세히")+'</button></div>'+
+    // the cards this one waits for (status.json "after", deps.js): a penguin, the number and the title; pressing one opens it
+    (wt.length?'<div class="cw cdep">기다림: '+wt.map(function(n){var x=item(n);return '<button type="button" class="lnk" data-goto="'+n+'"><i aria-hidden="true" style="background-image:url('+e(pengUrl(n))+')"></i>'+n+' '+e(clean(x?x.title:""))+'</button>'}).join(", ")+'</div>':'')+
     // one worker, several cards: say which card it is on now, and that this one comes after
     (other?'<div class="cw">'+e(ow)+'는 지금 <button type="button" class="lnk" data-goto="'+other.no+'">'+other.no+'번 「'+e(clean(other.title))+'」</button>을 하는 중입니다. 이 카드는 그다음입니다.</div>':'')+
     (l.length?'<div class="cl">'+l.map(function(x){return '<a class="cb out sm" href="'+e(x.href)+'" target="_blank" rel="noopener" data-view>'+e(x.label)+'</a>'}).join("")+'</div>':'')+
