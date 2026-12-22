@@ -531,6 +531,48 @@ def local_time(z):
         return now_iso()
 
 
+# Orca writes some mail itself, in English (a worker that stopped without a report, mail that found no one). The board
+# shows them in Korean; the subject is matched whole (or by its start where Orca adds a name).
+ORCA_NOTICE = [
+    ("Worker stopped on an error without reporting", "팀원이 오류로 보고 없이 멈춤"),
+    ("Worker stopped without reporting", "팀원이 보고 없이 멈춤"),
+    ("Worker exited without reporting", "팀원이 보고 없이 꺼짐"),
+    ("Worker lost without reporting", "팀원과 연결이 끊김 (보고 없음)"),
+    ("The agent exited without reporting completion", "팀원이 끝냈다는 보고 없이 꺼짐"),
+    ("Mail did not reach the finished worker", "끝난 팀원이라 메일이 가지 않음"),
+    ("Worker unreachable", "팀원에게 닿지 않음 (그 서버가 답하지 않음)"),
+    ("Setup failed for worker", "팀원 준비 실패"),
+    ("Your background task finished", "뒤에서 돌던 일이 끝남"),
+    ("New messages", "새 메일"),
+]
+
+
+def orca_words(subj):
+    t = (subj or "").strip().rstrip(".")
+    for en, ko in ORCA_NOTICE:
+        if t == en or t.startswith(en + " ") or t.startswith(en + ":"):
+            return ko
+    return subj
+
+
+def korean_notices():
+    """Once at start: Orca notices the feed kept from before, in Korean too."""
+    with LOCK:
+        try:
+            feed = json.load(open(FEED))
+        except Exception:
+            return
+        n = 0
+        for lst in feed.values():
+            for x in lst if isinstance(lst, list) else []:
+                ko = orca_words(x.get("subject"))
+                if ko != x.get("subject"):
+                    x["subject"] = ko
+                    n += 1
+        if n:
+            write_json(FEED, feed)
+
+
 def sync_mail():
     if PLAIN:
         return  # plain agents write their reports straight onto the card (POST /agent)
@@ -573,7 +615,7 @@ def sync_mail():
             if any(x["id"] == m["id"] for x in lst):
                 continue
             kind = {"worker_done": "끝냄", "escalation": "알림", "handoff": "지시", "status": "소식", "question": "질문"}.get(m.get("type"), m.get("type"))
-            subj = m.get("subject") or ""
+            subj = orca_words(m.get("subject") or "")
             if subj.lower() in ("question", "re: question") or subj.startswith("Re:"):  # a bare 「Question」 says nothing: show the words
                 subj = " ".join((m.get("body") or "").split())[:80]
             lst.append({"id": m["id"], "at": local_time(m.get("created_at") or ""), "dir": "팀장 → 팀원" if mine else "팀원 → 팀장", "kind": kind, "subject": subj, "disp": disp})
@@ -589,7 +631,7 @@ def sync_mail():
             if m.get("type") == "worker_done" and it.get("state") == "run" and not mine and local_time(m.get("created_at") or "") > (it.get("since") or ""):
                 it["state"] = "ready"
                 it["since"] = now_iso()
-                it["short"] = "팀원 끝냄: " + (m.get("subject") or "")
+                it["short"] = "팀원 끝냄: " + orca_words(m.get("subject") or "")
                 it["phase"] = stage_of(it, ks)
                 moved = True
         if moved:
@@ -1299,6 +1341,8 @@ def worker_file(dispatch):
 def worker_live(dispatch):
     if not re.fullmatch(r"[A-Za-z0-9_:-]{1,80}", dispatch or ""):
         return {"ok": False}, []
+    if not PLAIN:  # Orca knows the worker's own transcript; a worker in the lead's folder made the file search find the lead's
+        return worker_live_log(dispatch), []
     f = worker_file(dispatch)
     r = live_of(f) if f else None
     if not r:
@@ -1351,7 +1395,7 @@ def wlog_item(mid, i, ts, b):
 
 def wlog_read(d, cursor):
     """One worker-read page set: (items, next cursor, running, ok). Starts at the tail when there is no cursor."""
-    items, run, ok = [], None, False
+    items, pev, run, ok, model = [], [], None, False, ""
     for _ in range(6):
         cmd = [ORCA, "orchestration", "worker-read", "--dispatch", d, "--json", "--limit", "200" if cursor else "300"]
         if cursor:
@@ -1363,18 +1407,27 @@ def wlog_read(d, cursor):
         ok = True
         st = (r.get("projection") or {}).get("stage") or {}
         run = (r.get("status") or {}).get("liveness") == "live" and st.get("activity") == "working"
+        model = ((r.get("projection") or {}).get("provider") or {}).get("model") or model
         t = r.get("transcript") or {}
         msgs = t.get("messages") or []
         for m in msgs:
             if m.get("role") != "assistant":
                 continue  # thinking, mail and the worker's own words stay out
-            for i, b in enumerate(m.get("blocks") or []):
-                if isinstance(b, dict) and b.get("type") == "tool-call":
+            bs = [b for b in m.get("blocks") or [] if isinstance(b, dict)]
+            for i, b in enumerate(bs):
+                if b.get("type") == "tool-call":
                     items.append(wlog_item(m.get("id") or "", i, m.get("timestamp"), b))
+                    if b.get("name") in ("TodoWrite", "TaskCreate", "TaskUpdate") and isinstance(b.get("input"), dict):
+                        # the worker's own step list: kept as Claude transcript rows, so plan_of reads them as for /worker-live
+                        res = next((x.get("output") for x in bs if x.get("type") == "tool-result" and (not b.get("callId") or x.get("callId") in (None, b.get("callId")))), "")
+                        cid = b.get("callId") or f"{m.get('id')}#{i}"
+                        pev.append({"id": f"{m.get('id')}#{i}", "at": int(m.get("timestamp") or 0), "row": {"message": {"content": [
+                            {"type": "tool_use", "id": cid, "name": b["name"], "input": b["input"]},
+                            {"type": "tool_result", "tool_use_id": cid, "content": str(res or "")[:200]}]}}})
         cursor = t.get("nextCursor") or cursor
         if len(msgs) < 200:
             break
-    return items, cursor, run, ok
+    return items, pev, cursor, run, ok, model
 
 
 def worker_log(d):
@@ -1398,18 +1451,19 @@ def worker_log(d):
     # a gone worker is read once more (its last steps), then only from the file
     if (alive or rec.get("run")) and time.time() - rec.get("read", 0) >= WLOG_GAP and lk.acquire(blocking=False):
         try:
-            new, cur, run, ok = wlog_read(d, rec.get("cursor"))
+            new, pev, cur, run, ok, model = wlog_read(d, rec.get("cursor"))
             if not ok and rec.get("cursor"):  # the cursor went stale (a new source): read the tail again
-                new, cur, run, ok = wlog_read(d, "")
+                new, pev, cur, run, ok, model = wlog_read(d, "")
             if ok:
-                have = {x["id"]: n for n, x in enumerate(rec["items"])}
-                for x in new:
-                    if x["id"] in have:
-                        rec["items"][have[x["id"]]] = x
-                    else:
-                        rec["items"].append(x)
-                rec["items"] = sorted(rec["items"], key=lambda x: x["at"])[-WLOG_MAX:]
-                rec.update(cursor=cur, run=bool(run and alive))
+                for key, add, keep in (("items", new, WLOG_MAX), ("pev", pev, 300)):
+                    have = {x["id"]: n for n, x in enumerate(rec.setdefault(key, []))}
+                    for x in add:
+                        if x["id"] in have:
+                            rec[key][have[x["id"]]] = x
+                        else:
+                            rec[key].append(x)
+                    rec[key] = sorted(rec[key], key=lambda x: x["at"])[-keep:]
+                rec.update(cursor=cur, run=bool(run and alive), model=model or rec.get("model", ""))
             elif not alive:
                 rec["run"] = False
             rec["read"] = time.time()
@@ -1418,6 +1472,30 @@ def worker_log(d):
         finally:
             lk.release()
     return rec
+
+
+WLOG_WORD = {"cmd": "명령 실행", "read": "파일 읽음", "edit": "파일 고침", "find": "코드 찾기", "web": "웹 찾기", "tool": "도구 사용", "img": "그림 봄"}
+
+
+def wlog_line(x):
+    w = WLOG_WORD.get(x.get("t"), "도구 사용")
+    return x.get("x") if x.get("t") == "cmd" and x.get("x") else w + (" · " + x["x"] if x.get("x") else "")
+
+
+def worker_live_log(d):
+    """(orca mode) /worker-live from the worker's own record: what the card's 자세히 step bar and the office bubble read.
+    The same fields as the transcript view, without its steps (the card room draws the record itself)."""
+    rec = worker_log(d)
+    if rec is None or not rec.get("items"):
+        return {"ok": False}
+    xs = rec["items"]
+    iso = lambda ms: datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    run = bool(rec.get("run"))
+    return {"ok": True, "done": not run, "start": iso(xs[0]["at"]), "at": iso(xs[-1]["at"]), "steps": [],
+            "now": wlog_line(xs[-1]) if run else "", "plan": plan_of([e["row"] for e in rec.get("pev") or []]),
+            "model": short_model(rec.get("model")), "tools": len(xs),
+            "recent": [{"name": WLOG_WORD.get(x.get("t"), "도구 사용").split()[0], "line": wlog_line(x)} for x in xs[-3:][::-1]],
+            "subagents": []}
 
 
 def worker_log_view(d):
@@ -1990,6 +2068,7 @@ if __name__ == "__main__":
         ensure_topics(DEFAULT_TOPICS if CFG["topics"] is None else CFG["topics"], _d)
         if len(_d["items"]) != _n:
             write_json(STATUS, _d, 2)
+    korean_notices()
     threading.Thread(target=collector, daemon=True).start()
     threading.Thread(target=toucher, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
