@@ -198,6 +198,9 @@ function drawCard(){var c=$("chCard"),it=MODE==="conv"&&CONV&&!topicNo(CONV)?ite
     (wt.length?'<span class="cdep">기다림 '+wt.map(function(n){return depBtn(n)}).join(", ")+'</span>':'')+
     (top?'<a class="cll" href="'+e(top.href)+'" target="_blank" rel="noopener" data-view>'+e(top.label||top.href)+'</a>':'')+
     '<button type="button" class="cb ghost sm more" data-info aria-expanded="'+INFO+'">'+(INFO?"접기":"자세히")+'</button></div>';
+  // the person's own words that started this card, always on top (user 12-22 「팀원 카드에 내가 지시한 원문이 보이도록」); the whole text in 자세히
+  var ask0=String(it.asked||"").trim();
+  if(ask0&&!INFO)h+='<div class="ci cask"><span class="st">맡기신 말</span><span class="q" title="'+e(ask0)+'">'+e(ask0)+'</span></div>';
   if(it.decide){var p=decideParts(it);h+='<div class="ci cq"><span class="st">정할 것</span><span class="q">'+(ASK?'':e(p.c&&p.c.title?p.c.title:p.q))+'</span>'+
     '<button type="button" class="cb '+(ASK?'ghost':'pri')+' sm more" data-ask aria-expanded="'+ASK+'">'+(ASK?"접기":"답하기")+'</button></div>'}
   if(ASK)h+='<div class="cbody cd">'+pickerHtml(it)+'</div>';
