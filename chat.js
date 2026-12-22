@@ -419,7 +419,11 @@ function logRun(){return logDisps().some(function(d){return WLOG[d]&&WLOG[d].run
 function isoOf(ms){var d=new Date(ms);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())}
 var WKW={cmd:["명령","개 실행","명령 실행"],read:["파일","개 읽음","파일 읽음"],edit:["파일","개 고침","파일 고침"],find:["코드 찾기","번","코드 찾기"],web:["웹","번 찾음","웹 찾기"],tool:["도구","개 사용","도구 사용"]};
 // the talk plus the record: sorted by time (talk first on a tie), runs of tool calls folded into one entry, runs of pictures into one row
-function withLog(list){var ds=logDisps(),xs=[];ds.forEach(function(d){((WLOG[d]||{}).items||[]).forEach(function(x){xs.push({_w:x,_d:d,at:isoOf(x.at)})})});
+// a card room shows the talk and what the worker is doing; mail between the lead and a worker (지시 · 소식 · 끝냄) stays
+// under 「팀원 소식」, and a worker's steps after its 끝냄 (wrap-up) are left out (user 12-22: 「채팅창에 이런거 없어도 되는 정보야」)
+function withLog(list){var end={};list.forEach(function(x){if(who(x)==="mail"&&x.kind==="끝냄"&&x.disp&&(!end[x.disp]||x.at>end[x.disp]))end[x.disp]=x.at});
+  list=list.filter(function(x){return who(x)!=="mail"});
+  var ds=logDisps(),xs=[];ds.forEach(function(d){((WLOG[d]||{}).items||[]).forEach(function(x){var at=isoOf(x.at);if(end[d]&&at>=end[d])return;xs.push({_w:x,_d:d,at:at})})});
   if(!xs.length)return list;var all=list.map(function(x,i){return [x,0,i]}).concat(xs.map(function(x,i){return [x,1,i]}));
   all.sort(function(a,b){var p=a[0].at||"",q=b[0].at||"";return p<q?-1:p>q?1:a[1]-b[1]||a[2]-b[2]});
   var out=[],g=null;all.forEach(function(r){var x=r[0];if(!x._w){g=null;out.push(x);return}var img=x._w.t==="img";
