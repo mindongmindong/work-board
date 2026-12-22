@@ -348,7 +348,10 @@ def check_lead(c):
     if check_hook(c)[0] != "ok":
         return no("받은 말을 보여 줄 훅이 없음", AGAIN)
     n = unread()
-    return yes("팀장이 다음에 말할 때 보임" + (f" · 아직 안 읽은 말 {n}개(팀장 창에 아무 말이나 한 번 하세요)" if n else ""))
+    how = "팀장이 다음에 말할 때 보임"
+    if os.access(orca_bin(c), os.X_OK):
+        how += f". Orca 창에는 바로 안 보임(보이게 하려면 {AGAIN} 을 다시 실행해 Orca 방식으로)"
+    return yes(how + (f" · 아직 안 읽은 말 {n}개(팀장 창에 아무 말이나 한 번 하세요)" if n else ""))
 
 
 def check_workers(c):

@@ -208,10 +208,20 @@ class New(unittest.TestCase):
         self.assertEqual(one["hooks"]["Stop"][0], mine["hooks"]["Stop"][0])
         self.assertEqual(sum(len(g["hooks"]) for gs in one["hooks"].values() for g in gs), 6)
         self.conf(quiet_minutes=33)
-        rc, out = self.install(answers=[("시험 말", "")])  # everything is connected: nothing else is asked
-        self.assertEqual((rc, self.settings(), self.conf()["quiet_minutes"]), (0, one, 33), out)
+        rc, out = self.install(answers=[("Orca 로 잇는", "아니요"), ("시험 말", "")])  # everything is connected: only the way out of plain is offered
+        self.assertEqual((rc, self.settings(), self.conf()["quiet_minutes"], self.conf()["agents"]), (0, one, 33, "plain"), out)
         r = subprocess.run(["/bin/bash", os.path.join(self.board, "uninstall.sh")], env=dict(self.env, BOARD_PROJECT=self.proj), capture_output=True, text=True)
         self.assertEqual((r.returncode, self.settings()), (0, mine), r.stdout + r.stderr)
+
+    def test_plain_with_orca_is_offered_the_switch(self):
+        self.install(BOARD_AGENTS="plain", BOARD_PROJECT=self.proj)
+        self.assertEqual(self.conf()["agents"], "plain")
+        rc, out = self.install()  # asked nothing: the way stays
+        self.assertEqual((rc, self.conf()["agents"]), (0, "plain"), out)
+        self.assertIn("Orca 창에는 바로 안 보임", out)
+        rc, out = self.install(answers=[("Orca 로 잇는", ""), ("프로젝트 폴더", ""), ("창이 팀장", ""), ("Orca 실행", ""), ("Bitbucket 저장소", ""), ("시험 말", "예")])
+        self.assertEqual((rc, self.conf()["agents"], self.lead()), (0, "orca", "lead-1111"), out)
+        self.assertIn("orca_session_id:lead-1111", open(self.fake + "/sent").read())
 
     def test_missing_values_do_not_end_like_a_success(self):
         self.orca(agents=[], workers=[], runs=[])

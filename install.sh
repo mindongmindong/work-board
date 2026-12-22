@@ -37,6 +37,15 @@ if [ -f "$CONF" ] && [ "${1:-}" != "--all" ]; then
   case "$BAD" in *" config "*) die "config.json 이 올바른 JSON 이 아닙니다. 쉼표 · 괄호를 고치거나 파일을 지우고 다시 실행하세요.";; esac
   say "이미 설치된 현황판입니다. 이어지지 않은 것만 다시 묻습니다(다 다시 정하려면 install.sh --all)."
 fi
+# plain 으로 깔려 있는데 Orca 가 있으면: 현황판에 쓴 말이 Orca 창에 안 보이는 까닭이라 바꿀지 묻는다(점검은 plain 으로는 다 「됨」)
+if [ -n "$AGAIN" ] && [ "$(cur agents)" != "orca" ] && [ -z "${BOARD_AGENTS:-}" ] && [ "${BOARD_YES:-}" != "1" ]; then
+  O="${BOARD_ORCA:-$(cur orca)}"; O="${O:-/Applications/Orca.app/Contents/Resources/bin/orca}"
+  if [ -x "$O" ] || command -v orca >/dev/null; then
+    say "지금은 Orca 없이 쓰는 방식(plain)입니다. 현황판에 쓴 말이 Orca 의 팀장 창에 바로 보이지 않습니다."
+    read -r -p "Orca 로 잇는 방식으로 바꿀까요? (예/아니요) [예]: " ANS </dev/tty
+    case "${ANS:-예}" in 예|네|y|Y|yes) AGAIN=""; BOARD_AGENTS=orca;; esac
+  fi
+fi
 need() { [ -z "$AGAIN" ] && return 0; local k; for k in $1; do case "$BAD" in *" $k "*) return 0;; esac; done; return 1; }
 
 ask() { # ask <점검 이름들> <BOARD_변수> <질문> <기본값>
