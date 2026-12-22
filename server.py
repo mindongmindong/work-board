@@ -1305,6 +1305,134 @@ def worker_live(dispatch):
         return {"ok": False}, []
     return dict(r[0], subagents=subagents_of(f)), r[1]
 
+
+# ---------- a worker's work record for its card room (GET /worker-log?d=<dispatch>, orca mode) ----------
+# What the worker actually did, read through `orca orchestration worker-read` (Orca knows the worker's own transcript;
+# a worker in the lead's folder made /worker-live find the lead's file). Only while a room asks: at most one read per
+# dispatch every WLOG_GAP seconds, and only the new part (the cursor Orca returns). Kept in worker-log/<dispatch>.json
+# (machine data, not tracked) so the record stays after the worker is gone. Kept per tool call: its kind and one safe
+# line — a command's description only when it is Korean, a file's name, a search's words. Never a command, a tool
+# result, the model's own thinking or text (English), or a mail (the room has the mail already).
+WLOG_DIR = os.path.join(HERE, "worker-log")
+WLOG_GAP = 3
+WLOG_MAX = 800
+WLOG_LOCKS = {}
+IMG_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp")
+HANGUL = re.compile(r"[가-힣]")
+
+
+def wlog_item(mid, i, ts, b):
+    name, inp = str(b.get("name") or ""), b.get("input") or {}
+    if not isinstance(inp, dict):
+        inp = {}
+    base = lambda k: os.path.basename(str(inp.get(k) or ""))[:80]
+    it = {"id": f"{mid}#{i}", "at": int(ts or 0)}
+    if name == "Bash":
+        d = str(inp.get("description") or "")
+        d = re.sub(r"\s*\(truncated\)$", "", d)
+        return dict(it, t="cmd", x=d[:120] if HANGUL.search(d) else "")
+    if name == "Read":
+        p = str(inp.get("file_path") or "")
+        if p.lower().endswith(IMG_EXT):
+            return dict(it, t="img", x=base("file_path"), p=p)
+        return dict(it, t="read", x=base("file_path"))
+    if name in ("Edit", "MultiEdit", "Write", "NotebookEdit"):
+        return dict(it, t="edit", x=base("file_path") or base("notebook_path"))
+    if name in ("Grep", "Glob"):
+        return dict(it, t="find", x="")
+    if name == "WebSearch":
+        return dict(it, t="web", x=str(inp.get("query") or "")[:100])
+    if name == "WebFetch":
+        return dict(it, t="web", x=urllib.parse.urlsplit(str(inp.get("url") or "")).netloc[:80])
+    words = {"Skill": "기술 불러옴", "Agent": "보조 일꾼 부름", "Task": "보조 일꾼 부름", "TodoWrite": "할 일 목록 고침",
+             "TaskCreate": "할 일 목록 고침", "TaskUpdate": "할 일 목록 고침", "ToolSearch": "도구 찾음"}
+    return dict(it, t="tool", x=words.get(name, "연결 도구" if name.startswith("mcp__") else ""))
+
+
+def wlog_read(d, cursor):
+    """One worker-read page set: (items, next cursor, running, ok). Starts at the tail when there is no cursor."""
+    items, run, ok = [], None, False
+    for _ in range(6):
+        cmd = [ORCA, "orchestration", "worker-read", "--dispatch", d, "--json", "--limit", "200" if cursor else "300"]
+        if cursor:
+            cmd += ["--cursor", cursor]
+        j = sh_json(*cmd)
+        r = (j or {}).get("result") if isinstance(j, dict) else None
+        if not isinstance(r, dict):
+            break
+        ok = True
+        st = (r.get("projection") or {}).get("stage") or {}
+        run = (r.get("status") or {}).get("liveness") == "live" and st.get("activity") == "working"
+        t = r.get("transcript") or {}
+        msgs = t.get("messages") or []
+        for m in msgs:
+            if m.get("role") != "assistant":
+                continue  # thinking, mail and the worker's own words stay out
+            for i, b in enumerate(m.get("blocks") or []):
+                if isinstance(b, dict) and b.get("type") == "tool-call":
+                    items.append(wlog_item(m.get("id") or "", i, m.get("timestamp"), b))
+        cursor = t.get("nextCursor") or cursor
+        if len(msgs) < 200:
+            break
+    return items, cursor, run, ok
+
+
+def worker_log(d):
+    if PLAIN or not re.fullmatch(r"ctx_[A-Za-z0-9_-]{1,60}", d or ""):
+        return None
+    with LOCK:
+        cards = json.load(open(STATUS)).get("items", [])
+    if not any(d in ([x] if isinstance(x, str) else x) for x in (it.get("dispatch") or [] for it in cards)):
+        return None  # only the workers of a card on this board
+    f = os.path.join(WLOG_DIR, d + ".json")
+    try:
+        rec = json.load(open(f))
+    except Exception:
+        rec = {"cursor": "", "items": [], "run": True, "read": 0}
+    try:
+        w = next((x for x in json.load(open(LIVE)).get("workers") or [] if x.get("dispatch") == d), None)
+    except Exception:
+        w = None
+    alive = bool(w and not w.get("finished"))
+    lk = WLOG_LOCKS.setdefault(d, threading.Lock())
+    # a gone worker is read once more (its last steps), then only from the file
+    if (alive or rec.get("run")) and time.time() - rec.get("read", 0) >= WLOG_GAP and lk.acquire(blocking=False):
+        try:
+            new, cur, run, ok = wlog_read(d, rec.get("cursor"))
+            if not ok and rec.get("cursor"):  # the cursor went stale (a new source): read the tail again
+                new, cur, run, ok = wlog_read(d, "")
+            if ok:
+                have = {x["id"]: n for n, x in enumerate(rec["items"])}
+                for x in new:
+                    if x["id"] in have:
+                        rec["items"][have[x["id"]]] = x
+                    else:
+                        rec["items"].append(x)
+                rec["items"] = sorted(rec["items"], key=lambda x: x["at"])[-WLOG_MAX:]
+                rec.update(cursor=cur, run=bool(run and alive))
+            elif not alive:
+                rec["run"] = False
+            rec["read"] = time.time()
+            os.makedirs(WLOG_DIR, exist_ok=True)
+            write_json(f, rec, indent=None)
+        finally:
+            lk.release()
+    return rec
+
+
+def worker_log_view(d):
+    rec = worker_log(d)
+    if rec is None:
+        return {"ok": False}
+    return {"ok": True, "run": bool(rec.get("run")),
+            "items": [{k: v for k, v in x.items() if k != "p"} for x in rec.get("items", [])]}
+
+
+def worker_log_img(d, iid):
+    rec = worker_log(d) or {}
+    x = next((x for x in rec.get("items", []) if x.get("id") == iid and x.get("t") == "img"), None)
+    return x and x.get("p")
+
 # ---------- this Mac's work files over http (GET /file/<absolute path>) ----------
 # Card links often name a file on this Mac (file:///Users/… or /Users/…); a page on http://127.0.0.1 may not open
 # file:// addresses, so the board serves them itself. The path stays in the address, so a page's own pictures, styles
@@ -1554,12 +1682,18 @@ class Handler(SimpleHTTPRequestHandler):
         if name in ("config.json", "lead.txt", "inbox.jsonl", "inbox.cursor", "agents.json") or name.endswith(".py") or name.endswith(".sh"):
             self.send_error(404)  # this machine's settings and the lead's inbox are not pages
             return
-        if name in ("lead-live", "lead-live/img", "worker-live", "worker-live/img"):
-            q = dict(x.partition("=")[::2] for x in self.path.partition("?")[2].split("&") if x)
-            out, imgs = worker_live(q.get("d", "")) if name.startswith("worker") else lead_live()
-            if not name.endswith("/img"):
-                return self.reply_json(200, out)
-            try:  # only a picture the current turn read, by its number
+        if name in ("lead-live", "lead-live/img", "worker-live", "worker-live/img", "worker-log", "worker-log/img"):
+            q = {k: urllib.parse.unquote(v) for k, v in (x.partition("=")[::2] for x in self.path.partition("?")[2].split("&") if x)}
+            if name == "worker-log":
+                return self.reply_json(200, worker_log_view(q.get("d", "")))
+            if name == "worker-log/img":
+                imgs = [worker_log_img(q.get("d", ""), q.get("i", ""))]
+                q["i"] = "0"
+            else:
+                out, imgs = worker_live(q.get("d", "")) if name.startswith("worker") else lead_live()
+                if not name.endswith("/img"):
+                    return self.reply_json(200, out)
+            try:  # only a picture the current turn read (or the worker's record names), by its number
                 fp = imgs[int(q.get("i", ""))]
                 data = open(fp, "rb").read()
                 kind = pic_kind(data[:16])

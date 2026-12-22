@@ -373,3 +373,7 @@ body.chat-resizing iframe{pointer-events:none}
 .hvf{display:block;position:relative;height:200px;overflow:hidden;background:#fff;pointer-events:none}
 .hvf iframe{position:absolute;left:0;top:0;width:1024px;height:600px;border:0;transform-origin:0 0;transform:scale(.35);background:#fff}
 .hvn{display:block;padding:4px 10px;font-size:12px;line-height:18px;color:var(--ds-color-text-subtle);border-top:1px solid var(--ds-color-border-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 팀원 작업 기록 (카드 방): 메일 · 답 사이에 낀 도구 묶음 줄과 그림 미리보기 줄. 앞 말에 붙여 선 없이 작게 */
+.grp.wkg{gap:4px}
+.grp+.grp.wkg,.grp.wkg+.grp.wkg{border-top:0;padding-top:0;margin-top:-8px}
+.lv-tools time{flex:none;margin-left:4px;font-size:12px;color:var(--ds-color-text-subtlest)}

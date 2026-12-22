@@ -17,7 +17,7 @@ function dayName(x){var d=new Date(x),t=new Date();t.setHours(0,0,0,0);var dd=ne
   return n===0?"오늘":n===1?"어제":(d.getMonth()+1)+"월 "+d.getDate()+"일 ("+"일월화수목금토"[d.getDay()]+")"}
 function whenShort(x){var d=new Date(x),t=new Date();return day(x)===day(t)?hhmm(x):(d.getMonth()+1)+"/"+d.getDate()}
 function localIso(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())}
-function who(x){return x._t?"sys":/^사용자/.test(x.dir)?"me":/^(팀장|팀원) → 사용자$/.test(x.dir)?"lead":"mail"}
+function who(x){return x._t||x._g?"sys":/^사용자/.test(x.dir)?"me":/^(팀장|팀원) → 사용자$/.test(x.dir)?"lead":"mail"}
 // an answer by the card's worker (reply.sh … --as <name>): drawn like the lead's answer, named and faced as that worker
 function byWorker(x){return /^팀원 → 사용자$/.test(x.dir||"")}
 // where a word typed in this room goes: the card's newest live worker (orca mode; the server picks the same one), else the lead
@@ -85,7 +85,7 @@ function setOpen(v){OPEN=v;SV("chatOpen",v);document.body.classList.toggle("chat
 function setMode(m){MODE=m;SV("chatMode",m);$("chList").hidden=m!=="list";$("chFind").hidden=m!=="list";$("chMineList").hidden=m!=="mine";$("chConv").hidden=m!=="conv";draw(true)}
 function pick(no,focus){no=+no||0;delete TA.dataset.alt;if(CONV!==no){DRAFT[CONV]=TA.value;TA.value=DRAFT[no]||"";grow();CONV=no;SV("chatConv",no);lastSig=""}
   if(window.boardSelect)window.boardSelect(no);
-  if(MODE!=="conv")setMode("conv");else draw(true);toBottom(true);markSeen();if(focus){if(!OPEN)setOpen(true);TA.focus()}}
+  if(MODE!=="conv")setMode("conv");else draw(true);toBottom(true);markSeen();pollLog();if(focus){if(!OPEN)setOpen(true);TA.focus()}}
 
 /* 내 차례: 결정 · 직접 할 일, 오래 기다린 순 (현황판의 「내 차례」 목록이 하던 일) */
 function held(it){return it.state!=="done"&&!it.answered&&(it.state==="wait"||it.state==="user"||!!it.decide)}
@@ -273,6 +273,8 @@ function pairs(list){var mid={},reply={},n={},pend=-1,cand=[];
 function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false,lastChip=null,P=pairs(list);TYPING="";
   function close(){if(open){h+="</div>";open=false}}
   list.forEach(function(x,i){var w=who(x),id=x.cid||x.id,no=x._no==null?CONV:x._no,sd=w==="sys"?"":sender(x,no);
+    if(x._g){if(h.slice(-14)==="<!--wl-open-->")h+="</div>";close();if(!prev||day(prev.at)!==day(x.at)){lastChip=null;h+='<div class="chat-day" role="separator">'+e(dayName(x.at))+"</div>"}
+      h+=wkGroupHtml(x,!list.slice(i+1).some(function(y){return y._g}));prev=x;return}
     var mk=P.mid[i];
     if(mk){if(h.slice(-14)==="<!--wl-open-->")h+="</div>";var ox=!!MIDX[mk],first=P.mid[i-1]!==mk,last=P.mid[i+1]!==mk;
       if(first){close();var tl=list.filter(function(y,j){return P.mid[j]===mk});
@@ -284,7 +286,7 @@ function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false
       prev=x;return}
     var newDay=!prev||day(prev.at)!==day(x.at);
     // every word of mine and every answer of the lead is its own group (own time, a line between); worker mail runs stay one list
-    var same=w==="mail"&&!P.mid[i-1]&&!newDay&&prev&&(prev._no==null?CONV:prev._no)===no&&sender(prev,no)===sd&&Date.parse(x.at)-Date.parse(prev.at)<30*60e3;
+    var same=w==="mail"&&!P.mid[i-1]&&!newDay&&prev&&!prev._g&&(prev._no==null?CONV:prev._no)===no&&sender(prev,no)===sd&&Date.parse(x.at)-Date.parse(prev.at)<30*60e3;
     var mailRun=same&&w==="mail"&&who(prev)==="mail";
     if(!mailRun&&h.slice(-14)==="<!--wl-open-->")h+="</div>";
     if(newDay){close();lastChip=null;h+='<div class="chat-day" role="separator">'+e(dayName(x.at))+"</div>"}
@@ -333,7 +335,7 @@ addEventListener("resize",function(){fitHv(LOG)});
 // a message being sent shows from PEND until the feed has it; a resend of a failed one replaces the failed line meanwhile
 function convList(){var list=CONV?entries(CONV):allEntries(),by={};list.forEach(function(x){if(x.cid)by[x.cid]=x});
   PEND=PEND.filter(function(p){var f=by[p.cid];if(!CONV&&!f)return true;var mineConv=p.no===CONV;return !(mineConv||!CONV)||!f||(f.fail&&p.state==="sending")});
-  PEND.forEach(function(p){if(CONV&&p.no!==CONV)return;var f=by[p.cid];if(!CONV)p._no=p.no;if(f)list[list.indexOf(f)]=p;else list.push(p)});return CONV?list:overview(list)}
+  PEND.forEach(function(p){if(CONV&&p.no!==CONV)return;var f=by[p.cid];if(!CONV)p._no=p.no;if(f)list[list.indexOf(f)]=p;else list.push(p)});return CONV?withLog(list):overview(list)}
 // 전체: every room's words in one line of time, each with its tag (card · topic); a tag in the bar above keeps only
 // its words. Worker mail is the 「팀원 소식」 tag: left out of 모두, shown with its card when a card is picked.
 function keep(x,f){var w=who(x),no=x._no||0;return f==="mail"?w==="mail":f?no===+f:w!=="mail"}
@@ -402,8 +404,35 @@ function tick(){[].forEach.call(LOG.querySelectorAll(".lv-time[data-tid]"),funct
 function cardWorkers(){var it=CONV&&MODE==="conv"&&!DEMO?item(CONV):null;if(!it||!window.BoardKinds)return [];var ids=BoardKinds.workersOf(it);
   return ((window.LIVE&&window.LIVE.workers)||[]).filter(function(w){return w.dispatch&&ids.indexOf(w.dispatch)>=0})}
 // a working member at the bottom of its card room, in the same group look as the talk (avatar · name · body)
-function wkHtml(){return WKS.map(function(w,i){return on(w.data)?'<div class="grp"><div class="src">'+avatar("wk",w.name,CONV)+'<span class="who">'+e(w.name)+'</span></div><div class="lv" id="chWkBody'+i+'" role="status" aria-label="'+e("팀원 "+w.name+"이 하는 일")+'"></div></div>':""}).join("")}
-function wkSig(){return WKS.map(function(w){return w.d+(on(w.data)?"1":"0")}).join(",")}
+function wkHtml(){if(logDisps().length)return logRun()?'<div class="grp"><div class="lv" role="status" aria-label="팀원이 작업 중"><div class="lv-now"><span class="spin" aria-hidden="true"></span><span>작업 중…</span></div></div></div>':"";
+  return WKS.map(function(w,i){return on(w.data)?'<div class="grp"><div class="src">'+avatar("wk",w.name,CONV)+'<span class="who">'+e(w.name)+'</span></div><div class="lv" id="chWkBody'+i+'" role="status" aria-label="'+e("팀원 "+w.name+"이 하는 일")+'"></div></div>':""}).join("")}
+function wkSig(){return WKS.map(function(w){return w.d+(on(w.data)?"1":"0")}).join(",")+(logRun()?"R":"")}
+/* 팀원 작업 기록: 일하는 팀원이 있는 카드 방에서, 그 팀원이 실제로 한 도구 호출을 메일 · 답 사이에 시간 순으로 (GET /worker-log?d=<dispatch>,
+   3초마다, 방이 열려 있을 때만). 이어진 도구 호출은 한 줄로 묶어 세고 누르면 하나씩, 본 그림은 작은 미리보기 줄. 서버가 안전한 줄만 줍니다
+   (명령은 우리말 설명만, 파일은 이름만, 결과 · 생각 글은 없음). */
+var WLOG={},WLX={};
+function logDisps(){var it=!DEMO&&OPEN&&CONV&&MODE==="conv"&&!topicNo(CONV)&&window.LIVE&&window.LIVE.agents==="orca"?item(CONV):null;return it&&window.BoardKinds?BoardKinds.workersOf(it):[]}
+function logRun(){return logDisps().some(function(d){return WLOG[d]&&WLOG[d].run})}
+function isoOf(ms){var d=new Date(ms);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())+"T"+pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds())}
+var WKW={cmd:["명령","개 실행","명령 실행"],read:["파일","개 읽음","파일 읽음"],edit:["파일","개 고침","파일 고침"],find:["코드 찾기","번","코드 찾기"],web:["웹","번 찾음","웹 찾기"],tool:["도구","개 사용","도구 사용"]};
+// the talk plus the record: sorted by time (talk first on a tie), runs of tool calls folded into one entry, runs of pictures into one row
+function withLog(list){var ds=logDisps(),xs=[];ds.forEach(function(d){((WLOG[d]||{}).items||[]).forEach(function(x){xs.push({_w:x,_d:d,at:isoOf(x.at)})})});
+  if(!xs.length)return list;var all=list.map(function(x,i){return [x,0,i]}).concat(xs.map(function(x,i){return [x,1,i]}));
+  all.sort(function(a,b){var p=a[0].at||"",q=b[0].at||"";return p<q?-1:p>q?1:a[1]-b[1]||a[2]-b[2]});
+  var out=[],g=null;all.forEach(function(r){var x=r[0];if(!x._w){g=null;out.push(x);return}var img=x._w.t==="img";
+    if(!g||g._img!==img||g._d!==x._d){g={_g:[],_img:img,_d:x._d,at:x.at,id:"wk-"+x._w.id};out.push(g)}g._g.push(x._w);g.body=wkLabel(g)});return out}
+function wkLabel(g){if(g._img)return "그림 "+g._g.length+"장 봄";var n={},order=[];g._g.forEach(function(x){if(!n[x.t]){n[x.t]=0;order.push(x.t)}n[x.t]++});
+  return order.map(function(t){var w=WKW[t]||WKW.tool;return w[0]+" "+n[t]+w[1]}).join(" · ")}
+function wkGroupHtml(g,last){var run=last&&logRun();
+  if(g._img)return '<div class="grp wkg"><div class="lv"><div class="lv-imgs" aria-label="'+e(g.body)+'">'+g._g.map(function(x){var u="worker-log/img?d="+encodeURIComponent(g._d)+"&i="+encodeURIComponent(x.id);
+    return '<a href="'+e(u)+'" target="_blank" rel="noopener" data-view title="'+e(x.x||"그림")+'"><img src="'+e(u)+'" alt="'+e(x.x||"팀원이 본 그림")+'" loading="lazy" data-try="0"><span class="nf">'+e(x.x||"그림")+'</span></a>'}).join("")+'</div></div></div>';
+  var o=!!WLX[g.id];
+  return '<div class="grp wkg"><div class="lv"><div class="lv-group'+(run?" run":"")+'"><button type="button" class="lv-tools msgf" tabindex="-1" data-wlx="'+e(g.id)+'" aria-expanded="'+o+'">'+IC.tools+'<span class="l">'+e(g.body)+'</span>'+
+    (run?'':'<span class="ok" aria-hidden="true">✓</span>')+'<span class="c" aria-hidden="true">'+(o?"▾":"▸")+'</span><time>'+e(hhmm(g.at))+'</time></button>'+
+    (o?'<ul class="lv-items">'+g._g.map(function(x){var w=WKW[x.t]||WKW.tool;return "<li>"+e(x.x?(x.t==="cmd"?x.x:w[2]+" · "+x.x):w[2])+"</li>"}).join("")+'</ul>':"")+'</div></div></div>'}
+function pollLog(){if(document.hidden)return;logDisps().forEach(function(d){getLive("worker-log?d="+encodeURIComponent(d)).then(function(j){if(!j||!j.ok)return;
+  var sig=function(v){var n=v&&v.items||[];return v?v.run+"/"+n.length+"/"+(n.length?n[n.length-1].id:""):""},was=sig(WLOG[d]);WLOG[d]=j;if(sig(j)!==was)drawConv(true)})})}
+setInterval(pollLog,3000);
 function getLive(u){return fetch(u,{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function pollLive(){if(DEMO||document.hidden)return;
   if(TYPING||!LIVE)getLive("lead-live").then(function(j){var was=liveOn();LIVE=j;if(liveOn()!==was)drawConv(true);else drawLive()});
@@ -502,6 +531,7 @@ LOG.addEventListener("click",function(ev){var t=ev.target,b;
   if(b=t.closest("[data-fold]")){EXP[b.dataset.fold]=!EXP[b.dataset.fold];drawConv(true);return}
   if(b=t.closest("[data-filt]")){setFilt(b.dataset.filt);return}
   if(b=t.closest("[data-mid]")){MIDX[b.dataset.mid]=!MIDX[b.dataset.mid];drawConv(true);return}
+  if(b=t.closest("[data-wlx]")){WLX[b.dataset.wlx]=!WLX[b.dataset.wlx];drawConv(true);return}
   if(b=t.closest("[data-lvx]")){LIVEX[b.dataset.lvx]=!LIVEX[b.dataset.lvx];liveSigs={};drawLive();return}
   if(b=t.closest("[data-mail]")){MAILX[b.dataset.mail]=!MAILX[b.dataset.mail];drawConv(true);return}
   if(b=t.closest("[data-retry]")){var no=+b.dataset.no||0,p=PEND.filter(function(q){return q.cid===b.dataset.retry})[0];
