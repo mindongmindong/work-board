@@ -203,6 +203,28 @@ function seats(ds){var out=[],by={};
     x.cur=work[0]||null;x.rep=x.cur||x.jobs.filter(function(d){return d.kind==="hand"})[0]||x.jobs[0];
     var r=function(d){return d===x.rep?0:d.kind==="hand"?1:2};x.jobs.sort(function(a,b){return r(a)-r(b)||a.no-b.no})});
   return out}
+/* layers: a seat whose card waits for cards at other seats (status.json "after") stands a row under them, in the
+   middle of its targets, so the waiting reads as a tree: lead → the row of members → the seats that wait for them.
+   Waiting for a seat that itself waits makes one more row. When a target is done its line goes and the seat moves up.
+   Places are counted in grid columns (1 = first); a half column is a seat between two (moved right by half a column).
+   In a row, the seats with more targets are placed first (they need the middle); a seat whose middle is taken moves to
+   the nearest free half column of its row, right first. */
+var COLW=264+40; // one column of .team: seat width + column gap (office.css)
+function seatNos(x){return x.jobs?x.jobs.map(function(j){return j.no}):x.one.no?[x.one.no]:[]}
+function layers(live){var all=(D&&D.items)||[],of={};live.forEach(function(x,i){seatNos(x).forEach(function(n){of[n]=i})});
+  // the seats each seat waits for (its own cards' targets that sit at another seat)
+  var tg=live.map(function(x,i){var t={};seatNos(x).forEach(function(n){var it=all.filter(function(c){return c.no===n})[0];
+    if(it)BoardDeps.live(it,all).forEach(function(m){if(m in of&&of[m]!==i)t[of[m]]=1})});return Object.keys(t).map(Number)});
+  var dp=[],on=[];function d(i){if(dp[i]!=null)return dp[i];if(on[i])return 0;on[i]=1;var k=0;tg[i].forEach(function(j){k=Math.max(k,d(j)+1)});on[i]=0;return dp[i]=k}
+  live.forEach(function(x,i){d(i)});
+  var at=[],used={},rows=0,cols=0;
+  function free(r,c){return !(used[r]||[]).some(function(u){return Math.abs(u-c)<1})}
+  function put(i,r,c){(used[r]=used[r]||[]).push(c);at[i]={row:r,col:c};rows=Math.max(rows,r+1);cols=Math.max(cols,Math.ceil(c))}
+  live.forEach(function(x,i){if(!dp[i])put(i,0,(used[0]||[]).length+1)});
+  var deep=live.map(function(x,i){return i}).filter(function(i){return dp[i]}).sort(function(a,b){return dp[a]-dp[b]||tg[b].length-tg[a].length||a-b});
+  deep.forEach(function(i){var cs=tg[i].map(function(j){return at[j].col}),c=Math.round((Math.min.apply(null,cs)+Math.max.apply(null,cs)))/2,r=dp[i];
+    for(var k=0;;k++){var t=c+(k%2?(k+1)/4:-k/4);if(t>=1&&free(r,t)){put(i,r,t);break}if(k>400){put(i,r,c+101);break}}});
+  return {at:at,rows:rows,cols:cols}}
 // a card row's state word on a worker seat: what is being done, else why it waits
 function jobWord(d){if(d.kind==="hand")return ["결정 기다림","warn"];if(d.it&&d.it.answered&&d.kind!=="work")return ["답함 · 반영 기다림",""];if(d.held)return ["직접 할 일","warn"];if(d.bad)return ["검사 실패","danger"];
   if(d.kind==="work")return [(d.step?d.step+" ":"")+"하는 중",""];if(d.calm)return ["할 일 없음",""];if(d.it&&d.it.state==="ready")return [d.step||"병합 대기",""];return ["대기",""]}
@@ -299,8 +321,11 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
   var live=seats(ds.filter(function(d){return !d.over})),over=ds.filter(function(d){return d.over}).map(function(d){return {one:d}});
   var maxJobs=Math.max.apply(null,[1].concat(live.map(function(x){return x.jobs?x.jobs.length:1})));
-  var h="";live.concat(over).forEach(function(x){var row2=over.length&&x===over[0]&&live.length;h+='<div class="dwrap"'+(row2?' style="grid-column-start:1"':'')+'>'+(x.jobs?workerSeat(x,maxJobs):cardSeat(x.one))+'</div>'});
-  $("team").innerHTML=h;$("team").style.setProperty("--pg",h.indexOf('class="pg"')>=0?"16px":"0px"); // room for one progress line$("team").style.setProperty("--cols",Math.max(live.length,over.length,1));
+  var L=layers(live),h="";
+  live.forEach(function(x,i){var p=L.at[i];h+='<div class="dwrap" style="grid-row:'+(p.row+1)+';grid-column:'+Math.floor(p.col)+(p.col%1?';left:'+COLW/2+'px':'')+'">'+(x.jobs?workerSeat(x,maxJobs):cardSeat(x.one))+'</div>'});
+  over.forEach(function(x,i){h+='<div class="dwrap" style="grid-row:'+(L.rows+1)+';grid-column:'+(i+1)+'">'+cardSeat(x.one)+'</div>'});
+  $("team").innerHTML=h;$("team").style.setProperty("--pg",h.indexOf('class="pg"')>=0?"16px":"0px"); // room for one progress line
+  $("team").style.setProperty("--cols",Math.max(L.cols,over.length,1));
   // the user's last word floats beside the 사장 seat like the 팀장's answer does beside the lead desk
   var ub=um&&!wait&&now-Date.parse(um.m.at)<BUB_GONE?bubble({who:"사장",at:um.m.at,no:um.no,html:esc(clean(um.m.subject))}):"";
   $("entry").innerHTML='<div class="dwrap">'+ub+'<button type="button" class="desk seat boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 내 차례 '+my.length+'건">'+bossSvg(my.length)+
@@ -346,8 +371,9 @@ function drawTree(){var f=$("floor"),boss=document.querySelector("#entry .seat")
 addEventListener("resize",function(){drawTree();drawDeps()});
 
 /* ---------- lines from a waiting desk to the desks it waits for (deps.js) ----------
-   The desks stand in one row, so each line leaves the waiting desk's bottom and bows under the row into the target's
-   bottom; lines into one desk spread along it, nearer pairs nested inside farther ones. Measured like the tree. */
+   A waiting desk stands a row under its targets (layers()), so its line goes up from its top as a tree branch into the
+   target's bottom; two desks in one row (no layer between them, e.g. a loop) keep the arc under the row. Lines into one
+   desk spread along it, nearer pairs nested inside farther ones. Measured like the tree. */
 function depMarks(jobs){var all=(D&&D.items)||[],h=jobs.map(function(j){return j.it?BoardDeps.marks(j.it,all):""}).join("");return h?'<span class="dmk">'+h+'</span>':""}
 function drawDeps(){var f=$("floor");if(!f||!D)return;var bx={};
   function at(no){if(!(no in bx)){var e=deskEl(no);if(e){var p=off(e,f);bx[no]={el:e,l:p.x,t:p.y,r:p.x+e.offsetWidth,b:p.y+e.offsetHeight,w:e.offsetWidth,h:e.offsetHeight}}else bx[no]=null}return bx[no]}
@@ -358,7 +384,8 @@ function drawDeps(){var f=$("floor");if(!f||!D)return;var bx={};
   // depth by rank: into one desk, each farther line runs a step lower, so the arcs nest apart instead of in one bundle
   var dist=function(p){return p.a&&p.b?Math.abs(p.a.l-p.b.l):0};
   list.forEach(function(p){p.dip=16+10*list.filter(function(q){return q.to===p.to&&dist(q)<dist(p)}).length});
-  BoardDeps.paint(f,list,function(p){return !p.a?null:!p.b?false:BoardDeps.arc(p.a,p.b,p,88)},f.offsetWidth,f.offsetHeight);
+  // a waiting desk a row under its target: a tree branch up into it; desks side by side (no layer between): the arc
+  BoardDeps.paint(f,list,function(p){return !p.a?null:!p.b?false:p.a.t>=p.b.b?BoardDeps.elbow(p.a,p.b,p,28):BoardDeps.arc(p.a,p.b,p,88)},f.offsetWidth,f.offsetHeight);
   BoardDeps.bindHover(f,function(t){var s=t.closest&&t.closest(".seat[data-desk]");return s?+s.dataset.desk||0:0})}
 if(typeof ResizeObserver==="function")new ResizeObserver(function(){drawDeps()}).observe($("floor"));
 
