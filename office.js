@@ -86,6 +86,12 @@ addEventListener("message",function(e){if(e.origin!==location.origin||!e.data||e
   [].forEach.call(document.querySelectorAll(".desk[data-desk],.desk[data-lead]"),function(b){var on=b.dataset.lead?leadSel():SELNO&&(b.dataset.desk===String(SELNO)||(" "+(b.dataset.cards||"")+" ").indexOf(" "+SELNO+" ")>=0);b.classList.toggle("sel",!!on);if(on)b.setAttribute("aria-current","true");else b.removeAttribute("aria-current")})});
 // inside the board with the chat on 「전체」 (no card): the talk is with the lead, so the lead's card is the selected one
 function leadSel(){return parent!==window&&!SELNO}
+// a bubble goes once its room was opened (user 12-22): a word already on screen there stays off until a newer one comes;
+// what is going on now (답 쓰는 중 · 지금 하는 일 · 정할 것) is off only while that room is open, the room shows it itself
+function chatLS(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function wasRead(no,at){return at<=((chatLS("chatSeen",{})||{})[no]||"")}
+function roomOpen(no){return parent!==window&&chatLS("chatOpen",true)&&chatLS("chatMode","conv")==="conv"&&+chatLS("chatConv",0)===(+no||0)}
+addEventListener("storage",function(e){if(/^chat(Seen|SeenAll|Open|Mode|Conv)$/.test(e.key||"")&&D)render()});
 function deskSvg(o){if(ART)return artDesk(o);var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">';
   s+='<ellipse cx="100" cy="134" rx="94" ry="9" fill="'+(k==="hand"?"rgba(220,38,38,.16)":"var(--of-shadow)")+'"/>';
   if(k==="empty")return s+'<g transform="translate(14 6)">'+chair()+'</g>'+deskTop()+monitor("","none")+papers("시작 전")+'</svg>';
@@ -289,10 +295,11 @@ function cardSeat(d){var id=d.no||d.key,it=d.it||{};
 // above a seat (no name in the bubble: the desk below shows it, user 12-22): a question of any of its cards (stays), else what the worker's session is doing now (GET /worker-live),
 // else its newest word to the lead (fades, then goes)
 function seatBubble(jobs,rep,who){var q=jobs.filter(function(d){return d.it&&d.it.decide&&!d.over})[0];
+  if(jobs.some(function(d){return d.no&&roomOpen(d.no)}))return "";
   if(q)return bubble({seat:true,who:who||"팀장",note:"정할 것",html:esc(clean(q.it.decide)),desk:q.no,keep:true,cls:"ask",label:q.no+"번 정할 것: "+clean(q.it.decide)});
   if(rep.over)return "";var wn=wkNow(rep);
   if(wn)return bubble({seat:true,who:who||"팀원",html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(wn)+'</span>',desk:rep.no||rep.key,keep:true,cls:"typing",label:(rep.no?rep.no+"번 ":"")+(who||"팀원")+" 지금: "+wn});
-  var wm=null,wno=0;jobs.forEach(function(d){var m=d.no?lastFrom(d.no):null;if(m&&(!wm||m.at>wm.at)){wm=m;wno=d.no}});
+  var wm=null,wno=0;jobs.forEach(function(d){var m=d.no?lastFrom(d.no):null;if(m&&!wasRead(d.no,m.at)&&(!wm||m.at>wm.at)){wm=m;wno=d.no}});
   return wm?bubble({seat:true,who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:wno,fade:WFADE,label:wno+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):""}
 // a worker's seat: its picture at the desk of the card it works on (monitor · PR notes of that card), its name, and
 // one row per card it holds: the card being worked on dark, the rest quiet with why they wait; a row opens its card
@@ -316,8 +323,8 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   // the user's word newer than the lead's last answer: the bubble says it is being answered, not the old answer
   var wait=um&&(!lm||um.m.at>lm.m.at)&&now-Date.parse(um.m.at)<30*60e3;if(wait)busy=true;
   // 팀장: the last answer beside the seat (fading after 10 minutes, gone after an hour), or 「답 쓰는 중」
-  var lb=wait?bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(liveNow()||"사장 말을 읽고 답을 쓰는 중")+'</span>',cls:"typing",keep:true}):
-    lm&&now-Date.parse(lm.m.at)<BUB_GONE?bubble({who:"팀장",at:lm.m.at,no:lm.no,html:esc(clean(lm.m.subject))}):"";
+  var lb=wait?roomOpen(0)||roomOpen(um.no)?"":bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(liveNow()||"사장 말을 읽고 답을 쓰는 중")+'</span>',cls:"typing",keep:true}):
+    lm&&now-Date.parse(lm.m.at)<BUB_GONE&&!wasRead(lm.no,lm.m.at)&&lm.m.at>chatLS("chatSeenAll","")?bubble({who:"팀장",at:lm.m.at,no:lm.no,html:esc(clean(lm.m.subject))}):"";
   $("leadzone").innerHTML='<div class="dwrap">'+lb+'<button type="button" class="desk seat lead'+(leadSel()?" sel":"")+'" data-lead="1"'+(leadSel()?' aria-current="true"':'')+' aria-label="팀장 자리">'+
     leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button></div>';
   // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
