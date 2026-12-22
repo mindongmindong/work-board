@@ -285,14 +285,14 @@ function cardSeat(d){var id=d.no||d.key,it=d.it||{};
   return seatBubble([d],d,who)+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(d.no?' data-dep-from="'+d.no+'"':'')+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+depMarks([d])+
     '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span><span class="line">'+line+'</span></button>'+
     (d.over&&d.no?'<button type="button" class="dx" data-dx="'+d.no+'" aria-label="'+d.no+'번 카드 치우기" title="화면에서 치웁니다. 카드는 지워지지 않습니다."><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>':'')}
-// above a seat: a question of any of its cards (stays), else what the worker's session is doing now (GET /worker-live),
+// above a seat (no name in the bubble: the desk below shows it, user 12-22): a question of any of its cards (stays), else what the worker's session is doing now (GET /worker-live),
 // else its newest word to the lead (fades, then goes)
 function seatBubble(jobs,rep,who){var q=jobs.filter(function(d){return d.it&&d.it.decide&&!d.over})[0];
-  if(q)return bubble({who:who||"팀장",note:"정할 것",html:esc(clean(q.it.decide)),desk:q.no,keep:true,cls:"ask",label:q.no+"번 정할 것: "+clean(q.it.decide)});
+  if(q)return bubble({seat:true,who:who||"팀장",note:"정할 것",html:esc(clean(q.it.decide)),desk:q.no,keep:true,cls:"ask",label:q.no+"번 정할 것: "+clean(q.it.decide)});
   if(rep.over)return "";var wn=wkNow(rep);
-  if(wn)return bubble({who:who||"팀원",html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(wn)+'</span>',desk:rep.no||rep.key,keep:true,cls:"typing",label:(rep.no?rep.no+"번 ":"")+(who||"팀원")+" 지금: "+wn});
+  if(wn)return bubble({seat:true,who:who||"팀원",html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(wn)+'</span>',desk:rep.no||rep.key,keep:true,cls:"typing",label:(rep.no?rep.no+"번 ":"")+(who||"팀원")+" 지금: "+wn});
   var wm=null,wno=0;jobs.forEach(function(d){var m=d.no?lastFrom(d.no):null;if(m&&(!wm||m.at>wm.at)){wm=m;wno=d.no}});
-  return wm?bubble({who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:wno,fade:WFADE,label:wno+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):""}
+  return wm?bubble({seat:true,who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:wno,fade:WFADE,label:wno+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):""}
 // a worker's seat: its picture at the desk of the card it works on (monitor · PR notes of that card), its name, and
 // one row per card it holds: the card being worked on dark, the rest quiet with why they wait; a row opens its card
 // the worker's live session for a card (server /worker-live, polled for working workers), or null
@@ -350,7 +350,7 @@ function cardChip(no){if(!+no)return "";var it=((D&&D.items)||[]).concat(TOPICS)
   return '<span class="chip">'+(+no<0?'':'<b>'+(+no)+'</b>')+(it?'<span>'+esc(clean(it.title))+'</span>':'')+'</span>'}
 function bubble(o){var age=o.at?Date.now()-Date.parse(o.at):0,tag=o.desk!=null?"button":"div",old=!o.keep&&age>(o.fade||BUB_FADE);
   return '<'+tag+(tag==="button"?' type="button" data-desk="'+esc(o.desk)+'" aria-label="'+esc(o.label||"")+'"':' aria-hidden="true"')+' class="bub'+(o.cls?" "+o.cls:"")+(old?" old":"")+'">'+
-    '<span class="h"><b>'+esc(o.who)+'</b>'+(o.note?'<span class="n">'+esc(o.note)+'</span>':'')+(o.at?'<time>'+esc(hm(Date.parse(o.at)))+'</time>':'')+cardChip(o.no)+'</span>'+
+    (function(){var h=(o.seat?'':'<b>'+esc(o.who)+'</b>')+(o.note?'<span class="n">'+esc(o.note)+'</span>':'')+(o.at?'<time>'+esc(hm(Date.parse(o.at)))+'</time>':'')+cardChip(o.no);return h?'<span class="h">'+h+'</span>':''})()+
     '<span class="s">'+o.html+'</span></'+tag+'>'}
 // a member's last word to the lead on its card, while it is fresh
 function lastFrom(no){var l=(FD[no]||[]).filter(function(m){return /^팀원 → (팀장|사용자)/.test(m.dir)}).pop();return l&&Date.now()-Date.parse(l.at)<WGONE?l:null}
