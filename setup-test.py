@@ -75,13 +75,26 @@ class New(unittest.TestCase):
         open(self.log, "w").write("{}\n")
         self.port = port()
         self.env = {"HOME": self.home, "PATH": b + ":/usr/bin:/bin:/usr/sbin:/sbin", "FAKE": self.fake, "TMUX_TMPDIR": self.fake,
-                    "LANG": "ko_KR.UTF-8", "BOARD_PORT": str(self.port), "BOARD_ORCA": os.path.join(b, "orca"), "BOARD_TWG": os.path.join(b, "twg")}
+                    "LANG": "ko_KR.UTF-8", "BOARD_RULES": "아니요", "BOARD_PORT": str(self.port), "BOARD_ORCA": os.path.join(b, "orca"), "BOARD_TWG": os.path.join(b, "twg")}
         now = int(time.time() * 1000)
         self.orca(agents=[{"orcaSessionId": i, "worktreeId": "r::" + self.proj, "workspace": "w", "title": t, "updatedAt": now, "state": "done"}
                           for i, t in (("lead-1111", "팀장 창"), ("work-2222", "로그인 고침"))],
                   workers=[{"dispatchId": "ctx_1", "runId": "run_a", "resource": {"endpointIncarnation": "structured:work-2222"},
                             "projection": {"liveness": {"verdict": "live"}}}],
                   runs=[{"id": "run_a", "objective": "내 일", "updated_at": "2026-01-01T00:00:00Z", "legacy": 0}], current={"lead-1111": "run_a", "next-3333": "run_a"})
+
+    def test_lead_rules(self):
+        guards = lambda: open(self.proj + "/.claude/settings.local.json").read().count("] || python3 ")
+        e = dict(BOARD_AGENTS="orca", BOARD_PROJECT=self.proj, BOARD_LEAD="orca_session_id:lead-1111", BOARD_RULES="")
+        self.install(**e)
+        self.assertEqual((guards(), self.conf().get("lead_rules")), (0, None))
+        rc, out = self.install(answers=[("팀장 규칙도 넣을까요?", ""), ("시험 말을", "")], **e)
+        self.assertEqual((guards(), self.conf()["lead_rules"]), (4, True), out)
+        rc, out = self.install(answers=[("시험 말을", "")], **e)
+        self.assertNotIn("넣을까요?", out)
+        self.assertEqual(guards(), 4, out)
+        subprocess.run(["/bin/bash", self.board + "/uninstall.sh"], env=dict(self.env, BOARD_PROJECT=self.proj), capture_output=True)
+        self.assertEqual((guards(), self.conf()["lead_rules"]), (0, False))
 
     def tearDown(self):
         for f in os.listdir(self.fake):

@@ -1,0 +1,6 @@
+# 팀장이 사용자에게 보낸 답에서 걸러 낼 말. 한 줄에 하나: 정규식<탭>고치는 법
+# 설치하면 plain-words.txt 로 복사됩니다. 그 파일에 우리 팀의 내부 별명 · 줄임말을 더하세요.
+# `역따옴표` 안의 글은 보지 않습니다.
+(?<![A-Za-z(-])(cherry-pick|rebase|squash|force-push)(?![A-Za-z)])	저장소 말입니다. 「옮겨 담기」처럼 무엇을 하는지 먼저 쓰세요
+(?<![A-Za-z(-])(race condition|edge case|fallback|regression|refactoring)(?![A-Za-z)])	우리말로 풀어 쓰세요
+(orca_session_id:|\b(ctx|task|run|msg)_[0-9a-f]{6,})	내부 번호입니다. 어떤 일인지 이름으로 쓰세요

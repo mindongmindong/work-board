@@ -249,6 +249,23 @@ print("팀장 프로젝트에 훅을 등록했습니다: " + p)
 PYEOF
 fi
 
+# 팀장 규칙(lead/): 처음 한 번 묻고, 다시 실행할 때는 전에 고른 대로. 묻지 않고 돌리면(BOARD_YES=1) BOARD_RULES=예 일 때만 새로 넣음
+RULES="${BOARD_RULES:-}"; HAD="$(cur lead_rules)"; ASKED=""
+grep -q '"lead_rules"' "$CONF" && ASKED=1
+if [ -z "$RULES" ] && [ "${BOARD_YES:-}" != "1" ] && { [ -z "$AGAIN" ] || [ -z "$ASKED" ]; }; then
+  RDEF="예"; [ -n "$ASKED" ] && [ -z "$HAD" ] && RDEF="아니요"
+  say "팀장 규칙: 일하는 순서를 적은 글과, 점검 · 확인을 빠뜨리면 팀장을 멈춰 세우는 장치 4개입니다. 나중에 뺄 수 있습니다($HERE/lead)."
+  read -r -p "팀장 규칙도 넣을까요? (예/아니요) [$RDEF]: " RULES </dev/tty
+  RULES="${RULES:-$RDEF}"
+elif [ -z "$RULES" ] && [ -n "$HAD" ]; then
+  RULES="예"  # 이미 넣은 컴퓨터: 폴더나 프로젝트가 바뀌었으면 훅을 맞춤
+fi
+case "$RULES" in
+  예|네|y|Y|yes) "$PY" "$HERE/lead/setup.py" on "$PROJ" || say "주의: 팀장 규칙을 넣지 못했습니다. 현황판은 그대로 쓸 수 있습니다.";;
+  "") ;;
+  *) "$PY" "$HERE/lead/setup.py" off "$PROJ" || say "주의: 팀장 규칙을 빼지 못했습니다.";;
+esac
+
 # 7. 서버(launchd): 로그인할 때마다 켜지고, 멈추면 다시 켜짐
 if [ -n "$KEEP" ]; then
   say "서버는 다른 이름의 맥 서비스로 이미 켜져 있어 그대로 둡니다."

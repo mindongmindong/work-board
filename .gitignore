@@ -36,6 +36,14 @@
 !/md.js
 !/canvas.js
 !/deps.js
+!/lead/
+/lead/*
+!/lead/RULES.md
+!/lead/BRIEFS.md
+!/lead/CHECKLIST.md
+!/lead/guard.py
+!/lead/setup.py
+!/lead/plain-words.example.txt
 # office pictures: only our own penguins are tracked; art/local is this computer's own pictures
 !/art/
 /art/*

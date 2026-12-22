@@ -234,7 +234,7 @@ git clone <이 저장소 주소> ~/work-board && bash ~/work-board/install.sh
 BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로젝트 bash install.sh
 ```
 
-그 밖의 값: `BOARD_PORT`, `BOARD_WORKTREES`, `BOARD_TMUX`(tmux 창), `BOARD_ORCA` · `BOARD_RUN` · `BOARD_LEAD`(orca), `BOARD_REPO` · `BOARD_NAME` · `BOARD_TWG`(PR), `BOARD_FEATURES`(시안 폴더), `BOARD_LEAD_LOG`(대화 기록 자리), `BOARD_TEST=1`(시험 말도 보냄).
+그 밖의 값: `BOARD_PORT`, `BOARD_WORKTREES`, `BOARD_TMUX`(tmux 창), `BOARD_ORCA` · `BOARD_RUN` · `BOARD_LEAD`(orca), `BOARD_REPO` · `BOARD_NAME` · `BOARD_TWG`(PR), `BOARD_FEATURES`(시안 폴더), `BOARD_LEAD_LOG`(대화 기록 자리), `BOARD_TEST=1`(시험 말도 보냄), `BOARD_RULES=예`(팀장 규칙 넣기).
 주지 않은 값은 후보가 하나뿐일 때만 저절로 넣고, 여럿이면 비워 두고 점검이 짚습니다.
 
 ## 설정(`config.json`)
@@ -257,6 +257,8 @@ BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로�
 | `orca` · `run` · `lead` | orca 방식의 명령 위치 · 실행 ID · 팀장 창. 창은 `lead.txt` 가 먼저이고, 둘 다 `board.sh lead` 나 훅이 저절로 고침 | |
 | `lead_log` | 팀장 Claude Code 대화 기록(JSONL) 위치. 폴더나 glob(예: `~/.claude/projects/<팀장 폴더>/*.jsonl`). 넣으면 대화창 · 사무실 보기에 「읽고 답을 쓰는 중」 대신 팀장이 지금 하는 일이 보입니다(`/lead-live`). orca 방식이면 카드 방 · 팀원 자리에 그 팀원이 하는 일도 보입니다(`/worker-live`). 명령 원문 · 도구 결과 · 파일 내용은 내보내지 않고 명령 설명 · 파일 이름 · 중간 글만 보입니다 | 설치가 찾아 넣음. 비면 안 봄 |
 | `port` | 서버 포트 | 7050 |
+| `lead_rules` · `lead_rules_project` | 팀장 규칙을 쓰는지, 막는 장치를 넣은 프로젝트. 설치가 씀 | 안 씀 |
+| `guards` | 막는 장치 켜고 끄기. `handoff` · `ask` · `words` 는 `true`/`false`, `merge` 는 `"gh"`(GitHub) · `"twg"`(Bitbucket) · `false` | 설치가 정함 |
 
 ## 켜고 끄기
 
@@ -269,6 +271,14 @@ BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로�
 
 `git pull` 한 뒤 `install.sh` 를 다시 실행하세요. 새로 생긴 훅을 넣고 서버를 다시 켭니다. 카드 · 대화 · 설정(`status.json` · `feed.json` · `config.json` 등)은
 `.gitignore` 로 저장소 밖에 있어 지워지지 않습니다.
+
+## 팀장 규칙(골라 쓰기)
+
+설치 때 「예」를 고르면 팀장 에이전트가 `lead/RULES.md` 대로 일합니다. 시안을 먼저 보이고, 되돌리기 쉬운 것은 스스로 정하고, 합치기와 배포는 허락을 받습니다.
+Claude Code 팀장이면 네 가지를 빠뜨렸을 때 멈춰 세웁니다: 점검 없이 넘기기, 검사 통과 전 합치기, 스스로 정할 일을 묻기, 어려운 말로 답하기.
+우리 팀의 줄임말은 `lead/plain-words.txt` 에 더합니다.
+
+빼기: `python3 lead/setup.py off <팀장 프로젝트 폴더>`
 
 ## 지우기
 
@@ -297,4 +307,5 @@ bash <이 폴더>/uninstall.sh
 | `install.sh` · `uninstall.sh` | 설치 · 지우기 |
 | `setup-test.py` | 설치 · 점검 시험. 빈 HOME 에서 가짜 launchctl · orca 로 돌아 켜진 현황판을 건드리지 않음 |
 | `AGENTS.md` | 팀장 에이전트가 읽는 안내 |
+| `lead/` | 골라 쓰는 팀장 규칙: 규칙 글(`RULES.md` · `BRIEFS.md` · `CHECKLIST.md`), 막는 장치(`guard.py`), 넣기 · 빼기(`setup.py`), 걸러 낼 말 보기 |
 | `status.example.json` · `config.example.json` | 빈 카드 파일 · 설정 보기 |
