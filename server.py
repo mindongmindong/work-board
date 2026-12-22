@@ -1668,6 +1668,18 @@ def route_reply(no, entry, targets):
     write_json(FEED, feed)
 
 
+def pick_to_lead(no, title, question, pick, other=""):
+    """A decision answered on the board (the 결정함 or a card room's 정할 것), always to the lead, who wrote the question.
+    Subject 「[현황판] 112번: 결정 A(할 일 먼저)」 (or 「결정 다르게: <words>」); the body's 고름 / 이름 lines are what the
+    lead records as the pick (README 「결정 답 메일」)."""
+    v, label = str(pick.get("v") or "")[:20], " ".join(str(pick.get("label") or "").split())[:80]
+    said = f"결정 다르게: {other}" if other else f"결정 {v}" + (f"({label})" if label else "")
+    body = (f"현황판에서 사용자가 결정함 · {no}번 「{title}」\n정할 것: {question}\n"
+            + (f"고름: 다르게\n말: {other}\n" if other else f"고름: {v}\n이름: {label}\n추천과 같음: {'예' if pick.get('rec') else '아니오'}\n")
+            + "\n" + RULE)
+    return to_lead(no, f"[현황판] {no}번: {said}", body), said
+
+
 def say_to_lead(no, title, text, act, full="", pics=()):
     where = (f"주제 「{title}」({no}번)" if no < 0 else f"{no}번 「{title}」") if no else "카드 없음(전체)"
     said = full if full and "\n" in full else text
@@ -1958,9 +1970,19 @@ class Handler(SimpleHTTPRequestHandler):
                 self.send_response(204)
                 self.end_headers()
                 return
-            wk = card_worker(no)
+            # an answer to the card's question (a pick, 다르게 말하기 there, 보류 · 추천대로 해) goes to the lead, who wrote it,
+            # even from a room whose worker takes the talk (user 12-22: a press in a worker's room was the lead's answer)
+            to_lead_only = body.get("to") == "lead"
+            pick = body.get("pick") if isinstance(body.get("pick"), dict) else None
+            wk = None if to_lead_only else card_worker(no)
             ok = say_to_worker(no, title, words, act, full, pics, wk[0], wk[1]) if wk else False
-            if not ok:  # no worker that takes mail (or its mail failed): the lead gets the words, same card and room
+            if not ok and pick and card.get("decide"):
+                wk = None
+                ok, words = pick_to_lead(no, title, " ".join(str(card["decide"]).split()), pick)
+            elif not ok and to_lead_only and card.get("decide") and text.startswith("결정 다르게: "):
+                wk = None
+                ok, words = pick_to_lead(no, title, " ".join(str(card["decide"]).split()), {}, text[len("결정 다르게: "):])
+            elif not ok:  # no worker that takes mail (or its mail failed): the lead gets the words, same card and room
                 wk = None
                 ok = say_to_lead(no, title, words, act, full, pics)
             if ok:  # only a delivered message blocks a repeat; a failed one may be sent again at once
@@ -1975,6 +1997,8 @@ class Handler(SimpleHTTPRequestHandler):
                 entry["body"] = full
             if act and text:
                 entry["act"] = act
+            if pick:
+                entry["pick"] = {"v": str(pick.get("v") or "")[:20], "label": str(pick.get("label") or "")[:80]}
             if pics:
                 entry["imgs"] = pics
             if not ok:

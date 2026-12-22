@@ -387,3 +387,48 @@ body.chat-resizing iframe{pointer-events:none}
 .md.dec>ol>li{counter-increment:dq;position:relative;padding:10px 12px 10px 36px;border:1px solid var(--ds-color-border-subtle);border-radius:8px;background:var(--ds-color-bg-subtle,#F7F8FA)}
 .md.dec>ol>li::before{content:counter(dq);position:absolute;left:12px;top:10px;width:18px;height:18px;border-radius:50%;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);font-size:11px;line-height:16px;text-align:center;font-weight:600;color:var(--ds-color-text-strong)}
 .md.dec>ol>li+li{margin-top:0}
+/* 정할 것 (결정함 · 카드 방 머리, chat.js decHtml): question · one button per choice (picture above when there is one) ·
+   근거 · 비교 보기 · 「A로 정하기」 · one-line other answer */
+.dz{display:flex;flex-direction:column;gap:10px}
+.dz .dq{font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
+.dzo{display:flex;flex-direction:column;gap:6px}
+.dzo.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.dzc{display:flex;align-items:stretch;gap:6px;min-width:0}
+.dzo.pics .dzc{flex-direction:column;gap:6px}
+.dzt{display:block;aspect-ratio:16/10;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);overflow:hidden;background:var(--ds-color-bg-subtle)}
+.dzt img{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}
+.dzt:hover{border-color:var(--ds-color-border-strong)}
+.dzt:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
+.dzb{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 12px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);background:var(--ds-color-bg-base);font:inherit;text-align:left;cursor:pointer;color:var(--ds-color-text-base)}
+.dzb:hover{border-color:var(--ds-color-fill-strong);background:var(--ds-color-bg-subtle)}
+.dzb:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
+.dzb:disabled{opacity:.5;cursor:default}
+.dzb b{flex:none;font-size:14px;line-height:20px;font-weight:700;color:var(--ds-color-text-strong)}
+.dzb .l{flex:1;min-width:0;font-size:13px;line-height:18px;color:var(--ds-color-text-base);white-space:normal}
+.dzc.rec .dzb{border-color:var(--ds-color-fill-strong)}
+.dzb .bdg.rec{background:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse)}
+.dzc>.lnk2{align-self:center}
+.dzo.pics .dzc>.lnk2{align-self:flex-start}
+.dzw{display:flex;align-items:baseline;gap:8px;font-size:13px;line-height:20px;color:var(--ds-color-text-base)}
+.dzw .st{flex:none;color:var(--ds-color-text-subtle)}
+.dzw .wt{flex:1;min-width:0;white-space:normal}
+.dzw{align-items:flex-start}
+.dzw .lnk2{flex:none;height:20px;padding:0 4px}
+.dz .dacts{display:flex;align-items:center;gap:8px;margin-top:0}
+.dz .dacts .sp{flex:1}
+.dzi{display:flex;gap:6px}
+.dzi input{flex:1;min-width:0;height:32px;padding:0 10px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-base);font:inherit;font-size:13px;color:var(--ds-color-text-base)}
+.dzi input:focus{outline:2px solid var(--ds-color-focus-ring);outline-offset:-1px;border-color:transparent}
+.dzi input::placeholder{color:var(--ds-color-text-subtlest)}
+.chat-card .cq.done .st{color:var(--ds-color-text-subtle)}
+.chat-mlist .mh{display:flex;gap:6px;padding:14px 20px 4px;font-size:12px;line-height:16px;font-weight:600;color:var(--ds-color-text-subtle)}
+.chat-mlist .mh span{color:var(--ds-color-text-subtlest);font-variant-numeric:tabular-nums}
+.chat-empty.sm{padding:8px 20px 16px;text-align:left;font-size:13px}
+.dzt{position:relative}
+.dzt .bdg.rec{position:absolute;top:6px;left:6px}
+.dzc.rec .dzt{border-color:var(--ds-color-fill-strong);box-shadow:inset 0 0 0 1px var(--ds-color-fill-strong)}
+.dzt .bdg.rec{background:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse)}
+/* each decision stands apart like the talk's 정할 것 items (user 12-22): its own light box in the 결정함 and the card head */
+.dz{padding:12px;border:1px solid var(--ds-color-border-subtle);border-radius:8px;background:var(--ds-color-bg-subtle,#F7F8FA)}
+.chat-mlist .mrow{border-bottom:0;padding:10px 20px}
+.dz .dzb,.dz .dzi input{background:var(--ds-color-bg-base)}

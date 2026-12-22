@@ -329,8 +329,10 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   $("team").style.setProperty("--cols",Math.max(L.cols,over.length,1));
   // the user's last word floats beside the 사장 seat like the 팀장's answer does beside the lead desk
   var ub=um&&!wait&&now-Date.parse(um.m.at)<BUB_GONE?bubble({who:"사장",at:um.m.at,no:um.no,html:esc(clean(um.m.subject))}):"";
-  $("entry").innerHTML='<div class="dwrap">'+ub+'<button type="button" class="desk seat boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 내 차례 '+my.length+'건">'+bossSvg(my.length)+
-    '<span class="role">사장</span><span class="tl">'+(my.length?'<span class="bd warning">내 차례 '+my.length+'</span>눌러서 보기':'내 차례 일 없음')+'</span></button></div>';
+  // the 사장 desk is the 결정함: how many choices wait (and things to do oneself), a press opens the list
+  var na=my.filter(function(it){return !!it.decide||it.state==="wait"}).length,nu=my.length-na,mw=[na?"정할 것 "+na:"",nu?"할 일 "+nu:""].filter(Boolean).join(" · ");
+  $("entry").innerHTML='<div class="dwrap">'+ub+'<button type="button" class="desk seat boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 결정함 · '+(mw||"정할 것 없음")+'">'+bossSvg(my.length)+
+    '<span class="role">사장</span><span class="tl">'+(my.length?'<span class="bd warning">'+mw+'</span>눌러서 고르기':'정할 것 없음')+'</span></button></div>';
   // the 서류함 left of the lead desk: outputs still in progress on the drawer, new (unopened) ones as a badge
   var os=outs(),rd=READ(),nNew=os.filter(function(o){return !rd[o.href]}).length,nAct=os.filter(function(o){return !o.done}).length;
   $("cabzone").innerHTML='<button type="button" class="desk seat cab" data-cab="1" aria-label="서류함 · 결과물 '+os.length+'건'+(nNew?' · 새 결과물 '+nNew+'건':'')+'">'+cabinetSvg(nAct)+
@@ -433,8 +435,8 @@ function fillPanel(){var b=$("pbody"),t=$("ptitle"),say=$("psay");
     t.textContent="팀장";b.innerHTML='<div><h3>최근 대화</h3>'+(all.length?'<div class="talk">'+all.slice(0,6).map(function(x){return '<div><span>'+esc(hm(Date.parse(x.at)))+' · '+x.no+'번 · '+esc(x.dir)+'</span>'+esc(clean(x.subject))+'</div>'}).join("")+'</div>':'<div class="muted">주고받은 말 없음</div>')+'</div>';
     say.hidden=false;$("plabel").textContent="팀장에게 말하기";return}
   if(PANEL.t==="cab"){fillCab(t,b);say.hidden=true;return}
-  var my=mine();t.textContent="내 차례 "+my.length+"건";
-  b.innerHTML=my.length?'<div class="mine">'+my.map(function(it){return '<button type="button" data-open="'+it.no+'">'+it.no+' '+esc(clean(it.title))+(it.decide?'<small>'+esc(clean(it.decide))+'</small>':'')+'</button>'}).join("")+'</div>':'<div class="muted">지금 정할 일이 없습니다.</div>';
+  var my=mine();t.textContent="결정함 "+my.length+"건";
+  b.innerHTML=my.length?'<div class="mine">'+my.map(function(it){return '<button type="button" data-open="'+it.no+'">'+it.no+' '+esc(clean(it.title))+(it.decide?'<small>'+esc(clean(it.decide))+'</small>':'')+'</button>'}).join("")+'</div>':'<div class="muted">지금 고를 것이 없습니다.</div>';
   say.hidden=true}
 // the kind of an output as the product DS artifact icon (FileTypeIcon kind="artifact"): a grey rounded tile with a white
 // mark per format (page · document · picture · web); a not-opened output wears a small brand dot on the tile's corner,
@@ -464,19 +466,19 @@ function fillMd(b){b.querySelectorAll("[data-md]").forEach(function(e){var h=e.d
 var WAITD=7,KEEPD=2;
 function waits(o,newest){return o.jk?o.jk==="decision":o.ask&&o.href===newest[o.no]}
 function ageDays(at){var t=Date.parse(at);return t?(Date.now()-t)/864e5:0}
-// the 서류함 panel: two tabs, 진행 중 (cards not done) and 끝남; 진행 중 opens with 「답 기다림」 (kept 7 days), the rest
-// by card (kept 2 days); older ones and finished cards' are under 끝남. Redrawn only when something changed
+// the 서류함 panel (read and keep; what waits for an answer is the 결정함's, user 12-22): two tabs, 진행 중 (cards not
+// done) by card, kept 2 days (7 for an output a question still waits on); older ones and finished cards' are under 끝남.
+// Redrawn only when something changed
 var CABTAB=0;
 function fillCab(t,b){var os=outs(),rd=READ(),newest={};os.forEach(function(o){if(!newest[o.no])newest[o.no]=o.href});
   os.forEach(function(o){o.wait=!o.done&&waits(o,newest);o.stale=ageDays(o.at)>(o.wait?WAITD:KEEPD)});
-  var act=os.filter(function(o){return !o.done&&!o.stale}),old=os.filter(function(o){return o.done||o.stale}),wt=act.filter(function(o){return o.wait}),one={};
-  wt=wt.filter(function(o){if(one[o.no])return o.wait=false;return one[o.no]=true}); // one per card: its newest; the rest stay in the card's group
+  var act=os.filter(function(o){return !o.done&&!o.stale}),old=os.filter(function(o){return o.done||o.stale});
   var sig=CABTAB+JSON.stringify(os.map(function(o){return o.href+o.at+o.no+o.by+o.label+o.mem+!!rd[o.href]+o.done+o.wait+o.stale}));
   t.textContent="서류함";
   if(sig===CABSIG&&b.querySelector(".otabs"))return;CABSIG=sig;var l=CABTAB?old:act;
   b.innerHTML='<div class="otabs" role="tablist" aria-label="서류함 보기"><button type="button" role="tab" class="otab" data-cabtab="0" aria-selected="'+!CABTAB+'">진행 중<span class="c">'+act.length+'</span></button><button type="button" role="tab" class="otab" data-cabtab="1" aria-selected="'+!!CABTAB+'">끝남<span class="c">'+old.length+'</span></button></div>'+
-    '<div class="olist" role="tabpanel">'+(!CABTAB&&wt.length?'<section class="og ow"><div class="oh"><span class="oht">답 기다림</span><span class="ohw">'+wt.length+'건</span></div><div class="outs">'+wt.map(function(x){return outRow(x,rd,true)}).join("")+'</div></section>':"")+
-    (l.length?groups(CABTAB?l:l.filter(function(o){return !o.wait})).map(function(g){return groupHtml(g,rd)}).join(""):'<div class="muted">'+(CABTAB?"끝난 일의 결과물이 없습니다.":"진행 중인 일의 결과물이 없습니다.")+'</div>')+'</div>';
+    '<div class="olist" role="tabpanel">'+
+    (l.length?groups(l).map(function(g){return groupHtml(g,rd)}).join(""):'<div class="muted">'+(CABTAB?"끝난 일의 결과물이 없습니다.":"진행 중인 일의 결과물이 없습니다.")+'</div>')+'</div>';
   fillMd(b)}
 // inside the board the right chat panel is the one place to talk; only the 서류함 opens its own panel here
 function openPanel(p,from){if(parent!==window&&p.t!=="cab"){try{parent.postMessage(p.t==="tray"?{board:"mine"}:{board:"pick",no:p.t==="desk"?+p.id||0:0},location.origin)}catch(e){}return}

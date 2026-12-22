@@ -11,12 +11,14 @@ function load(){return Promise.all([J("kinds.json"),J("live.json"),J("people"),a
 // lead writes a new one: decide moves to "decided", "answer" says what was answered, and "answered" stops 내 차례
 function settle(items,feed){(items||[]).forEach(function(it){if(!it.decide)return;
   var a=((feed||{})[String(it.no)]||[]).filter(function(x){return x.decide===it.decide&&!x.fail}).pop();
-  if(!a)return;it.decided=it.decide;it.answer=a.act||a.subject||"";it.answerAt=a.at;delete it.decide;it.answered=true})}
+  if(!a)return;it.decided=it.decide;it.answer=a.act||a.subject||"";it.answerAt=a.at;if(a.pick)it.pick=a.pick;delete it.decide;it.answered=true})}
 // the choices of a card's question: status.json "options" ([{v, label, href, rec}]) when the lead wrote them, else
 // read from the decide text when it lists them like 「안 A(…) / 안 B(…)? 추천: B」 or 「제목: A …(추천) / B …」;
-// null when it does not (the board then shows the text as it is). {title, opts:[{v,label,href,rec}], more}
+// null when it does not (the board then shows the text as it is). {title, opts:[{v,label,href,img,rec}], more, own}
 function choices(it){var d=String((it&&(it.decide||it.decided))||"").trim();if(!d)return null;
-  if(Array.isArray(it.options)&&it.options.length>1)return {title:d,opts:it.options.map(function(o){return {v:String(o.v||""),label:String(o.label||""),href:o.href||"",rec:!!o.rec}}),more:""};
+  // the lead's own choices: "v" (or "key") is what the pick sends, "img" a small picture of that choice; "rec" marks the
+  // recommended one (or the card's "rec" names its v). "own" says the question is the decide line itself
+  if(Array.isArray(it.options)&&it.options.length>1)return {title:"",own:true,opts:it.options.map(function(o){var v=String(o.v||o.key||"");return {v:v,label:String(o.label||""),href:o.href||"",img:o.img||"",rec:!!o.rec||(it.rec!=null&&String(it.rec)===v)}}),more:""};
   var q=d.indexOf("?"),head=q<0?d:d.slice(0,q),tail=q<0?"":d.slice(q+1).trim(),title="",m=/^([^:/()]{1,30}):\s*/.exec(head);
   if(m){title=m[1].trim();head=head.slice(m[0].length)}
   var parts=head.split(/\s+\/\s+/);if(parts.length<2)return null;

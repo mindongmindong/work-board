@@ -378,6 +378,7 @@ P.addEventListener("click",function(e){
   if(e.target.closest("[data-away]")){showAway=!showAway;render(last);return}
   if(e.target.closest("[data-hideall]")){var dn=last.items.filter(function(it){return it.state==="done"});if(dn.length&&confirm("끝난 카드 "+dn.length+"장을 화면에서 치울까요?"))setAway(dn.map(function(it){return it.no}),true);return}
   var f=e.target.closest("[data-fold]");if(f){shutDone=f.dataset.fold==="1";localStorage.setItem("boardDoneOpen",shutDone?"0":"1");render(last);return}
+  var dc=e.target.closest("[data-decide]");if(dc){if(window.boardDecide)boardDecide(+dc.dataset.decide);return}
   if(e.target.closest("[data-act],[data-talk]"))return;
   var el=e.target.closest("[data-no]");if(!el||dragging)return;var no=+el.dataset.no;
   if(!document.body.classList.contains("chat2")){open[no]=!open[no];el.classList.toggle("open",open[no])}
@@ -411,7 +412,9 @@ try{new EventSource("events").onmessage=function(){load()}}catch(e){}
 <script>
 // 현황판에서 팀장에게 말하기: /say 가 팀장 창으로 보내고 카드 대화 줄에 남김
 var SAYNO=0;
-function acts(it){if(!it.decide)return "";return '<div class="acts"><button type="button" class="b ghost sm" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="b ghost sm" data-talk="'+it.no+'">다르게 말하기</button><button type="button" class="b pri sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 해</button></div>'}
+// a card with something to choose: one 「정하기」 that opens its room with the decision part open (chat.js decHtml), the
+// same choices · 근거 · 비교 보기 as the 결정함, instead of a second, smaller set of buttons here
+function acts(it){if(!it.decide)return "";return '<div class="acts"><button type="button" class="b pri sm" data-decide="'+it.no+'">정하기</button></div>'}
 function sayTarget(no){SAYNO=no||0;var it=no&&last?last.items.find(function(x){return x.no===no}):null;
   document.getElementById("saytob").textContent=it?it.no+" "+it.title:"전체";document.getElementById("sayclr").hidden=!it;
   document.querySelectorAll(".task.target").forEach(function(e){e.classList.remove("target")});if(it){var t=document.querySelector('.task[data-id="c:'+no+'"]');if(t)t.classList.add("target")}
