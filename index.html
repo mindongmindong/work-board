@@ -131,8 +131,10 @@ button{font-family:inherit}
 /* 사무실: the office page in its own frame, on the same white ground */
 #obox{border:0;width:100%;height:100%;display:block}
 /* links open over the board */
-.viewer{position:fixed;inset:0;background:var(--ds-color-bg-base);display:none;flex-direction:column;z-index:10}
+/* a modal over the dimmed board (user 12-22 「모달 방식으로 … 모달 밖에 클릭하면 나가게」) */
+.viewer{position:fixed;inset:0;background:var(--ds-color-bg-dim,rgba(0,0,0,.45));display:none;align-items:center;justify-content:center;z-index:10;padding:32px}
 .viewer.on{display:flex}
+.vbox{width:min(1400px,100%);height:100%;display:flex;flex-direction:column;background:var(--ds-color-bg-base);border-radius:12px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.28)}
 .vhead{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 20px;border-bottom:1px solid var(--ds-color-border-subtle)}
 .vhead b{flex:1;font-size:14px;font-weight:600;color:var(--ds-color-text-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .viewer iframe{flex:1;border:0;width:100%;background:var(--ds-color-bg-base)}
@@ -179,7 +181,7 @@ body{padding-bottom:150px}
   </div>
   <div class="view" id="cols-w" data-v="kanban" hidden><div class="cols" id="cols"></div></div>
 </div>
-<div class="viewer" id="viewer"><div class="vhead"><b id="vtitle"></b><a class="b out sm" id="vnew" target="_blank" rel="noopener">새 창으로</a><button class="b ghost sm" id="vclose" type="button">닫기 (Esc)</button></div><iframe id="vframe" title="시안 보기"></iframe></div>
+<div class="viewer" id="viewer"><div class="vbox" role="dialog" aria-modal="true" aria-labelledby="vtitle"><div class="vhead"><b id="vtitle"></b><a class="b out sm" id="vnew" target="_blank" rel="noopener">새 창으로</a><button class="b ghost sm" id="vclose" type="button">닫기 (Esc)</button></div><iframe id="vframe" title="시안 보기"></iframe></div></div>
 <script src="kinds.js"></script>
 <script src="lightbox.js"></script>
 <script src="tip.js"></script>
@@ -243,7 +245,7 @@ function autoItems(k){var L=LIVE;if(!L)return [];var r=[];
   // a PR whose check still runs is 하는 중; one whose check ended waits for its merge
   (L.prs||[]).forEach(function(p){if((p.check==="검사 중")===(k==="run"))r.push(["PR #"+p.id,p.title,"→ "+p.dest+" · "+p.check])});return r}
 function kcard(it,k){var mine=k==="wait",q=quiet(it),tc=lastAt(it),f=lastFeed(it),K=BoardKinds.of(it);
-  return '<div class="card'+(SEL===it.no?" sel":"")+'" draggable="true" data-no="'+it.no+'" data-dep-from="'+it.no+'"><div class="ct"><span class="no">'+it.no+'</span><span class="tt">'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</span><span class="age">'+esc(mine?waited(it):"")+'</span>'+(k==="done"?'<button type="button" class="b ghost sm hide" data-hide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button>':'')+'</div>'+BoardDeps.marks(it,last.items)+
+  return '<div class="card'+(SEL===it.no?" sel":"")+'" draggable="true" data-no="'+it.no+'" data-dep-from="'+it.no+'">'+BoardDeps.head(it,last.items)+'<div class="ct"><span class="no">'+it.no+'</span><span class="tt">'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</span><span class="age">'+esc(mine?waited(it):"")+'</span>'+(k==="done"?'<button type="button" class="b ghost sm hide" data-hide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button>':'')+'</div>'+BoardDeps.marks(it,last.items)+
    (mine?'<span class="bd warning">'+heldWord(it)+' 기다림</span><div class="ln">'+esc(clean(it.decide||it.short||""))+'</div>'+acts(it):'')+
    (k==="run"?'<div class="ln one">'+esc(stepOf(it))+(t(it)?' · '+hm(t(it))+' 시작':'')+(tc?' · 마지막 기록 '+ago(tc):'')+(q?' · 조용함':'')+'</div>':'')+
    ((k==="run"||k==="ready")&&f?'<div class="ln one" title="'+esc(f.subject)+'">'+esc(f.dir)+' · '+esc(clean(f.subject))+'</div>':'')+marks(it)+more(it)+'</div>'}
@@ -352,13 +354,20 @@ window.boardSelect=function(no){SEL=+no||0;[].forEach.call(document.querySelecto
 var P=document.querySelector(".page");
 var V=document.getElementById("viewer"),VF=document.getElementById("vframe");
 // a link (시안 · 비교 페이지) opens over the board; outside pages refuse to show inside another page, so they get a new window
+// a page that is not the board's own (시안, a page put into the talk) runs sandboxed: its scripts work, but in an origin
+// of their own, so they cannot call the board (/say, /reply) or read its storage
+var VSANDBOX="allow-scripts allow-forms allow-modals allow-popups allow-popups-to-escape-sandbox allow-downloads";
 window.boardView=function(href,label,title){if(/^https?:/.test(href)){window.open(href,"_blank","noopener");return}
+  if(/^file:\/\//i.test(href))href="/file"+href.slice(7);
+  var own=/\.md(\?|#|$)/i.test(href)||/^\/?(doc|shots|graph|office|org-layout)\.html(\?|#|$)/.test(href);
+  if(own||/\.(png|jpe?g|gif|webp)(\?|#|$)/i.test(href))VF.removeAttribute("sandbox");else VF.setAttribute("sandbox",VSANDBOX);
   // a picture fits the window (an image shown alone inside a frame keeps its full size)
   if(/\.(png|jpe?g|gif|webp)(\?|#|$)/i.test(href)){VF.removeAttribute("src");VF.srcdoc='<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f4f5"><img src="'+new URL(href,location.href).href.replace(/"/g,"&quot;")+'" style="max-width:100%;max-height:100%;object-fit:contain"></body>'}
   else{VF.removeAttribute("srcdoc");VF.src=href}
   document.getElementById("vtitle").textContent=label+(title?" — "+title:"");document.getElementById("vnew").href=href;V.classList.add("on");document.getElementById("vclose").focus()};
 function unview(){V.classList.remove("on");VF.removeAttribute("srcdoc");VF.src="about:blank"}
 document.getElementById("vclose").addEventListener("click",unview);
+V.addEventListener("click",function(e){if(e.target===V)unview()}); // a click outside the modal closes it
 document.addEventListener("keydown",function(e){if(e.key==="Escape"&&V.classList.contains("on"))unview()});
 P.addEventListener("click",function(e){
   var la=e.target.closest("a.lk");if(la&&window.BoardLightbox&&BoardLightbox.isPic(la))la=null; // a picture: lightbox.js
@@ -369,12 +378,15 @@ P.addEventListener("click",function(e){
   if(e.target.closest("[data-away]")){showAway=!showAway;render(last);return}
   if(e.target.closest("[data-hideall]")){var dn=last.items.filter(function(it){return it.state==="done"});if(dn.length&&confirm("끝난 카드 "+dn.length+"장을 화면에서 치울까요?"))setAway(dn.map(function(it){return it.no}),true);return}
   var f=e.target.closest("[data-fold]");if(f){shutDone=f.dataset.fold==="1";localStorage.setItem("boardDoneOpen",shutDone?"0":"1");render(last);return}
+  var dc=e.target.closest("[data-decide]");if(dc){if(window.boardDecide)boardDecide(+dc.dataset.decide);return}
   if(e.target.closest("[data-act],[data-talk]"))return;
   var el=e.target.closest("[data-no]");if(!el||dragging)return;var no=+el.dataset.no;
   if(!document.body.classList.contains("chat2")){open[no]=!open[no];el.classList.toggle("open",open[no])}
   readOne(no)});
 // the 사장 desk in the office (and its count) opens 내 차례 in the chat panel
 addEventListener("message",function(e){if(e.origin===location.origin&&e.data&&e.data.board==="mine"&&window.boardOpenMine)window.boardOpenMine()});
+// the office (an iframe) opens its result links here, in the modal, not in a new tab
+addEventListener("message",function(e){var d=e.data;if(e.origin===location.origin&&d&&d.board==="view"&&typeof d.href==="string")boardView(d.href,String(d.label||"보기"),d.no?d.no+"번":"")});
 // drag a row or card to another group (내 차례 = 결정): the server keeps the move
 function clearMarks(){[].forEach.call(P.querySelectorAll(".over"),function(x){x.classList.remove("over")})}
 function zone(e){return e.target.closest("[data-zone]:not(.shut)")}
@@ -400,7 +412,9 @@ try{new EventSource("events").onmessage=function(){load()}}catch(e){}
 <script>
 // 현황판에서 팀장에게 말하기: /say 가 팀장 창으로 보내고 카드 대화 줄에 남김
 var SAYNO=0;
-function acts(it){if(!it.decide)return "";return '<div class="acts"><button type="button" class="b ghost sm" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="b ghost sm" data-talk="'+it.no+'">다르게 말하기</button><button type="button" class="b pri sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 해</button></div>'}
+// a card with something to choose: one 「정하기」 that opens its room with the decision part open (chat.js decHtml), the
+// same choices · 근거 · 비교 보기 as the 결정함, instead of a second, smaller set of buttons here
+function acts(it){if(!it.decide)return "";return '<div class="acts"><button type="button" class="b pri sm" data-decide="'+it.no+'">정하기</button></div>'}
 function sayTarget(no){SAYNO=no||0;var it=no&&last?last.items.find(function(x){return x.no===no}):null;
   document.getElementById("saytob").textContent=it?it.no+" "+it.title:"전체";document.getElementById("sayclr").hidden=!it;
   document.querySelectorAll(".task.target").forEach(function(e){e.classList.remove("target")});if(it){var t=document.querySelector('.task[data-id="c:'+no+'"]');if(t)t.classList.add("target")}

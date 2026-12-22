@@ -46,8 +46,8 @@ var SCREEN={me:"#DC2626",mine:"#FBBF24",bad:"#D97706",on:"#E3EBFA",off:"#E2E6EC"
     INK={mine:"#3D2A00",on:"#1E3A8A",off:"#3F4451"};
 function screen(o){var k=o.kind;
   if(k==="empty")return ["","none"];
-  if(k==="hand")return [o.step,"me"];
-  if(o.ask)return ["기다림","me"]; // another card of this seat waits on a decision
+  if(k==="hand")return ["결정","me"]; // the screen says it once; no badge under the name repeats it (user 12-22)
+  if(o.ask)return ["결정","me"]; // another card of this seat waits on a decision
   if(o.held)return [o.step,"mine"];
   if(o.bad)return [o.step,"bad"];
   if(k==="rest")return [o.step,o.step==="합침"||o.step==="끝남"?"done":"off"];
@@ -203,6 +203,28 @@ function seats(ds){var out=[],by={};
     x.cur=work[0]||null;x.rep=x.cur||x.jobs.filter(function(d){return d.kind==="hand"})[0]||x.jobs[0];
     var r=function(d){return d===x.rep?0:d.kind==="hand"?1:2};x.jobs.sort(function(a,b){return r(a)-r(b)||a.no-b.no})});
   return out}
+/* layers: a seat whose card waits for cards at other seats (status.json "after") stands a row under them, in the
+   middle of its targets, so the waiting reads as a tree: lead → the row of members → the seats that wait for them.
+   Waiting for a seat that itself waits makes one more row. When a target is done its line goes and the seat moves up.
+   Places are counted in grid columns (1 = first); a half column is a seat between two (moved right by half a column).
+   In a row, the seats with more targets are placed first (they need the middle); a seat whose middle is taken moves to
+   the nearest free half column of its row, right first. */
+var COLW=264+40; // one column of .team: seat width + column gap (office.css)
+function seatNos(x){return x.jobs?x.jobs.map(function(j){return j.no}):x.one.no?[x.one.no]:[]}
+function layers(live){var all=(D&&D.items)||[],of={};live.forEach(function(x,i){seatNos(x).forEach(function(n){of[n]=i})});
+  // the seats each seat waits for (its own cards' targets that sit at another seat)
+  var tg=live.map(function(x,i){var t={};seatNos(x).forEach(function(n){var it=all.filter(function(c){return c.no===n})[0];
+    if(it)BoardDeps.live(it,all).forEach(function(m){if(m in of&&of[m]!==i)t[of[m]]=1})});return Object.keys(t).map(Number)});
+  var dp=[],on=[];function d(i){if(dp[i]!=null)return dp[i];if(on[i])return 0;on[i]=1;var k=0;tg[i].forEach(function(j){k=Math.max(k,d(j)+1)});on[i]=0;return dp[i]=k}
+  live.forEach(function(x,i){d(i)});
+  var at=[],used={},rows=0,cols=0;
+  function free(r,c){return !(used[r]||[]).some(function(u){return Math.abs(u-c)<1})}
+  function put(i,r,c){(used[r]=used[r]||[]).push(c);at[i]={row:r,col:c};rows=Math.max(rows,r+1);cols=Math.max(cols,Math.ceil(c))}
+  live.forEach(function(x,i){if(!dp[i])put(i,0,(used[0]||[]).length+1)});
+  var deep=live.map(function(x,i){return i}).filter(function(i){return dp[i]}).sort(function(a,b){return dp[a]-dp[b]||tg[b].length-tg[a].length||a-b});
+  deep.forEach(function(i){var cs=tg[i].map(function(j){return at[j].col}),c=Math.round((Math.min.apply(null,cs)+Math.max.apply(null,cs)))/2,r=dp[i];
+    for(var k=0;;k++){var t=c+(k%2?(k+1)/4:-k/4);if(t>=1&&free(r,t)){put(i,r,t);break}if(k>400){put(i,r,c+101);break}}});
+  return {at:at,rows:rows,cols:cols}}
 // a card row's state word on a worker seat: what is being done, else why it waits
 function jobWord(d){if(d.kind==="hand")return ["결정 기다림","warn"];if(d.it&&d.it.answered&&d.kind!=="work")return ["답함 · 반영 기다림",""];if(d.held)return ["직접 할 일","warn"];if(d.bad)return ["검사 실패","danger"];
   if(d.kind==="work")return [(d.step?d.step+" ":"")+"하는 중",""];if(d.calm)return ["할 일 없음",""];if(d.it&&d.it.state==="ready")return [d.step||"병합 대기",""];return ["대기",""]}
@@ -253,7 +275,7 @@ function cardSeat(d){var id=d.no||d.key,it=d.it||{};
   var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.over?"오늘 끝남":d.calm?d.step+" · 할 일 없음":d.held?"직접 할 일 기다림":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
   var who=(d.no&&memberOf(it))||(d.no?"":clean(d.title)),
     // under the card: one line, a badge and a few words; the question itself is the bubble's
-    line=d.kind==="hand"?'<span class="bd warning">결정 기다림</span>'+(it.decide?'':esc(clean(it.short||""))):
+    line=d.kind==="hand"?(it.decide?'':esc(clean(it.short||""))):
       d.held?'<span class="bd warning">직접 할 일</span>'+esc(clean(it.short||"")):
       d.bad?'<span class="bd danger">검사 실패</span>팀원이 고치는 중':
       d.over?'<span class="bd">끝남</span>결과물은 서류함에':
@@ -263,29 +285,30 @@ function cardSeat(d){var id=d.no||d.key,it=d.it||{};
   return seatBubble([d],d,who)+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(d.no?' data-dep-from="'+d.no+'"':'')+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+depMarks([d])+
     '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span><span class="line">'+line+'</span></button>'+
     (d.over&&d.no?'<button type="button" class="dx" data-dx="'+d.no+'" aria-label="'+d.no+'번 카드 치우기" title="화면에서 치웁니다. 카드는 지워지지 않습니다."><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>':'')}
-// above a seat: a question of any of its cards (stays), else what the worker's session is doing now (GET /worker-live),
+// above a seat (no name in the bubble: the desk below shows it, user 12-22): a question of any of its cards (stays), else what the worker's session is doing now (GET /worker-live),
 // else its newest word to the lead (fades, then goes)
 function seatBubble(jobs,rep,who){var q=jobs.filter(function(d){return d.it&&d.it.decide&&!d.over})[0];
-  if(q)return bubble({who:who||"팀장",note:"정할 것",html:esc(clean(q.it.decide)),desk:q.no,keep:true,cls:"ask",label:q.no+"번 정할 것: "+clean(q.it.decide)});
+  if(q)return bubble({seat:true,who:who||"팀장",note:"정할 것",html:esc(clean(q.it.decide)),desk:q.no,keep:true,cls:"ask",label:q.no+"번 정할 것: "+clean(q.it.decide)});
   if(rep.over)return "";var wn=wkNow(rep);
-  if(wn)return bubble({who:who||"팀원",html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(wn)+'</span>',desk:rep.no||rep.key,keep:true,cls:"typing",label:(rep.no?rep.no+"번 ":"")+(who||"팀원")+" 지금: "+wn});
+  if(wn)return bubble({seat:true,who:who||"팀원",html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(wn)+'</span>',desk:rep.no||rep.key,keep:true,cls:"typing",label:(rep.no?rep.no+"번 ":"")+(who||"팀원")+" 지금: "+wn});
   var wm=null,wno=0;jobs.forEach(function(d){var m=d.no?lastFrom(d.no):null;if(m&&(!wm||m.at>wm.at)){wm=m;wno=d.no}});
-  return wm?bubble({who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:wno,fade:WFADE,label:wno+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):""}
+  return wm?bubble({seat:true,who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:wno,fade:WFADE,label:wno+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):""}
 // a worker's seat: its picture at the desk of the card it works on (monitor · PR notes of that card), its name, and
 // one row per card it holds: the card being worked on dark, the rest quiet with why they wait; a row opens its card
 // the worker's live session for a card (server /worker-live, polled for working workers), or null
 function liveOf(it){var ids=BoardKinds.workersOf(it);for(var i=ids.length-1;i>=0;i--)if(WKL[ids[i]]&&WKL[ids[i]].ok)return WKL[ids[i]];return null}
 // the steps of the card being worked on, one segment each: done dark, the current one brand, the rest light
 function track(pg){return '<span class="trk" aria-hidden="true">'+pg.steps.map(function(s,j){return '<i class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'"></i>'}).join("")+'</span>'}
+// one card only: its row is the number (and step track) only; the title repeats the desk name, the step the screen (user 12-22)
 function workerSeat(x,maxJobs){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){return j.no}),on=SELNO&&nos.indexOf(SELNO)>=0;
   var subs=0;x.jobs.forEach(function(j){var L=j.it&&liveOf(j.it);if(L&&L.subagents)subs=Math.max(subs,L.subagents.filter(function(a){return a.run}).length)});
   var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
   var label=who+" 자리 · "+x.jobs.map(function(j){return j.no+"번 "+clean(j.title)+" "+jobWord(j)[0]}).join(" · ");
   var rows=x.jobs.map(function(j){var w=jobWord(j),lit=j===x.cur||(!x.cur&&j===d),cur=SELNO&&j.no===SELNO,pg=lit&&j.kind==="work"&&j.it?BoardKinds.progress(j.it,liveOf(j.it)):null;
-    return '<button type="button" class="job'+(lit?" on":"")+(pg?" haspg":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span><span class="t">'+esc(clean(j.title))+'</span><span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span>'+(pg?'<span class="pg">'+track(pg)+'<span class="k">'+(pg.own?esc(pg.now)+" ":"")+pg.i+'/'+pg.n+'</span></span>':"")+'</button>'}).join("");
+    return '<button type="button" class="job'+(lit?" on":"")+(pg?" haspg":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span>'+(x.jobs.length>1?'<span class="t">'+esc(clean(j.title))+'</span>':'')+''+(x.jobs.length>1?'<span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span>':'')+(pg?'<span class="pg">'+track(pg)+'<span class="k">'+(pg.own?esc(pg.now)+" ":"")+pg.i+'/'+pg.n+'</span></span>':"")+'</button>'}).join("");
   return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" data-dep-cards="'+nos.join(" ")+'" style="--jobs:'+maxJobs+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+depMarks(x.jobs)+
     '<span class="name"><span class="t">'+esc(who)+'</span>'+(x.jobs.length>1?'<span class="cnt">카드 '+x.jobs.length+'</span>':'')+(subs?'<span class="cnt">서브 '+subs+' 도는 중</span>':'')+'</span><span class="jspace" aria-hidden="true"></span></button>'+
-    '<div class="jobs" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+rows+'</div>'}
+    (x.jobs.length===1&&rows.indexOf('class="pg"')<0?'':'<div class="jobs" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+rows+'</div>')}
 function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
   $("sum").innerHTML='<span><i class="lg work"></i>하는 중 <b>'+c.work+'</b></span><span><i class="lg rest"></i>기다림 <b>'+c.rest+'</b></span><span class="'+(c.hand?"red":"")+'"><i class="lg hand"></i>정할 것 <b>'+c.hand+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+c.empty+'</b></span>';
   var lm=leadMail(),um=leadMail(/^사용자 → 팀장/),busy=c.work+c.hand>0,now=Date.now();
@@ -299,12 +322,17 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
   var live=seats(ds.filter(function(d){return !d.over})),over=ds.filter(function(d){return d.over}).map(function(d){return {one:d}});
   var maxJobs=Math.max.apply(null,[1].concat(live.map(function(x){return x.jobs?x.jobs.length:1})));
-  var h="";live.concat(over).forEach(function(x){var row2=over.length&&x===over[0]&&live.length;h+='<div class="dwrap"'+(row2?' style="grid-column-start:1"':'')+'>'+(x.jobs?workerSeat(x,maxJobs):cardSeat(x.one))+'</div>'});
-  $("team").innerHTML=h;$("team").style.setProperty("--pg",h.indexOf('class="pg"')>=0?"16px":"0px"); // room for one progress line$("team").style.setProperty("--cols",Math.max(live.length,over.length,1));
+  var L=layers(live),h="";
+  live.forEach(function(x,i){var p=L.at[i];h+='<div class="dwrap" style="grid-row:'+(p.row+1)+';grid-column:'+Math.floor(p.col)+(p.col%1?';left:'+COLW/2+'px':'')+'">'+(x.jobs?workerSeat(x,maxJobs):cardSeat(x.one))+'</div>'});
+  over.forEach(function(x,i){h+='<div class="dwrap" style="grid-row:'+(L.rows+1)+';grid-column:'+(i+1)+'">'+cardSeat(x.one)+'</div>'});
+  $("team").innerHTML=h;$("team").style.setProperty("--pg",h.indexOf('class="pg"')>=0?"16px":"0px"); // room for one progress line
+  $("team").style.setProperty("--cols",Math.max(L.cols,over.length,1));
   // the user's last word floats beside the 사장 seat like the 팀장's answer does beside the lead desk
   var ub=um&&!wait&&now-Date.parse(um.m.at)<BUB_GONE?bubble({who:"사장",at:um.m.at,no:um.no,html:esc(clean(um.m.subject))}):"";
-  $("entry").innerHTML='<div class="dwrap">'+ub+'<button type="button" class="desk seat boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 내 차례 '+my.length+'건">'+bossSvg(my.length)+
-    '<span class="role">사장</span><span class="tl">'+(my.length?'<span class="bd warning">내 차례 '+my.length+'</span>눌러서 보기':'내 차례 일 없음')+'</span></button></div>';
+  // the 사장 desk is the 결정함: how many choices wait (and things to do oneself), a press opens the list
+  var na=my.filter(function(it){return !!it.decide||it.state==="wait"}).length,nu=my.length-na,mw=[na?"정할 것 "+na:"",nu?"할 일 "+nu:""].filter(Boolean).join(" · ");
+  $("entry").innerHTML='<div class="dwrap">'+ub+'<button type="button" class="desk seat boss tray'+(my.length?"":" zero")+'" data-tray="1" aria-label="사장 자리 · 결정함 · '+(mw||"정할 것 없음")+'">'+bossSvg(my.length)+
+    '<span class="role">사장</span><span class="tl">'+(my.length?'<span class="bd warning">'+mw+'</span>눌러서 고르기':'정할 것 없음')+'</span></button></div>';
   // the 서류함 left of the lead desk: outputs still in progress on the drawer, new (unopened) ones as a badge
   var os=outs(),rd=READ(),nNew=os.filter(function(o){return !rd[o.href]}).length,nAct=os.filter(function(o){return !o.done}).length;
   $("cabzone").innerHTML='<button type="button" class="desk seat cab" data-cab="1" aria-label="서류함 · 결과물 '+os.length+'건'+(nNew?' · 새 결과물 '+nNew+'건':'')+'">'+cabinetSvg(nAct)+
@@ -325,7 +353,7 @@ function cardChip(no){if(!+no)return "";var it=((D&&D.items)||[]).concat(TOPICS)
   return '<span class="chip">'+(+no<0?'':'<b>'+(+no)+'</b>')+(it?'<span>'+esc(clean(it.title))+'</span>':'')+'</span>'}
 function bubble(o){var age=o.at?Date.now()-Date.parse(o.at):0,tag=o.desk!=null?"button":"div",old=!o.keep&&age>(o.fade||BUB_FADE);
   return '<'+tag+(tag==="button"?' type="button" data-desk="'+esc(o.desk)+'" aria-label="'+esc(o.label||"")+'"':' aria-hidden="true"')+' class="bub'+(o.cls?" "+o.cls:"")+(old?" old":"")+'">'+
-    '<span class="h"><b>'+esc(o.who)+'</b>'+(o.note?'<span class="n">'+esc(o.note)+'</span>':'')+(o.at?'<time>'+esc(hm(Date.parse(o.at)))+'</time>':'')+cardChip(o.no)+'</span>'+
+    (function(){var h=(o.seat?'':'<b>'+esc(o.who)+'</b>')+(o.note?'<span class="n">'+esc(o.note)+'</span>':'')+(o.at?'<time>'+esc(hm(Date.parse(o.at)))+'</time>':'')+cardChip(o.no);return h?'<span class="h">'+h+'</span>':''})()+
     '<span class="s">'+o.html+'</span></'+tag+'>'}
 // a member's last word to the lead on its card, while it is fresh
 function lastFrom(no){var l=(FD[no]||[]).filter(function(m){return /^팀원 → (팀장|사용자)/.test(m.dir)}).pop();return l&&Date.now()-Date.parse(l.at)<WGONE?l:null}
@@ -346,8 +374,9 @@ function drawTree(){var f=$("floor"),boss=document.querySelector("#entry .seat")
 addEventListener("resize",function(){drawTree();drawDeps()});
 
 /* ---------- lines from a waiting desk to the desks it waits for (deps.js) ----------
-   The desks stand in one row, so each line leaves the waiting desk's bottom and bows under the row into the target's
-   bottom; lines into one desk spread along it, nearer pairs nested inside farther ones. Measured like the tree. */
+   A waiting desk stands a row under its targets (layers()), so its line goes up from its top as a tree branch into the
+   target's bottom; two desks in one row (no layer between them, e.g. a loop) keep the arc under the row. Lines into one
+   desk spread along it, nearer pairs nested inside farther ones. Measured like the tree. */
 function depMarks(jobs){var all=(D&&D.items)||[],h=jobs.map(function(j){return j.it?BoardDeps.marks(j.it,all):""}).join("");return h?'<span class="dmk">'+h+'</span>':""}
 function drawDeps(){var f=$("floor");if(!f||!D)return;var bx={};
   function at(no){if(!(no in bx)){var e=deskEl(no);if(e){var p=off(e,f);bx[no]={el:e,l:p.x,t:p.y,r:p.x+e.offsetWidth,b:p.y+e.offsetHeight,w:e.offsetWidth,h:e.offsetHeight}}else bx[no]=null}return bx[no]}
@@ -358,7 +387,8 @@ function drawDeps(){var f=$("floor");if(!f||!D)return;var bx={};
   // depth by rank: into one desk, each farther line runs a step lower, so the arcs nest apart instead of in one bundle
   var dist=function(p){return p.a&&p.b?Math.abs(p.a.l-p.b.l):0};
   list.forEach(function(p){p.dip=16+10*list.filter(function(q){return q.to===p.to&&dist(q)<dist(p)}).length});
-  BoardDeps.paint(f,list,function(p){return !p.a?null:!p.b?false:BoardDeps.arc(p.a,p.b,p,88)},f.offsetWidth,f.offsetHeight);
+  // a waiting desk a row under its target: a tree branch up into it; desks side by side (no layer between): the arc
+  BoardDeps.paint(f,list,function(p){return !p.a?null:!p.b?false:p.a.t>=p.b.b?BoardDeps.elbow(p.a,p.b,p,28):BoardDeps.arc(p.a,p.b,p,88)},f.offsetWidth,f.offsetHeight);
   BoardDeps.bindHover(f,function(t){var s=t.closest&&t.closest(".seat[data-desk]");return s?+s.dataset.desk||0:0})}
 if(typeof ResizeObserver==="function")new ResizeObserver(function(){drawDeps()}).observe($("floor"));
 
@@ -405,8 +435,8 @@ function fillPanel(){var b=$("pbody"),t=$("ptitle"),say=$("psay");
     t.textContent="팀장";b.innerHTML='<div><h3>최근 대화</h3>'+(all.length?'<div class="talk">'+all.slice(0,6).map(function(x){return '<div><span>'+esc(hm(Date.parse(x.at)))+' · '+x.no+'번 · '+esc(x.dir)+'</span>'+esc(clean(x.subject))+'</div>'}).join("")+'</div>':'<div class="muted">주고받은 말 없음</div>')+'</div>';
     say.hidden=false;$("plabel").textContent="팀장에게 말하기";return}
   if(PANEL.t==="cab"){fillCab(t,b);say.hidden=true;return}
-  var my=mine();t.textContent="내 차례 "+my.length+"건";
-  b.innerHTML=my.length?'<div class="mine">'+my.map(function(it){return '<button type="button" data-open="'+it.no+'">'+it.no+' '+esc(clean(it.title))+(it.decide?'<small>'+esc(clean(it.decide))+'</small>':'')+'</button>'}).join("")+'</div>':'<div class="muted">지금 정할 일이 없습니다.</div>';
+  var my=mine();t.textContent="결정함 "+my.length+"건";
+  b.innerHTML=my.length?'<div class="mine">'+my.map(function(it){return '<button type="button" data-open="'+it.no+'">'+it.no+' '+esc(clean(it.title))+(it.decide?'<small>'+esc(clean(it.decide))+'</small>':'')+'</button>'}).join("")+'</div>':'<div class="muted">지금 고를 것이 없습니다.</div>';
   say.hidden=true}
 // the kind of an output as the product DS artifact icon (FileTypeIcon kind="artifact"): a grey rounded tile with a white
 // mark per format (page · document · picture · web); a not-opened output wears a small brand dot on the tile's corner,
@@ -436,19 +466,19 @@ function fillMd(b){b.querySelectorAll("[data-md]").forEach(function(e){var h=e.d
 var WAITD=7,KEEPD=2;
 function waits(o,newest){return o.jk?o.jk==="decision":o.ask&&o.href===newest[o.no]}
 function ageDays(at){var t=Date.parse(at);return t?(Date.now()-t)/864e5:0}
-// the 서류함 panel: two tabs, 진행 중 (cards not done) and 끝남; 진행 중 opens with 「답 기다림」 (kept 7 days), the rest
-// by card (kept 2 days); older ones and finished cards' are under 끝남. Redrawn only when something changed
+// the 서류함 panel (read and keep; what waits for an answer is the 결정함's, user 12-22): two tabs, 진행 중 (cards not
+// done) by card, kept 2 days (7 for an output a question still waits on); older ones and finished cards' are under 끝남.
+// Redrawn only when something changed
 var CABTAB=0;
 function fillCab(t,b){var os=outs(),rd=READ(),newest={};os.forEach(function(o){if(!newest[o.no])newest[o.no]=o.href});
   os.forEach(function(o){o.wait=!o.done&&waits(o,newest);o.stale=ageDays(o.at)>(o.wait?WAITD:KEEPD)});
-  var act=os.filter(function(o){return !o.done&&!o.stale}),old=os.filter(function(o){return o.done||o.stale}),wt=act.filter(function(o){return o.wait}),one={};
-  wt=wt.filter(function(o){if(one[o.no])return o.wait=false;return one[o.no]=true}); // one per card: its newest; the rest stay in the card's group
+  var act=os.filter(function(o){return !o.done&&!o.stale}),old=os.filter(function(o){return o.done||o.stale});
   var sig=CABTAB+JSON.stringify(os.map(function(o){return o.href+o.at+o.no+o.by+o.label+o.mem+!!rd[o.href]+o.done+o.wait+o.stale}));
   t.textContent="서류함";
   if(sig===CABSIG&&b.querySelector(".otabs"))return;CABSIG=sig;var l=CABTAB?old:act;
   b.innerHTML='<div class="otabs" role="tablist" aria-label="서류함 보기"><button type="button" role="tab" class="otab" data-cabtab="0" aria-selected="'+!CABTAB+'">진행 중<span class="c">'+act.length+'</span></button><button type="button" role="tab" class="otab" data-cabtab="1" aria-selected="'+!!CABTAB+'">끝남<span class="c">'+old.length+'</span></button></div>'+
-    '<div class="olist" role="tabpanel">'+(!CABTAB&&wt.length?'<section class="og ow"><div class="oh"><span class="oht">답 기다림</span><span class="ohw">'+wt.length+'건</span></div><div class="outs">'+wt.map(function(x){return outRow(x,rd,true)}).join("")+'</div></section>':"")+
-    (l.length?groups(CABTAB?l:l.filter(function(o){return !o.wait})).map(function(g){return groupHtml(g,rd)}).join(""):'<div class="muted">'+(CABTAB?"끝난 일의 결과물이 없습니다.":"진행 중인 일의 결과물이 없습니다.")+'</div>')+'</div>';
+    '<div class="olist" role="tabpanel">'+
+    (l.length?groups(l).map(function(g){return groupHtml(g,rd)}).join(""):'<div class="muted">'+(CABTAB?"끝난 일의 결과물이 없습니다.":"진행 중인 일의 결과물이 없습니다.")+'</div>')+'</div>';
   fillMd(b)}
 // inside the board the right chat panel is the one place to talk; only the 서류함 opens its own panel here
 function openPanel(p,from){if(parent!==window&&p.t!=="cab"){try{parent.postMessage(p.t==="tray"?{board:"mine"}:{board:"pick",no:p.t==="desk"?+p.id||0:0},location.origin)}catch(e){}return}
@@ -536,3 +566,9 @@ else{load();setInterval(load,30000);try{new EventSource("events").onmessage=load
 
 // inside the full board (index.html 「사무실」 보기): no own header
 if(/[?&]embed=1/.test(location.search)){var _h=document.querySelector("header.top");if(_h)_h.style.display="none";document.documentElement.classList.add("embed")}
+
+// result links open in the board's modal (index.html boardView) when the office sits inside the board; outside pages
+// (claude.ai and other http addresses) and Cmd/Ctrl/Shift clicks keep the browser's own new tab (user 12-22)
+document.addEventListener("click",function(e){if(parent===window||e.defaultPrevented||e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey)return;
+  var a=e.target.closest("a.out");if(!a)return;var h=a.getAttribute("data-out")||a.getAttribute("href")||"";if(!h||/^https?:/i.test(h))return;
+  e.preventDefault();try{parent.postMessage({board:"view",href:h,label:(a.getAttribute("aria-label")||a.textContent||"").trim(),no:+a.dataset.no||0},location.origin)}catch(x){}});

@@ -34,13 +34,16 @@ function drawGraph(root,d,L,SG){
   [prN,brN,enN].forEach(function(a){a.sort(function(x,y){return x.o-y.o})});
   var po={};prN.forEach(function(n,i){po[n.id]=i});
   tasks.sort(function(a,b){return held(b)-held(a)||b.no-a.no}); // waiting on the person first
+  // a card that waits for other cards on screen goes right under the last of them, indented one step per layer
+  var OD=window.BoardDeps?BoardDeps.order(tasks,d.items):{list:tasks,depth:{}};tasks=OD.list;
   var col0="",col1="";
   // every line has as many slots as the longest kind on screen: a shorter kind leaves its last slots empty, so the steps stay in columns
   var width=tasks.reduce(function(m,it){return Math.max(m,BoardKinds.shown(it).length)},0);
   tasks.forEach(function(it){var STEPS=BoardKinds.shown(it),sg=stepOf(it),cur=STEPS.indexOf(sg),merged=sg==="합침",bad=held(it),h=SG[it.no]||{},K=BoardKinds.of(it);
     if(merged)cur=STEPS.length;
     var who=(it.workers||[]).join(", ")||String(it.who||"").replace(/\bctx_[0-9a-f]+\b/g,"").replace(/^팀원\s*/,"").trim();
-    col0+='<div class="task'+(bad?" hold":"")+'" data-id="c:'+it.no+'" data-no="'+it.no+'" data-dep-from="'+it.no+'" title="'+esc(it.title)+'">'+(window.BoardDeps?BoardDeps.marks(it,d.items):'')+'<div class="t"><span class="no">'+it.no+'</span>'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</div>'+
+    var dp=OD.depth[it.no]||0,ws=dp&&BoardDeps.live(it,d.items).join(" · ");
+    col0+='<div class="task'+(bad?" hold":"")+(dp?" dep":"")+'"'+(dp?' style="--dep:'+dp+'"':'')+' data-id="c:'+it.no+'" data-no="'+it.no+'" data-dep-from="'+it.no+'" title="'+esc(it.title+(dp?" · "+ws+" 기다림":""))+'">'+(window.BoardDeps?BoardDeps.marks(it,d.items):'')+'<div class="t">'+(dp?'<span class="up" aria-label="'+esc(ws)+' 기다림">↳</span>':'')+'<span class="no">'+it.no+'</span>'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</div>'+
       '<div class="s">'+(bad?'<span class="bd warning">'+(it.decide||it.state==="wait"?"결정 기다림":"직접 할 일")+'</span>'+esc(it.decide||it.short||""):esc(who||"맡은 팀원 없음"))+'</div></div>';
     col1+='<div class="sp2">'+STEPS.map(function(s,i){var c=i<cur?"d":i===cur?"c":"",t=h[s];
       var first=i===0,idle=first||BoardKinds.isWait(it,s)||(it.state==="ready"&&i===cur); // waiting steps are not 하는 중; a finished worker waits

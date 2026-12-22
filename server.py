@@ -531,6 +531,48 @@ def local_time(z):
         return now_iso()
 
 
+# Orca writes some mail itself, in English (a worker that stopped without a report, mail that found no one). The board
+# shows them in Korean; the subject is matched whole (or by its start where Orca adds a name).
+ORCA_NOTICE = [
+    ("Worker stopped on an error without reporting", "팀원이 오류로 보고 없이 멈춤"),
+    ("Worker stopped without reporting", "팀원이 보고 없이 멈춤"),
+    ("Worker exited without reporting", "팀원이 보고 없이 꺼짐"),
+    ("Worker lost without reporting", "팀원과 연결이 끊김 (보고 없음)"),
+    ("The agent exited without reporting completion", "팀원이 끝냈다는 보고 없이 꺼짐"),
+    ("Mail did not reach the finished worker", "끝난 팀원이라 메일이 가지 않음"),
+    ("Worker unreachable", "팀원에게 닿지 않음 (그 서버가 답하지 않음)"),
+    ("Setup failed for worker", "팀원 준비 실패"),
+    ("Your background task finished", "뒤에서 돌던 일이 끝남"),
+    ("New messages", "새 메일"),
+]
+
+
+def orca_words(subj):
+    t = (subj or "").strip().rstrip(".")
+    for en, ko in ORCA_NOTICE:
+        if t == en or t.startswith(en + " ") or t.startswith(en + ":"):
+            return ko
+    return subj
+
+
+def korean_notices():
+    """Once at start: Orca notices the feed kept from before, in Korean too."""
+    with LOCK:
+        try:
+            feed = json.load(open(FEED))
+        except Exception:
+            return
+        n = 0
+        for lst in feed.values():
+            for x in lst if isinstance(lst, list) else []:
+                ko = orca_words(x.get("subject"))
+                if ko != x.get("subject"):
+                    x["subject"] = ko
+                    n += 1
+        if n:
+            write_json(FEED, feed)
+
+
 def sync_mail():
     if PLAIN:
         return  # plain agents write their reports straight onto the card (POST /agent)
@@ -573,7 +615,7 @@ def sync_mail():
             if any(x["id"] == m["id"] for x in lst):
                 continue
             kind = {"worker_done": "끝냄", "escalation": "알림", "handoff": "지시", "status": "소식", "question": "질문"}.get(m.get("type"), m.get("type"))
-            subj = m.get("subject") or ""
+            subj = orca_words(m.get("subject") or "")
             if subj.lower() in ("question", "re: question") or subj.startswith("Re:"):  # a bare 「Question」 says nothing: show the words
                 subj = " ".join((m.get("body") or "").split())[:80]
             lst.append({"id": m["id"], "at": local_time(m.get("created_at") or ""), "dir": "팀장 → 팀원" if mine else "팀원 → 팀장", "kind": kind, "subject": subj, "disp": disp})
@@ -589,7 +631,7 @@ def sync_mail():
             if m.get("type") == "worker_done" and it.get("state") == "run" and not mine and local_time(m.get("created_at") or "") > (it.get("since") or ""):
                 it["state"] = "ready"
                 it["since"] = now_iso()
-                it["short"] = "팀원 끝냄: " + (m.get("subject") or "")
+                it["short"] = "팀원 끝냄: " + orca_words(m.get("subject") or "")
                 it["phase"] = stage_of(it, ks)
                 moved = True
         if moved:
@@ -899,8 +941,23 @@ def column(items, state):
 # lead confirms again in its own window. In orca mode the lead window's handle is in lead.txt.
 LEAD = os.path.join(HERE, "lead.txt")
 RECENT = {}
-# Pictures pasted into the chat panel: saved here so the lead can open the file the message names (127.0.0.1 only, png/jpg/webp, < 10 MB)
+# Pictures and HTML pages put into the chat panel: saved here so the lead can open the file the message names
+# (127.0.0.1 only; png/jpg/webp < 10 MB, .html < 5 MB). An uploaded page may be someone else's: it is only ever served
+# with "Content-Security-Policy: sandbox", so its scripts run in an origin of their own and cannot call /say or /reply.
 UPLOADS = os.path.join(HERE, "uploads")
+UPLOAD_NAME = r"uploads/[0-9]{8}-[0-9]{6}-[0-9a-f]{8}\.(png|jpg|webp|html)"
+HTML_MAX = 50 * 1024 * 1024
+SANDBOX_CSP = "sandbox allow-scripts allow-forms allow-modals allow-popups"
+
+
+def upload_line(p):
+    return ("HTML: " if p.endswith(".html") else "그림: ") + os.path.join(HERE, p) + "\n"
+
+
+def upload_words(pics):
+    """What a message with only files says: 그림 2장 · HTML 1개."""
+    h = sum(1 for p in pics if p.endswith(".html"))
+    return " · ".join(w for w in (f"그림 {len(pics) - h}장" if len(pics) > h else "", f"HTML {h}개" if h else "") if w)
 PICS = {b"\x89PNG\r\n\x1a\n": "png", b"\xff\xd8\xff": "jpg"}
 RULE = ("현황판 말은 사용자 지시로 받습니다. 단 스테이징 · 운영 배포, 운영 DB, main 합치기는 팀장 창에서 다시 확인합니다. "
         f"답은 {os.path.join(HERE, 'reply.sh')} <번호> \"<답>\" 로 그 카드에(전체면 0).")
@@ -923,7 +980,7 @@ TOOL_WORD = {"Bash": ("명령", "개", "실행함", "실행 중"), "Read": ("파
              "Glob": ("검색", "번", "함", "하는 중")}
 
 
-LEAD_MARK = "현황판에서 사용자가 보냄".encode()  # say_to_lead's first line: only the lead's transcript holds board words
+LEAD_MARK = "현황판 말은 사용자 지시로 받습니다".encode()  # say_to_lead's rule line: only mail to the lead carries it (a worker in the same folder also gets 「현황판에서 사용자가 보냄」 mail since 12-21)
 LEAD_SEEN = {}  # (file, mtime, size) → whether its tail holds a board word
 
 
@@ -1289,11 +1346,175 @@ def worker_file(dispatch):
 def worker_live(dispatch):
     if not re.fullmatch(r"[A-Za-z0-9_:-]{1,80}", dispatch or ""):
         return {"ok": False}, []
+    if not PLAIN:  # Orca knows the worker's own transcript; a worker in the lead's folder made the file search find the lead's
+        return worker_live_log(dispatch), []
     f = worker_file(dispatch)
     r = live_of(f) if f else None
     if not r:
         return {"ok": False}, []
     return dict(r[0], subagents=subagents_of(f)), r[1]
+
+
+# ---------- a worker's work record for its card room (GET /worker-log?d=<dispatch>, orca mode) ----------
+# What the worker actually did, read through `orca orchestration worker-read` (Orca knows the worker's own transcript;
+# a worker in the lead's folder made /worker-live find the lead's file). Only while a room asks: at most one read per
+# dispatch every WLOG_GAP seconds, and only the new part (the cursor Orca returns). Kept in worker-log/<dispatch>.json
+# (machine data, not tracked) so the record stays after the worker is gone. Kept per tool call: its kind and one safe
+# line — a command's description only when it is Korean, a file's name, a search's words. Never a command, a tool
+# result, the model's own thinking or text (English), or a mail (the room has the mail already).
+WLOG_DIR = os.path.join(HERE, "worker-log")
+WLOG_GAP = 3
+WLOG_MAX = 800
+WLOG_LOCKS = {}
+IMG_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp")
+HANGUL = re.compile(r"[가-힣]")
+
+
+def wlog_item(mid, i, ts, b):
+    name, inp = str(b.get("name") or ""), b.get("input") or {}
+    if not isinstance(inp, dict):
+        inp = {}
+    base = lambda k: os.path.basename(str(inp.get(k) or ""))[:80]
+    it = {"id": f"{mid}#{i}", "at": int(ts or 0)}
+    if name == "Bash":
+        d = str(inp.get("description") or "")
+        d = re.sub(r"\s*\(truncated\)$", "", d)
+        return dict(it, t="cmd", x=d[:120] if HANGUL.search(d) else "")
+    if name == "Read":
+        p = str(inp.get("file_path") or "")
+        if p.lower().endswith(IMG_EXT):
+            return dict(it, t="img", x=base("file_path"), p=p)
+        return dict(it, t="read", x=base("file_path"))
+    if name in ("Edit", "MultiEdit", "Write", "NotebookEdit"):
+        return dict(it, t="edit", x=base("file_path") or base("notebook_path"))
+    if name in ("Grep", "Glob"):
+        return dict(it, t="find", x="")
+    if name == "WebSearch":
+        return dict(it, t="web", x=str(inp.get("query") or "")[:100])
+    if name == "WebFetch":
+        return dict(it, t="web", x=urllib.parse.urlsplit(str(inp.get("url") or "")).netloc[:80])
+    words = {"Skill": "기술 불러옴", "Agent": "보조 일꾼 부름", "Task": "보조 일꾼 부름", "TodoWrite": "할 일 목록 고침",
+             "TaskCreate": "할 일 목록 고침", "TaskUpdate": "할 일 목록 고침", "ToolSearch": "도구 찾음"}
+    return dict(it, t="tool", x=words.get(name, "연결 도구" if name.startswith("mcp__") else ""))
+
+
+def wlog_read(d, cursor):
+    """One worker-read page set: (items, next cursor, running, ok). Starts at the tail when there is no cursor."""
+    items, pev, run, ok, model = [], [], None, False, ""
+    for _ in range(6):
+        cmd = [ORCA, "orchestration", "worker-read", "--dispatch", d, "--json", "--limit", "200" if cursor else "300"]
+        if cursor:
+            cmd += ["--cursor", cursor]
+        j = sh_json(*cmd)
+        r = (j or {}).get("result") if isinstance(j, dict) else None
+        if not isinstance(r, dict):
+            break
+        ok = True
+        st = (r.get("projection") or {}).get("stage") or {}
+        run = (r.get("status") or {}).get("liveness") == "live" and st.get("activity") == "working"
+        model = ((r.get("projection") or {}).get("provider") or {}).get("model") or model
+        t = r.get("transcript") or {}
+        msgs = t.get("messages") or []
+        for m in msgs:
+            if m.get("role") != "assistant":
+                continue  # thinking, mail and the worker's own words stay out
+            bs = [b for b in m.get("blocks") or [] if isinstance(b, dict)]
+            for i, b in enumerate(bs):
+                if b.get("type") == "tool-call":
+                    items.append(wlog_item(m.get("id") or "", i, m.get("timestamp"), b))
+                    if b.get("name") in ("TodoWrite", "TaskCreate", "TaskUpdate") and isinstance(b.get("input"), dict):
+                        # the worker's own step list: kept as Claude transcript rows, so plan_of reads them as for /worker-live
+                        res = next((x.get("output") for x in bs if x.get("type") == "tool-result" and (not b.get("callId") or x.get("callId") in (None, b.get("callId")))), "")
+                        cid = b.get("callId") or f"{m.get('id')}#{i}"
+                        pev.append({"id": f"{m.get('id')}#{i}", "at": int(m.get("timestamp") or 0), "row": {"message": {"content": [
+                            {"type": "tool_use", "id": cid, "name": b["name"], "input": b["input"]},
+                            {"type": "tool_result", "tool_use_id": cid, "content": str(res or "")[:200]}]}}})
+        cursor = t.get("nextCursor") or cursor
+        if len(msgs) < 200:
+            break
+    return items, pev, cursor, run, ok, model
+
+
+def worker_log(d):
+    if PLAIN or not re.fullmatch(r"ctx_[A-Za-z0-9_-]{1,60}", d or ""):
+        return None
+    with LOCK:
+        cards = json.load(open(STATUS)).get("items", [])
+    if not any(d in ([x] if isinstance(x, str) else x) for x in (it.get("dispatch") or [] for it in cards)):
+        return None  # only the workers of a card on this board
+    f = os.path.join(WLOG_DIR, d + ".json")
+    try:
+        rec = json.load(open(f))
+    except Exception:
+        rec = {"cursor": "", "items": [], "run": True, "read": 0}
+    try:
+        w = next((x for x in json.load(open(LIVE)).get("workers") or [] if x.get("dispatch") == d), None)
+    except Exception:
+        w = None
+    alive = bool(w and not w.get("finished"))
+    lk = WLOG_LOCKS.setdefault(d, threading.Lock())
+    # a gone worker is read once more (its last steps), then only from the file
+    if (alive or rec.get("run")) and time.time() - rec.get("read", 0) >= WLOG_GAP and lk.acquire(blocking=False):
+        try:
+            new, pev, cur, run, ok, model = wlog_read(d, rec.get("cursor"))
+            if not ok and rec.get("cursor"):  # the cursor went stale (a new source): read the tail again
+                new, pev, cur, run, ok, model = wlog_read(d, "")
+            if ok:
+                for key, add, keep in (("items", new, WLOG_MAX), ("pev", pev, 300)):
+                    have = {x["id"]: n for n, x in enumerate(rec.setdefault(key, []))}
+                    for x in add:
+                        if x["id"] in have:
+                            rec[key][have[x["id"]]] = x
+                        else:
+                            rec[key].append(x)
+                    rec[key] = sorted(rec[key], key=lambda x: x["at"])[-keep:]
+                rec.update(cursor=cur, run=bool(run and alive), model=model or rec.get("model", ""))
+            elif not alive:
+                rec["run"] = False
+            rec["read"] = time.time()
+            os.makedirs(WLOG_DIR, exist_ok=True)
+            write_json(f, rec, indent=None)
+        finally:
+            lk.release()
+    return rec
+
+
+WLOG_WORD = {"cmd": "명령 실행", "read": "파일 읽음", "edit": "파일 고침", "find": "코드 찾기", "web": "웹 찾기", "tool": "도구 사용", "img": "그림 봄"}
+
+
+def wlog_line(x):
+    w = WLOG_WORD.get(x.get("t"), "도구 사용")
+    return x.get("x") if x.get("t") == "cmd" and x.get("x") else w + (" · " + x["x"] if x.get("x") else "")
+
+
+def worker_live_log(d):
+    """(orca mode) /worker-live from the worker's own record: what the card's 자세히 step bar and the office bubble read.
+    The same fields as the transcript view, without its steps (the card room draws the record itself)."""
+    rec = worker_log(d)
+    if rec is None or not rec.get("items"):
+        return {"ok": False}
+    xs = rec["items"]
+    iso = lambda ms: datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+    run = bool(rec.get("run"))
+    return {"ok": True, "done": not run, "start": iso(xs[0]["at"]), "at": iso(xs[-1]["at"]), "steps": [],
+            "now": wlog_line(xs[-1]) if run else "", "plan": plan_of([e["row"] for e in rec.get("pev") or []]),
+            "model": short_model(rec.get("model")), "tools": len(xs),
+            "recent": [{"name": WLOG_WORD.get(x.get("t"), "도구 사용").split()[0], "line": wlog_line(x)} for x in xs[-3:][::-1]],
+            "subagents": []}
+
+
+def worker_log_view(d):
+    rec = worker_log(d)
+    if rec is None:
+        return {"ok": False}
+    return {"ok": True, "run": bool(rec.get("run")),
+            "items": [{k: v for k, v in x.items() if k != "p"} for x in rec.get("items", [])]}
+
+
+def worker_log_img(d, iid):
+    rec = worker_log(d) or {}
+    x = next((x for x in rec.get("items", []) if x.get("id") == iid and x.get("t") == "img"), None)
+    return x and x.get("p")
 
 # ---------- this Mac's work files over http (GET /file/<absolute path>) ----------
 # Card links often name a file on this Mac (file:///Users/… or /Users/…); a page on http://127.0.0.1 may not open
@@ -1452,11 +1673,23 @@ def route_reply(no, entry, targets):
     write_json(FEED, feed)
 
 
+def pick_to_lead(no, title, question, pick, other=""):
+    """A decision answered on the board (the 결정함 or a card room's 정할 것), always to the lead, who wrote the question.
+    Subject 「[현황판] 112번: 결정 A(할 일 먼저)」 (or 「결정 다르게: <words>」); the body's 고름 / 이름 lines are what the
+    lead records as the pick (README 「결정 답 메일」)."""
+    v, label = str(pick.get("v") or "")[:20], " ".join(str(pick.get("label") or "").split())[:80]
+    said = f"결정 다르게: {other}" if other else f"결정 {v}" + (f"({label})" if label else "")
+    body = (f"현황판에서 사용자가 결정함 · {no}번 「{title}」\n정할 것: {question}\n"
+            + (f"고름: 다르게\n말: {other}\n" if other else f"고름: {v}\n이름: {label}\n추천과 같음: {'예' if pick.get('rec') else '아니오'}\n")
+            + "\n" + RULE)
+    return to_lead(no, f"[현황판] {no}번: {said}", body), said
+
+
 def say_to_lead(no, title, text, act, full="", pics=()):
     where = (f"주제 「{title}」({no}번)" if no < 0 else f"{no}번 「{title}」") if no else "카드 없음(전체)"
     said = full if full and "\n" in full else text
     body = (f"현황판에서 사용자가 보냄 · {where}\n" + (f"단추: {act}\n" if act else "") + f"말: {said}\n"
-            + "".join(f"그림: {os.path.join(HERE, p)}\n" for p in pics) + "\n" + RULE)
+            + "".join(upload_line(p) for p in pics) + "\n" + RULE)
     subj = f"[현황판] {no}번: {text}" if no else f"[현황판] {text}"
     return to_lead(no, subj, body)
 
@@ -1493,7 +1726,7 @@ def say_to_worker(no, title, text, act, full, pics, disp, name):
     said = full if full and "\n" in full else text
     how = f"답은 {os.path.join(HERE, 'reply.sh')} {no} \"<답>\" --as \"{name}\" 로 이 카드 방에(사용자에게 {name} 이름으로 보임)."
     body = (f"현황판에서 사용자가 보냄 · {no}번 「{title}」 방 → {name}\n" + (f"단추: {act}\n" if act else "") + f"말: {said}\n"
-            + "".join(f"그림: {os.path.join(HERE, p)}\n" for p in pics) + "\n" + WORKER_RULE + " " + how)
+            + "".join(upload_line(p) for p in pics) + "\n" + WORKER_RULE + " " + how)
     r = subprocess.run([ORCA, "orchestration", "send", "--from", f"board_{PORT}", "--to", f"dispatch:{disp}", "--type", "handoff",
                         "--subject", f"[현황판] {no}번: {text}"[:90], "--body", body, "--json"], capture_output=True, text=True, timeout=30)
     return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
@@ -1524,7 +1757,7 @@ class Handler(SimpleHTTPRequestHandler):
             return False
         ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
         if self.path == "/upload":
-            return origin is not None and ctype in ("image/png", "image/jpeg", "image/webp")
+            return origin is not None and ctype in ("image/png", "image/jpeg", "image/webp", "text/html")
         return ctype == "application/json"
 
     def log_message(self, *a):
@@ -1544,12 +1777,18 @@ class Handler(SimpleHTTPRequestHandler):
         if name in ("config.json", "lead.txt", "inbox.jsonl", "inbox.cursor", "agents.json") or name.endswith(".py") or name.endswith(".sh"):
             self.send_error(404)  # this machine's settings and the lead's inbox are not pages
             return
-        if name in ("lead-live", "lead-live/img", "worker-live", "worker-live/img"):
-            q = dict(x.partition("=")[::2] for x in self.path.partition("?")[2].split("&") if x)
-            out, imgs = worker_live(q.get("d", "")) if name.startswith("worker") else lead_live()
-            if not name.endswith("/img"):
-                return self.reply_json(200, out)
-            try:  # only a picture the current turn read, by its number
+        if name in ("lead-live", "lead-live/img", "worker-live", "worker-live/img", "worker-log", "worker-log/img"):
+            q = {k: urllib.parse.unquote(v) for k, v in (x.partition("=")[::2] for x in self.path.partition("?")[2].split("&") if x)}
+            if name == "worker-log":
+                return self.reply_json(200, worker_log_view(q.get("d", "")))
+            if name == "worker-log/img":
+                imgs = [worker_log_img(q.get("d", ""), q.get("i", ""))]
+                q["i"] = "0"
+            else:
+                out, imgs = worker_live(q.get("d", "")) if name.startswith("worker") else lead_live()
+                if not name.endswith("/img"):
+                    return self.reply_json(200, out)
+            try:  # only a picture the current turn read (or the worker's record names), by its number
                 fp = imgs[int(q.get("i", ""))]
                 data = open(fp, "rb").read()
                 kind = pic_kind(data[:16])
@@ -1581,6 +1820,8 @@ class Handler(SimpleHTTPRequestHandler):
                     time.sleep(1)
             except (BrokenPipeError, ConnectionResetError, OSError):
                 return
+        if self.is_upload_page():
+            return self.send_upload_page()
         if self.path.startswith("/file/"):
             # a work file on this Mac (file_ok decides which); Markdown opens in the document viewer like /f/
             bare, _, query = self.path.partition("?")
@@ -1618,10 +1859,34 @@ class Handler(SimpleHTTPRequestHandler):
             self.path = self.path[2:]
         return super().do_GET()
 
+    def is_upload_page(self):
+        """Any address that lands on a file in uploads/ other than a picture (./uploads, %2e, //…): served by send_upload_page."""
+        real = os.path.realpath(self.translate_path(self.path))
+        up = os.path.realpath(UPLOADS)
+        return real.startswith(up + os.sep) and not real.lower().endswith((".png", ".jpg", ".webp"))
+
+    def send_upload_page(self, head=False):
+        """An HTML page from the chat panel: its own sandboxed origin (no cookies, storage or board API), never sniffed."""
+        real = os.path.realpath(self.translate_path(self.path))
+        if not re.fullmatch(UPLOAD_NAME, os.path.relpath(real, HERE)) or not os.path.isfile(real):
+            self.send_error(404)
+            return
+        data = open(real, "rb").read()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Security-Policy", SANDBOX_CSP)
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        if not head:
+            self.wfile.write(data)
+
     def do_HEAD(self):
         if not self.host_ok():
             self.send_error(403)
             return
+        if self.is_upload_page():
+            return self.send_upload_page(head=True)
         if self.path.startswith("/f/"):
             self.directory = FEATURES
             self.path = self.path[2:]
@@ -1650,11 +1915,13 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if self.path == "/upload":
             n = int(self.headers.get("Content-Length", 0) or 0)
-            if n <= 0 or n > 10 * 1024 * 1024:
-                self.send_error(413 if n > 10 * 1024 * 1024 else 400)
+            page = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower() == "text/html"
+            cap = HTML_MAX if page else 10 * 1024 * 1024
+            if n <= 0 or n > cap:
+                self.send_error(413 if n > cap else 400)
                 return
             data = self.rfile.read(n)
-            ext = pic_kind(data[:16])
+            ext = ("html" if b"\0" not in data else None) if page else pic_kind(data[:16])
             if not ext:
                 self.send_error(415)
                 return
@@ -1673,7 +1940,7 @@ class Handler(SimpleHTTPRequestHandler):
                 text = " ".join(full.split())[:2000]
                 act = str(body.get("act") or "")[:40]
                 cid = str(body.get("cid") or "")[:40]
-                pics = [p for p in (body.get("imgs") or [])[:6] if isinstance(p, str) and re.fullmatch(r"uploads/[0-9]{8}-[0-9]{6}-[0-9a-f]{8}\.(png|jpg|webp)", p)
+                pics = [p for p in (body.get("imgs") or [])[:6] if isinstance(p, str) and re.fullmatch(UPLOAD_NAME, p)
                         and os.path.exists(os.path.join(HERE, p))]
                 assert text or act or pics
             except Exception:
@@ -1683,6 +1950,8 @@ class Handler(SimpleHTTPRequestHandler):
             if self.path == "/reply":
                 toks, full = split_mark(full)
                 targets = mark_targets(toks)
+                if not body.get("as"):  # the lead stays out of a room its live worker talks in (user 12-22): the answer stays where it was asked
+                    targets = [t for t in targets if not card_worker(t)]
                 first = next((l.strip() for l in full.splitlines() if l.strip()), "")
                 if not first:
                     self.send_error(400)
@@ -1700,15 +1969,25 @@ class Handler(SimpleHTTPRequestHandler):
                 data = json.load(open(STATUS))
             card = next((it for it in data["items"] if it.get("no") == no), {})
             title = card.get("title", "")
-            words = text or act or f"그림 {len(pics)}장"
+            words = text or act or upload_words(pics)
             key = (no, words, tuple(pics))
             if time.time() - RECENT.get(key, 0) < 20:  # a double press sends once
                 self.send_response(204)
                 self.end_headers()
                 return
-            wk = card_worker(no)
+            # an answer to the card's question (a pick, 다르게 말하기 there, 보류 · 추천대로 해) goes to the lead, who wrote it,
+            # even from a room whose worker takes the talk (user 12-22: a press in a worker's room was the lead's answer)
+            to_lead_only = body.get("to") == "lead"
+            pick = body.get("pick") if isinstance(body.get("pick"), dict) else None
+            wk = None if to_lead_only else card_worker(no)
             ok = say_to_worker(no, title, words, act, full, pics, wk[0], wk[1]) if wk else False
-            if not ok:  # no worker that takes mail (or its mail failed): the lead gets the words, same card and room
+            if not ok and pick and card.get("decide"):
+                wk = None
+                ok, words = pick_to_lead(no, title, " ".join(str(card["decide"]).split()), pick)
+            elif not ok and to_lead_only and card.get("decide") and text.startswith("결정 다르게: "):
+                wk = None
+                ok, words = pick_to_lead(no, title, " ".join(str(card["decide"]).split()), {}, text[len("결정 다르게: "):])
+            elif not ok:  # no worker that takes mail (or its mail failed): the lead gets the words, same card and room
                 wk = None
                 ok = say_to_lead(no, title, words, act, full, pics)
             if ok:  # only a delivered message blocks a repeat; a failed one may be sent again at once
@@ -1723,6 +2002,8 @@ class Handler(SimpleHTTPRequestHandler):
                 entry["body"] = full
             if act and text:
                 entry["act"] = act
+            if pick:
+                entry["pick"] = {"v": str(pick.get("v") or "")[:20], "label": str(pick.get("label") or "")[:80]}
             if pics:
                 entry["imgs"] = pics
             if not ok:
@@ -1816,6 +2097,7 @@ if __name__ == "__main__":
         ensure_topics(DEFAULT_TOPICS if CFG["topics"] is None else CFG["topics"], _d)
         if len(_d["items"]) != _n:
             write_json(STATUS, _d, 2)
+    korean_notices()
     threading.Thread(target=collector, daemon=True).start()
     threading.Thread(target=toucher, daemon=True).start()
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()

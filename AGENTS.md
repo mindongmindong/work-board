@@ -67,13 +67,30 @@ redraws within a second. Shape:
   change reaches no environment a person uses (only developers run it); choose `code` when it waits for a deploy.
 - `phase` (only while `run`): one of the card's kind's middle steps. Without it a `run` card sits on its kind's working
   step (code 고치기, screen 시안, local 만들기, research 조사, deploy DB). Worker reports set it too.
-- `decide`: non-empty when the person must choose something; write the question and your recommendation. Clear it once decided.
-  Cards with `decide` show in the person's 「내 차례」 list.
-- `options` (optional, with `decide`): the choices as `[{"v": "B", "label": "브랜드 파랑 기준 새로", "href": "/f/…", "rec": true}]`
-  (`href` and `rec` optional). The board shows them as a picker (추천 picked first, 미결정 added) and sends the person's pick
-  to you as 「정할 것: 안 B(…)」. Without `options` the board reads the choices from `decide` when it is written as
-  「안 A(…) / 안 B(…)? 추천: B」 or 「제목: A …(추천) / B …」, and shows plain text otherwise. An answered question
-  (추천대로 해, a pick, 다르게 말하기) leaves the board until you write a new `decide`; clear it once you have acted.
+- `decide`: non-empty when the person must choose something; write the question and your recommendation (with `options`: the
+  question alone). Clear it once decided. Cards with `decide` show in the person's 결정함 (the office's 사장 desk).
+- `options` (optional, with `decide`): the choices as `[{"v": "A", "label": "할 일 먼저", "img": "/f/…/a-1440.png", "href": "/f/…", "rec": true}]`.
+  `v` (or `key`) is the short name sent back; `label` a few words; `img` a small picture shown above the choice (a capture
+  of that option; pressed, it opens large); `href` a page of that option alone; `rec` marks the recommended one (or put
+  `"rec": "A"` on the card). With `options`, write `decide` as the question alone in one line (「홈 첫 화면을 어느 안으로 할까요?」).
+  Without `options` the board reads the choices from `decide` when it is written as 「안 A(…) / 안 B(…)? 추천: B」 or
+  「제목: A …(추천) / B …」, and shows the text with 「추천대로 해」 otherwise.
+- `why` (optional, with `decide`): the reasons, one or two lines (newlines allowed). Shown whole, never cut.
+- `compare` (optional, with `decide`): the comparison page (지금 vs 안), opened in the board's modal by 「비교 보기」.
+  The decision shows the same way in the 결정함 (the office's 사장 desk) and at the top of the card's room. Every choice
+  pressed reaches you, never the card's worker, as an `[현황판] N번:` message:
+
+  ```
+  [현황판] 112번: 결정 A(할 일 먼저)          ← subject
+  현황판에서 사용자가 결정함 · 112번 「전자결재 홈 시안」
+  정할 것: 홈 첫 화면을 어느 안으로 할까요?
+  고름: A                                    ← the option's v (「다르게」 for other words, then 「말: …」)
+  이름: 할 일 먼저                            ← its label
+  추천과 같음: 예
+  ```
+
+  보류 and 추천대로 해 (an old card without `options`) come as before (「단추: 보류」). An answered question leaves the
+  board until you write a new `decide`; clear `decide` (and `options` · `why` · `compare`) once you have acted.
 - `workers` (plain): the names of the workers on this card. A worker's first `board.sh` report adds its name by itself.
 - `dispatch` (orca): the Orca dispatch ids of the workers on this card. Put them in when you start a worker.
 - `pr`: PR numbers (only when `config.json` names a Bitbucket `repo`). The server writes a merge at the front of `short`
