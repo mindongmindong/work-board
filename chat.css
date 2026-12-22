@@ -382,3 +382,8 @@ body.chat-resizing iframe{pointer-events:none}
 .chat-card .cq .q{overflow:visible;text-overflow:clip;white-space:normal}
 .chat-card .ci.cq,.chat-card .ci.cask{height:auto;min-height:32px;align-items:flex-start;padding:7px 0}
 .chat-card .ci.cq .st,.chat-card .ci.cask .st{flex:none}
+/* each 정할 것 item stands apart: its own light box, a gap between (user 12-22: 「정할 것 끼리 구분감이 좀 들었으면 좋겠어」) */
+.md.dec>ol{list-style:none;padding-left:0;margin:0;counter-reset:dq;display:flex;flex-direction:column;gap:8px}
+.md.dec>ol>li{counter-increment:dq;position:relative;padding:10px 12px 10px 36px;border:1px solid var(--ds-color-border-subtle);border-radius:8px;background:var(--ds-color-bg-subtle,#F7F8FA)}
+.md.dec>ol>li::before{content:counter(dq);position:absolute;left:12px;top:10px;width:18px;height:18px;border-radius:50%;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);font-size:11px;line-height:16px;text-align:center;font-weight:600;color:var(--ds-color-text-strong)}
+.md.dec>ol>li+li{margin-top:0}
