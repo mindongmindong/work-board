@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>작업 현황판</title>
+<script src="theme.js"></script>
 <link rel="stylesheet" href="graph.css">
 <style>
 /* DS page-header (top bar 48 · tab row 40, outer line 20) over one view: 사무실 · 목록 (data-table grouped by state) ·
@@ -28,13 +29,13 @@ button{font-family:inherit}
 .use .ui{display:inline-flex;align-items:center;gap:6px}
 .use .ur{color:var(--ds-color-text-subtlest)}
 /* DS Progress: round bar on a track of its own colour 18% over the base; brand, warning from 80% */
-.pg{--bar:var(--ds-color-fill-brand);display:inline-block;position:relative;flex:none;width:40px;height:4px;border-radius:var(--ds-shape-radius-round);background:color-mix(in srgb,var(--bar) 18%,var(--ds-color-bg-base));overflow:hidden}
+.pg{--bar:var(--ds-color-fill-brand);display:inline-block;position:relative;flex:none;width:40px;height:4px;border-radius:var(--ds-shape-radius-round);background:color-mix(in srgb,var(--bar) 18%,var(--ds-color-surface-overlay));overflow:hidden}
 .pg.md{width:200px;height:6px}
 .pg.hot{--bar:var(--ds-color-warning-500)}
 .pg i{position:absolute;left:0;top:0;bottom:0;border-radius:inherit;background:var(--bar)}
 .pv{font-weight:600;color:var(--ds-color-text-strong);font-variant-numeric:tabular-nums}
 .pv.hot{color:var(--ds-color-text-warning)}
-.usepop{position:absolute;top:40px;right:0;z-index:30;width:536px;padding:16px 24px 16px;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-150);box-shadow:var(--ds-effect-shadow-md);display:flex;flex-direction:column;gap:16px}
+.usepop{position:absolute;top:40px;right:0;z-index:30;width:536px;padding:16px 24px 16px;background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-150);box-shadow:var(--ds-effect-shadow-md);display:flex;flex-direction:column;gap:16px}
 .usepop[hidden]{display:none}
 .usepop h2{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
 .usepop h3{margin:0 0 4px;font-size:13px;line-height:18px;font-weight:600;color:var(--ds-color-text-base)}
@@ -49,15 +50,28 @@ button{font-family:inherit}
 .uc .ax{stroke:var(--ds-color-border-subtle);stroke-width:1}
 .uc .tk{font-size:11px;fill:var(--ds-color-text-subtlest);font-variant-numeric:tabular-nums}
 .uc .ln{fill:none;stroke:var(--ds-color-fill-brand);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
-.uc .dot,.uc .hd{fill:var(--ds-color-fill-brand);stroke:var(--ds-color-bg-base);stroke-width:2}
+.uc .dot,.uc .hd{fill:var(--ds-color-fill-brand);stroke:var(--ds-color-surface-overlay);stroke-width:2}
 .uc .lbl{font-size:12px;font-weight:600;fill:var(--ds-color-text-strong)}
 .uc .xh{stroke:var(--ds-color-border-strong);stroke-width:1}
 .uc .hit{fill:transparent;cursor:crosshair}
 .uc .utip{position:absolute;pointer-events:none;padding:4px 8px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-inverse);color:var(--ds-color-text-inverse);font-size:12px;line-height:16px;white-space:nowrap}
+/* the dark: the blue of bars and the line one step lighter, or it sinks into the card */
+html[data-theme="dark"] .pg:not(.hot){--bar:var(--ds-color-brand-500)}
+html[data-theme="dark"] .uc .ln{stroke:var(--ds-color-brand-500)}
+html[data-theme="dark"] .uc :is(.dot,.hd){fill:var(--ds-color-brand-500)}
 .uempty{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);padding:8px 0}
 .usepop p{margin:0;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
 .ib{width:32px;height:32px;border:0;background:none;border-radius:var(--ds-shape-radius-100);color:var(--ds-color-text-subtle);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
 .ib:hover{background:var(--ds-color-fill-subtle-hover)}
+/* 화면 밝기: one icon button (the picked one's icon) and a DS menu of three */
+.thw{position:relative;display:inline-flex}
+.thpop{position:absolute;top:36px;right:0;z-index:30;min-width:200px;padding:4px;background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);box-shadow:var(--ds-effect-shadow-md)}
+.thpop[hidden]{display:none}
+.thpop button{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;line-height:18px;color:var(--ds-color-text-base);text-align:left;white-space:nowrap;cursor:pointer}
+.thpop button:hover{background:var(--ds-color-fill-subtle-hover)}
+.thpop svg{flex:none;color:var(--ds-color-text-subtle)}
+.thpop .ck{margin-left:auto;color:var(--ds-color-text-strong);visibility:hidden}
+.thpop [aria-checked=true] .ck{visibility:visible}
 .tabrow{height:40px;flex:none;display:flex;align-items:stretch;gap:16px;padding:0 20px;border-bottom:1px solid var(--ds-color-border-subtle)}
 .tabrow button{border:0;background:none;padding:0;font-size:13px;color:var(--ds-color-text-subtle);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabrow button:hover{color:var(--ds-color-text-strong)}
@@ -70,7 +84,7 @@ button{font-family:inherit}
 .b.sm{height:28px;padding:0 10px}
 .b.pri{background:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse)}
 .b.pri:hover{background:var(--ds-color-fill-strong-hover)}
-.b.out{border-color:var(--ds-color-border-base);background:var(--ds-color-bg-base)}
+.b.out{border-color:var(--ds-color-border-base);background:var(--ds-color-surface-overlay)}
 .b.ghost:hover,.b.out:hover{background:var(--ds-color-fill-subtle-hover)}
 .b:disabled{opacity:.5;cursor:default}
 /* BadgeInline md: h24 · px8 · radius 6 · 12/16; colour only where it means something (내 차례 = warning) */
@@ -80,9 +94,9 @@ button{font-family:inherit}
 .bd.sm{height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-050);font-size:11px}
 /* steps as a neutral bar */
 .trk{display:inline-flex;gap:2px;align-items:center;flex:none;margin-right:8px;vertical-align:1px}
-.trk i{width:10px;height:4px;border-radius:2px;background:var(--ds-color-neutral-200)}
-.trk i.d{background:var(--ds-color-neutral-400)}
-.trk i.c{background:var(--ds-color-neutral-800)}
+.trk i{width:10px;height:4px;border-radius:2px;background:var(--ds-color-chart-bar-neutral)}
+.trk i.d{background:var(--ds-color-chart-bar-neutral-pressed)}
+.trk i.c{background:var(--ds-color-text-base)}
 .no{color:var(--ds-color-text-subtlest);font-variant-numeric:tabular-nums;margin-right:8px}
 .kd{font-size:13px;color:var(--ds-color-text-subtlest);white-space:nowrap;margin-left:8px}
 .chg{display:block;font-size:13px;line-height:18px;color:var(--ds-color-text-brand)}
@@ -101,7 +115,7 @@ button{font-family:inherit}
 .colh{display:flex;align-items:center;gap:6px;height:32px;border-bottom:1px solid var(--ds-color-border-subtle);margin-bottom:4px;font-size:13px;font-weight:600;color:var(--ds-color-text-strong)}
 .colh span{font-weight:400;color:var(--ds-color-text-subtlest)}
 .colh button{margin-left:auto}
-.card{background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);padding:12px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.card{background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);padding:12px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
 .card:hover{border-color:var(--ds-color-border-base)}
 .card.sel{border-color:var(--ds-color-border-focus)}
 .card .ct{display:flex;gap:8px;align-items:baseline;font-size:14px;line-height:20px;color:var(--ds-color-text-strong)}
@@ -122,7 +136,7 @@ button{font-family:inherit}
 .toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:20;background:var(--ds-color-bg-inverse);color:var(--ds-color-text-inverse);border-radius:var(--ds-shape-radius-100);padding:8px 8px 8px 16px;font-size:14px;line-height:20px;display:flex;align-items:center;gap:12px;box-shadow:var(--ds-effect-shadow-md)}
 .toast[hidden]{display:none}
 .toast button{height:28px;padding:0 10px;border:0;border-radius:var(--ds-shape-radius-075);background:none;color:var(--ds-color-text-inverse);font:inherit;font-size:13px;font-weight:600;cursor:pointer;text-decoration:underline}
-.toast button:hover{background:rgba(255,255,255,.12)}
+.toast button:hover{background:var(--board-inverse-hover)}
 .card .more{display:none;font-size:13px;line-height:20px;color:var(--ds-color-text-subtle)}
 .card.open .more{display:block}
 .card .acts{margin-top:8px;gap:2px}
@@ -134,10 +148,12 @@ button{font-family:inherit}
 /* a modal over the dimmed board (user 12-22 「모달 방식으로 … 모달 밖에 클릭하면 나가게」) */
 .viewer{position:fixed;inset:0;background:var(--ds-color-bg-dim,rgba(0,0,0,.45));display:none;align-items:center;justify-content:center;z-index:10;padding:32px}
 .viewer.on{display:flex}
-.vbox{width:min(1400px,100%);height:100%;display:flex;flex-direction:column;background:var(--ds-color-bg-base);border-radius:12px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.28)}
+.vbox{width:min(1400px,100%);height:100%;display:flex;flex-direction:column;background:var(--ds-color-surface-overlay);border-radius:12px;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.28)}
 .vhead{height:48px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px 0 20px;border-bottom:1px solid var(--ds-color-border-subtle)}
 .vhead b{flex:1;font-size:14px;font-weight:600;color:var(--ds-color-text-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .viewer iframe{flex:1;border:0;width:100%;background:var(--ds-color-bg-base)}
+.viewer iframe.page-in{background:#fff;color-scheme:light}
+html[data-theme="dark"] .vbox{box-shadow:0 0 0 1px var(--ds-color-border-base),0 24px 64px rgba(0,0,0,.28)}
 /* the old bottom talk bar, only without the chat panel (?chat=1) */
 body{padding-bottom:150px}
 .say{position:fixed;left:0;right:0;bottom:0;background:var(--ds-color-bg-base);border-top:1px solid var(--ds-color-border-subtle);padding:12px 24px 16px;z-index:9}
@@ -147,7 +163,7 @@ body{padding-bottom:150px}
 .say .to{flex:none;display:inline-flex;align-items:center;gap:4px;font-size:12px;border:1px solid var(--ds-color-border-subtle);border-radius:6px;padding:6px 8px;max-width:260px}
 .say .to b{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .say .to button{border:0;background:none;cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
-.say textarea{flex:1;font:inherit;font-size:14px;line-height:1.5;border:1px solid var(--ds-color-border-base);border-radius:8px;padding:7px 10px;resize:none;max-height:120px}
+.say textarea{flex:1;font:inherit;font-size:14px;line-height:1.5;border:1px solid var(--ds-color-border-base);border-radius:8px;padding:7px 10px;resize:none;max-height:120px;background:var(--ds-color-bg-base);color:var(--ds-color-text-base)}
 .say textarea:focus{outline:none;border-color:var(--ds-color-border-focus)}
 .say .send{flex:none;font:inherit;font-size:13px;font-weight:500;height:32px;padding:0 12px;margin-bottom:3px;border-radius:8px;border:0;background:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse);cursor:pointer}
 .say .send:disabled{background:var(--ds-color-fill-disabled-subtle);color:var(--ds-color-text-disabled);cursor:default}
@@ -164,6 +180,7 @@ body{padding-bottom:150px}
 <div class="page">
   <div class="bar">
     <h1>작업 현황판</h1><span class="sp"></span><span class="usew" id="usew" hidden><button type="button" class="use" id="use" aria-expanded="false" aria-controls="usepop"></button><div class="usepop" id="usepop" role="dialog" aria-label="사용량" hidden></div></span><span class="sub" id="upd">불러오는 중</span>
+    <span class="thw" id="thw"><button type="button" class="ib" id="th" aria-haspopup="menu" aria-expanded="false" aria-controls="thpop"></button><div class="thpop" id="thpop" role="menu" aria-label="화면 밝기" hidden></div></span>
     <button type="button" class="ib" aria-label="현황판 안내" title="바뀌면 바로 반영됩니다. 줄이나 카드를 누르면 오른쪽 대화가 그 일로 바뀝니다. 칸반에서 카드를 끌어 다른 칸으로 옮길 수 있습니다."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg></button>
   </div>
   <div class="tabrow" role="tablist" aria-label="보기">
@@ -332,6 +349,20 @@ function drawUseChart(){var el=document.getElementById("useChart");if(!el)return
   b.addEventListener("click",function(e){e.stopPropagation();p.hidden=!p.hidden;b.setAttribute("aria-expanded",String(!p.hidden));if(!p.hidden)loadUseChart()});
   document.addEventListener("click",function(e){if(!p.hidden&&!p.contains(e.target))shut()});
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!p.hidden){shut();b.focus()}})})();
+// 화면 밝기: the pick itself lives in theme.js
+(function(){var b=document.getElementById("th"),p=document.getElementById("thpop"),
+  I=function(d,c){return '<svg'+(c?' class="'+c+'"':'')+' width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'},
+  T=[["auto","컴퓨터 설정에 맞춤",'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],["light","밝게",'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'],["dark","어둡게",'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>']];
+  function draw(){var v=BoardTheme.get(),t=T.filter(function(x){return x[0]===v})[0];b.innerHTML=I(t[2]);b.setAttribute("aria-label","화면 밝기: "+t[1]);b.removeAttribute("data-tip");b.title="화면 밝기: "+t[1];
+    p.innerHTML=T.map(function(x){return '<button type="button" role="menuitemradio" aria-checked="'+(x[0]===v)+'" data-th="'+x[0]+'">'+I(x[2])+x[1]+I('<path d="M5 12.5l4.5 4.5L19 7.5"/>',"ck")+'</button>'}).join("")}
+  function shut(){p.hidden=true;b.setAttribute("aria-expanded","false")}
+  b.addEventListener("click",function(){if(!p.hidden){shut();return}p.hidden=false;b.setAttribute("aria-expanded","true");p.querySelector("[aria-checked=true]").focus()});
+  p.addEventListener("click",function(e){var x=e.target.closest("[data-th]");if(!x)return;BoardTheme.set(x.dataset.th);draw();shut();b.focus()});
+  p.addEventListener("keydown",function(e){var l=[].slice.call(p.children),i=l.indexOf(document.activeElement);if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();l[(i+(e.key==="ArrowDown"?1:2))%3].focus()}});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!p.hidden){shut();b.focus()}});
+  document.addEventListener("click",function(e){if(!p.hidden&&!document.getElementById("thw").contains(e.target))shut()});
+  addEventListener("blur",function(){if(!p.hidden)shut()}); // a press inside the office frame
+  addEventListener("storage",draw);draw()})();
 // tabs: 사무실 (first) · 칸반 · 그래프; the last one picked is remembered. 내 차례 lives in the chat panel (chat.js)
 var SUB={office:"할 일마다 책상 하나 · 책상을 누르면 오른쪽 대화가 그 일로 바뀝니다",graph:"할 일마다 한 줄 · 병합 대기에서 같은 PR · 가지 · 배포 환경으로 모임",kanban:"왼쪽에서 오른쪽으로 진행 · 카드를 끌어 다른 칸으로 옮길 수 있습니다"};
 function showView(){[].forEach.call(document.querySelectorAll(".view"),function(v){v.hidden=v.dataset.v!==VIEW});
@@ -360,11 +391,15 @@ var VSANDBOX="allow-scripts allow-forms allow-modals allow-popups allow-popups-t
 window.boardView=function(href,label,title){if(/^https?:/.test(href)){window.open(href,"_blank","noopener");return}
   if(/^file:\/\//i.test(href))href="/file"+href.slice(7);
   var own=/\.md(\?|#|$)/i.test(href)||/^\/?(doc|shots|graph|office|org-layout)\.html(\?|#|$)/.test(href);
-  if(own||/\.(png|jpe?g|gif|webp)(\?|#|$)/i.test(href))VF.removeAttribute("sandbox");else VF.setAttribute("sandbox",VSANDBOX);
+  var pic=/\.(png|jpe?g|gif|webp)(\?|#|$)/i.test(href);VF.classList.toggle("page-in",!own&&!pic);
+  if(own||pic)VF.removeAttribute("sandbox");else VF.setAttribute("sandbox",VSANDBOX);
   // a picture fits the window (an image shown alone inside a frame keeps its full size)
-  if(/\.(png|jpe?g|gif|webp)(\?|#|$)/i.test(href)){VF.removeAttribute("src");VF.srcdoc='<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:#f4f4f5"><img src="'+new URL(href,location.href).href.replace(/"/g,"&quot;")+'" style="max-width:100%;max-height:100%;object-fit:contain"></body>'}
+  if(pic){VF.removeAttribute("src");VF.srcdoc='<body style="margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:'+matColor()+'"><img src="'+new URL(href,location.href).href.replace(/"/g,"&quot;")+'" style="max-width:100%;max-height:100%;object-fit:contain;background:'+matColor(1)+'"></body>'}
   else{VF.removeAttribute("srcdoc");VF.src=href}
   document.getElementById("vtitle").textContent=label+(title?" — "+title:"");document.getElementById("vnew").href=href;V.classList.add("on");document.getElementById("vclose").focus()};
+// a picture's mat; in the dark a see-through picture itself keeps white under it
+function matColor(pic){var r=document.documentElement;return pic?(r.dataset.theme==="dark"?"#fff":"none"):getComputedStyle(r).getPropertyValue("--board-mat").trim()}
+addEventListener("boardtheme",function(){var d=VF.srcdoc&&VF.contentDocument;if(d&&d.body&&d.body.firstChild){d.body.style.background=matColor();d.body.firstChild.style.background=matColor(1)}});
 function unview(){V.classList.remove("on");VF.removeAttribute("srcdoc");VF.src="about:blank"}
 document.getElementById("vclose").addEventListener("click",unview);
 V.addEventListener("click",function(e){if(e.target===V)unview()}); // a click outside the modal closes it

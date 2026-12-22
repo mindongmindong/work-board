@@ -17,14 +17,18 @@ echo "현황판 서버를 끄고 자동 켜기를 지웠습니다($LABEL)."
 
 PROJ="${BOARD_PROJECT-}"
 if [ -z "${BOARD_PROJECT+x}" ]; then
-  read -r -p "훅을 뺄 팀장 프로젝트 폴더(비우면 건너뜀): " PROJ </dev/tty
+  DEF="$("$PY" -c 'import json,sys
+try: print(json.load(open(sys.argv[1])).get("project") or "")
+except Exception: print("")' "$HERE/config.json")"
+  read -r -p "훅을 뺄 팀장 프로젝트 폴더${DEF:+ [$DEF]}(건너뛰려면 -): " PROJ </dev/tty
+  PROJ="${PROJ:-$DEF}"; [ "$PROJ" = "-" ] && PROJ=""
 fi
 if [ -n "$PROJ" ]; then
   PROJ="${PROJ/#\~/$HOME}"
   "$PY" - "$PROJ/.claude/settings.local.json" "$HERE" <<'PYEOF'
 import json, os, shutil, sys, time
 p, here = sys.argv[1:]
-mine = (os.path.join(here, "mirror-hook.py"), os.path.join(here, "inbox-hook.py"))
+mine = tuple(os.path.join(here, f) for f in ("mirror-hook.py", "inbox-hook.py", "lead-hook.py"))
 try:
     d = json.load(open(p))
 except Exception:

@@ -472,7 +472,11 @@ function drawHead(tot){var no=CONV,list=MODE==="list",mn=MODE==="mine",it=item(n
   TA.setAttribute("aria-label",(rw?rw.name:"팀장")+"에게 보낼 말");
   if(!TA.dataset.alt)TA.placeholder=rw?rw.name+"에게 보낼 말을 쓰세요 · 팀장은 깨우지 않습니다":no&&topicNo(no)?title(no)+" 이야기로 팀장에게 보낼 말을 쓰세요":no?no+"번 카드 이야기로 팀장에게 보낼 말을 쓰세요":"팀장에게 보낼 말을 쓰세요"}
 function draw(force){var tot=drawList();drawMine();drawCard();drawFilt();if(MODE==="conv")drawConv(force);drawHead(tot);canSend()}
-function markSeen(){if(!OPEN||MODE!=="conv"||document.hidden)return;var x=entries(CONV);if(!x.length)return;SEEN=SEEN||{};var a=x[x.length-1].at;if(SEEN[CONV]!==a){SEEN[CONV]=a;SV("chatSeen",SEEN);draw()}}
+// chatSeenAll: up to when 「전체」 (every room in one line of time, no filter on) was on screen; the office hides the lead's
+// bubble with it, as it hides a room's bubbles with chatSeen
+function markSeen(){if(!OPEN||MODE!=="conv"||document.hidden)return;
+  if(!CONV&&!FILT){var al=allEntries(),z=al.length?al[al.length-1].at:"";if(z&&LS("chatSeenAll","")!==z)SV("chatSeenAll",z)}
+  var x=entries(CONV);if(!x.length)return;SEEN=SEEN||{};var a=x[x.length-1].at;if(SEEN[CONV]!==a){SEEN[CONV]=a;SV("chatSeen",SEEN);draw()}}
 
 /* 보내기 */
 function cid(){return "c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}

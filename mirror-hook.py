@@ -13,6 +13,8 @@ except Exception:
     PORT = 7050
 
 def main():
+    if os.environ.get("ORCA_TERMINAL_HANDLE", "").startswith("structworker_"):
+        return  # an Orca worker in the lead's folder runs the same hook; its words are not the lead's answer
     try:
         inp = json.load(sys.stdin)
         lines = open(inp["transcript_path"], encoding="utf-8").read().split("\n")

@@ -22,7 +22,7 @@ body.chat-open .chat-panel{display:flex}
 .chat .cb.sm{height:28px;padding:0 10px}
 .chat .cb.pri{background:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse)}
 .chat .cb.pri:hover{background:var(--ds-color-fill-strong-hover)}
-.chat .cb.out{border-color:var(--ds-color-border-base);background:var(--ds-color-bg-base)}
+.chat .cb.out{border-color:var(--ds-color-border-base);background:var(--ds-color-surface-overlay)}
 .chat .cb.ghost:hover,.chat .cb.out:hover{background:var(--ds-color-fill-subtle-hover)}
 .chat .cb:disabled{opacity:.5;cursor:default}
 .chat .ib{flex:none;width:32px;height:32px;border-radius:var(--ds-shape-radius-100);border:0;background:none;color:var(--ds-color-text-subtle);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0}
@@ -73,7 +73,7 @@ body.chat-open .chat-panel{display:flex}
 /* step progress: 「3/4」 and a short thin bar */
 .chat-card .cp{display:inline-flex;align-items:center;gap:6px;margin-left:8px;color:var(--ds-color-text-subtle);font-size:12px;font-variant-numeric:tabular-nums}
 .chat-card .cp .trk{display:flex;gap:2px;width:56px}
-.chat-card .cp .trk i{flex:1;height:2px;border-radius:1px;background:var(--ds-color-border-subtlest)}
+.chat-card .cp .trk i{flex:1;height:2px;border-radius:1px;background:var(--ds-color-bg-neutral-subtle)}
 .chat-card .cp .trk i.d{background:var(--ds-color-border-strong)}
 .chat-card .cp .trk i.c{background:var(--ds-color-text-subtle)}
 .chat-card .cst{margin:4px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:2px 12px;white-space:normal}
@@ -125,7 +125,7 @@ body.chat-open .chat-panel{display:flex}
 .av{width:24px;height:24px;flex:none;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;font-weight:600;margin-right:2px}
 .av.lead{background:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse)}
 .av.me{background:var(--ds-color-bg-neutral-subtle);color:var(--ds-color-text-base)}
-.av.wk{background:var(--ds-color-bg-base);color:var(--ds-color-text-base);border:1px solid var(--ds-color-border-base)}
+.av.wk{background:var(--ds-color-surface-overlay);color:var(--ds-color-text-base);border:1px solid var(--ds-color-border-base)}
 .grp>.msg.lead,.grp>.wl,.grp>.shim{margin-left:32px}
 /* the lead's answer to my word: no line above it, so the two read as one pair; mail that came between is one folded line */
 .grp.reply,.grp.mid{border-top:0;padding-top:0;margin-top:-8px}
@@ -137,12 +137,12 @@ body.chat-open .chat-panel{display:flex}
 .midb[aria-expanded=true] .ar{transform:rotate(90deg)}
 .midb time{font-size:12px;color:var(--ds-color-text-subtlest)}
 /* card chip: number + short title, opens that card's talk; no colour per card */
-.chat .cc{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 6px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-base);font:inherit;font-size:12px;line-height:16px;color:var(--ds-color-text-base);cursor:pointer;white-space:nowrap;max-width:200px;min-width:0}
+.chat .cc{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 6px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);background:var(--ds-color-surface-overlay);font:inherit;font-size:12px;line-height:16px;color:var(--ds-color-text-base);cursor:pointer;white-space:nowrap;max-width:200px;min-width:0}
 .chat .cc b{font-weight:600;color:var(--ds-color-text-strong)}
 .chat .cc span{overflow:hidden;text-overflow:ellipsis}
 .chat .cc:hover{background:var(--ds-color-fill-subtle-hover)}
 .chat .cc.all{cursor:default}
-.chat .cc.all:hover{background:var(--ds-color-bg-base)}
+.chat .cc.all:hover{background:var(--ds-color-surface-overlay)}
 .msg{display:flex;flex-direction:column;min-width:0}
 .msg.me{align-items:flex-end;gap:6px}
 .msg.me .bub{max-width:85%;background:var(--ds-color-bg-subtle);border-radius:var(--ds-shape-radius-150);padding:10px 14px;font-size:14px;line-height:22px;color:var(--ds-color-text-strong);white-space:pre-wrap;overflow-wrap:anywhere}
@@ -150,7 +150,7 @@ body.chat-open .chat-panel{display:flex}
 .msg .st{font-size:12px;line-height:16px;color:var(--ds-color-text-subtlest);display:flex;align-items:center;gap:6px}
 .msg .st.bad{color:var(--ds-color-text-danger)}
 .msg.sending .bub{opacity:.6}
-.msg.failed .bub{background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-danger)}
+.msg.failed .bub{background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-danger)}
 .msg .pics{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
 .msg .pics a{display:block;border-radius:var(--ds-shape-radius-100);overflow:hidden;border:1px solid var(--ds-color-border-subtle)}
 .msg .pics img{display:block;max-width:200px;max-height:160px;object-fit:cover}
@@ -158,11 +158,11 @@ body.chat-open .chat-panel{display:flex}
 .msg.lead{gap:8px;font-size:14px;line-height:24px;color:var(--ds-color-text-strong)}
 /* 팀원 지시 · 보고: one 36 row each inside a bordered group, opens in place */
 .wl{display:flex;flex-direction:column;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);overflow:hidden}
-.wr{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;font:inherit;font-size:13px;line-height:18px;color:var(--ds-color-text-base);background:var(--ds-color-bg-base);border:0;width:100%;text-align:left;cursor:pointer}
+.wr{display:flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;font:inherit;font-size:13px;line-height:18px;color:var(--ds-color-text-base);background:var(--ds-color-surface-overlay);border:0;width:100%;text-align:left;cursor:pointer}
 .wr+.wr,.wb+.wr{border-top:1px solid var(--ds-color-border-subtlest)}
 /* rows sit inside a clipped list box: the focus ring goes inside the row so all four sides show */
 .wr:focus-visible,.midb:focus-visible{outline-offset:-2px}
-.wr.done .ar{color:var(--ds-color-success-600)}
+.wr.done .ar{color:var(--ds-color-category-green)}
 .wr.done[aria-expanded=true] .ar{transform:none}
 .wr:hover{background:var(--ds-color-fill-subtle-hover)}
 .wr .ar{color:var(--ds-color-text-subtlest);flex:none;display:inline-flex;transition:transform var(--ds-motion-duration-fast)}
@@ -171,7 +171,7 @@ body.chat-open .chat-panel{display:flex}
 .wr .s b{font-weight:600;color:var(--ds-color-text-strong);margin-right:6px}
 .wr .s b:empty{display:none}
 .wr time{flex:none;font-size:12px;color:var(--ds-color-text-subtlest)}
-.wb{padding:0 12px 12px 36px;font-size:13px;line-height:20px;color:var(--ds-color-text-base);background:var(--ds-color-bg-base);white-space:pre-wrap;overflow-wrap:anywhere}
+.wb{padding:0 12px 12px 36px;font-size:13px;line-height:20px;color:var(--ds-color-text-base);background:var(--ds-color-surface-overlay);white-space:pre-wrap;overflow-wrap:anywhere}
 /* 팀장이 답을 쓰는 중: one shimmering line */
 .shim{font-size:14px;line-height:24px;background:linear-gradient(90deg,var(--ds-color-text-subtle) 40%,var(--ds-color-text-disabled) 50%,var(--ds-color-text-subtle) 60%);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:chshim 2s linear infinite}
 @keyframes chshim{from{background-position:100% 0}to{background-position:-100% 0}}
@@ -195,10 +195,10 @@ body.chat-open .chat-panel{display:flex}
 .md.dec{border-top:1px solid var(--ds-color-border-subtlest);padding-top:10px}
 .md.dec>p:first-child{font-weight:600;margin-bottom:4px}
 .md.dec:first-child{border-top:0;padding-top:0}
-.newmsg{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);font:inherit;font-size:12px;height:28px;padding:0 12px;border-radius:14px;border:1px solid var(--ds-color-border-subtle);background:var(--ds-color-bg-base);color:var(--ds-color-text-base);box-shadow:var(--ds-effect-shadow-sm);cursor:pointer;z-index:2;display:inline-flex;align-items:center;gap:4px}
+.newmsg{position:absolute;left:50%;bottom:150px;transform:translateX(-50%);font:inherit;font-size:12px;height:28px;padding:0 12px;border-radius:14px;border:1px solid var(--ds-color-border-subtle);background:var(--ds-color-surface-overlay);color:var(--ds-color-text-base);box-shadow:var(--ds-effect-shadow-sm);cursor:pointer;z-index:2;display:inline-flex;align-items:center;gap:4px}
 /* composer (폴라): radius 16, border-subtle, shadow-sm; + and send as round buttons; where it goes as a card chip */
 .chat-compose{flex:none;padding:8px 16px 12px;background:var(--ds-color-bg-base)}
-.chat-compose .box{border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-200);box-shadow:var(--ds-effect-shadow-sm);background:var(--ds-color-bg-base);padding:6px}
+.chat-compose .box{border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-200);box-shadow:var(--ds-effect-shadow-sm);background:var(--ds-color-surface-overlay);padding:6px}
 .chat-compose .box:focus-within{border-color:var(--ds-color-border-base)}
 .chat-compose.drop .box{border-color:var(--ds-color-border-focus);border-style:dashed}
 .chat-compose textarea{display:block;width:100%;border:0;outline:none;resize:none;font:inherit;font-size:14px;line-height:22px;padding:6px 8px;background:none;color:var(--ds-color-text-strong);max-height:160px;min-height:44px}
@@ -209,7 +209,7 @@ body.chat-open .chat-panel{display:flex}
 .chat-compose .to .cc{cursor:default;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .chat-compose .to .x{border:0;background:none;color:var(--ds-color-text-subtlest);cursor:pointer;padding:0 4px;font-size:14px;line-height:1;border-radius:4px}
 .chat-compose .to .x:hover{color:var(--ds-color-text-strong)}
-.chat .rb{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ds-color-border-base);background:var(--ds-color-bg-base);color:var(--ds-color-text-base);padding:0;flex:none;cursor:pointer}
+.chat .rb{width:32px;height:32px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ds-color-border-base);background:var(--ds-color-surface-overlay);color:var(--ds-color-text-base);padding:0;flex:none;cursor:pointer}
 .chat .rb:hover{background:var(--ds-color-fill-subtle-hover)}
 .chat .rb.send{border-color:transparent;background:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse)}
 .chat .rb.send:hover{background:var(--ds-color-fill-strong-hover)}
@@ -220,7 +220,7 @@ body.chat-open .chat-panel{display:flex}
 .pic img{width:100%;height:100%;object-fit:cover;display:block}
 .pic.up img{opacity:.45}
 .pic .x{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:0;background:rgba(17,24,39,.75);color:var(--ds-color-text-on-fill);font-size:12px;line-height:20px;padding:0;cursor:pointer}
-.pic .w{position:absolute;left:0;right:0;bottom:0;font-size:11px;text-align:center;background:rgba(255,255,255,.85);color:var(--ds-color-text-subtle)}
+.pic .w{position:absolute;left:0;right:0;bottom:0;font-size:11px;text-align:center;background:color-mix(in srgb,var(--ds-color-surface-overlay) 85%,transparent);color:var(--ds-color-text-subtle)}
 .chat-hint{font-size:12px;line-height:16px;color:var(--ds-color-text-subtlest);padding:8px 4px 0}
 .chat-hint.err{color:var(--ds-color-text-danger)}
 @media (prefers-reduced-motion:reduce){.chat *,.chat{transition:none!important;animation:none!important;scroll-behavior:auto!important}.shim{-webkit-text-fill-color:var(--ds-color-text-subtle)}}
@@ -302,20 +302,20 @@ body.chat-resizing iframe{pointer-events:none}
 
 /* a card's mark beside the speaker: its member's penguin (head only) and number */
 .cc.pf{gap:4px;padding:0 7px 0 2px;height:22px;border-radius:11px}
-.cc.pf i,.chat-filt .pfi{width:20px;height:20px;border-radius:50%;background-color:var(--ds-color-bg-subtle);background-size:170%;background-position:50% 66%;background-repeat:no-repeat;flex:none}
+.cc.pf i,.chat-filt .pfi{width:20px;height:20px;border-radius:50%;background-color:var(--board-face);background-size:170%;background-position:50% 66%;background-repeat:no-repeat;flex:none}
 .pfa{color:var(--ds-color-text-subtlest);font-size:13px;margin:0 -2px}
 .grp.me .pfa{display:none}
 .chat-filt .pfi{width:20px;height:20px;margin-left:-6px}
 .chat-filt .cc:has(.pfi){padding:0 8px 0 4px;gap:4px}
 /* a card room's worker: its penguin as the avatar of its answers and in 「보낼 곳」 */
-.av.pg{background:var(--ds-color-bg-base) center/contain no-repeat;border:1px solid var(--ds-color-border-base)}
+.av.pg{background:var(--ds-color-surface-overlay) center/contain no-repeat;border:1px solid var(--ds-color-border-base)}
 .to-wk{display:inline-flex;align-items:center;gap:4px;margin-right:6px}
 .to-wk i{width:18px;height:18px;flex:none;background:center/contain no-repeat}
 
 /* 정할 것 picker: choices as outline buttons, the picked one with a strong border; 미결정 dashed */
 .pk{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .pk .po{display:flex;align-items:stretch;gap:6px}
-.pk .pb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);background:var(--ds-color-bg-base);font:inherit;text-align:left;cursor:pointer}
+.pk .pb{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 12px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);background:var(--ds-color-surface-overlay);font:inherit;text-align:left;cursor:pointer}
 .pk .pb:hover{border-color:var(--ds-color-border-strong)}
 .pk .pb:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
 .pk .pb[aria-pressed=true]{border-color:var(--ds-color-fill-strong);box-shadow:inset 0 0 0 1px var(--ds-color-fill-strong)}
@@ -368,11 +368,11 @@ body.chat-resizing iframe{pointer-events:none}
 .pic .dn b{font-size:12px;color:var(--ds-color-text-strong)}
 .pic.up .dn{opacity:.45}
 .hvs{display:flex;flex-direction:column;gap:6px}
-.hv{display:block;width:100%;max-width:360px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);overflow:hidden;background:var(--ds-color-bg-base);text-decoration:none;color:inherit}
+.hv{display:block;width:100%;max-width:360px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);overflow:hidden;background:var(--ds-color-surface-overlay);text-decoration:none;color:inherit}
 .msg .pics .hv{width:280px}
 .hv:hover{border-color:var(--ds-color-border-base)}
 .hvf{display:block;position:relative;height:200px;overflow:hidden;background:#fff;pointer-events:none}
-.hvf iframe{position:absolute;left:0;top:0;width:1024px;height:600px;border:0;transform-origin:0 0;transform:scale(.35);background:#fff}
+.hvf iframe{position:absolute;left:0;top:0;width:1024px;height:600px;border:0;transform-origin:0 0;transform:scale(.35);background:#fff;color-scheme:light}
 .hvn{display:block;padding:4px 10px;font-size:12px;line-height:18px;color:var(--ds-color-text-subtle);border-top:1px solid var(--ds-color-border-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 팀원 작업 기록 (카드 방): 메일 · 답 사이에 낀 도구 묶음 줄과 그림 미리보기 줄. 앞 말에 붙여 선 없이 작게 */
 .grp.wkg{gap:4px}
@@ -384,8 +384,8 @@ body.chat-resizing iframe{pointer-events:none}
 .chat-card .ci.cq .st,.chat-card .ci.cask .st{flex:none}
 /* each 정할 것 item stands apart: its own light box, a gap between (user 12-22: 「정할 것 끼리 구분감이 좀 들었으면 좋겠어」) */
 .md.dec>ol{list-style:none;padding-left:0;margin:0;counter-reset:dq;display:flex;flex-direction:column;gap:8px}
-.md.dec>ol>li{counter-increment:dq;position:relative;padding:10px 12px 10px 36px;border:1px solid var(--ds-color-border-subtle);border-radius:8px;background:var(--ds-color-bg-subtle,#F7F8FA)}
-.md.dec>ol>li::before{content:counter(dq);position:absolute;left:12px;top:10px;width:18px;height:18px;border-radius:50%;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);font-size:11px;line-height:16px;text-align:center;font-weight:600;color:var(--ds-color-text-strong)}
+.md.dec>ol>li{counter-increment:dq;position:relative;padding:10px 12px 10px 36px;border:1px solid var(--ds-color-border-subtle);border-radius:8px;background:var(--ds-color-bg-subtle)}
+.md.dec>ol>li::before{content:counter(dq);position:absolute;left:12px;top:10px;width:18px;height:18px;border-radius:50%;background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-base);font-size:11px;line-height:16px;text-align:center;font-weight:600;color:var(--ds-color-text-strong)}
 .md.dec>ol>li+li{margin-top:0}
 /* 정할 것 (결정함 · 카드 방 머리, chat.js decHtml): question · one button per choice (picture above when there is one) ·
    근거 · 비교 보기 · 「A로 정하기」 · one-line other answer */
@@ -399,7 +399,7 @@ body.chat-resizing iframe{pointer-events:none}
 .dzt img{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}
 .dzt:hover{border-color:var(--ds-color-border-strong)}
 .dzt:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
-.dzb{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 12px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);background:var(--ds-color-bg-base);font:inherit;text-align:left;cursor:pointer;color:var(--ds-color-text-base)}
+.dzb{flex:1;min-width:0;display:flex;align-items:center;gap:8px;min-height:36px;padding:6px 12px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);background:var(--ds-color-surface-overlay);font:inherit;text-align:left;cursor:pointer;color:var(--ds-color-text-base)}
 .dzb:hover{border-color:var(--ds-color-fill-strong);background:var(--ds-color-bg-subtle)}
 .dzb:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
 .dzb:disabled{opacity:.5;cursor:default}
@@ -429,6 +429,19 @@ body.chat-resizing iframe{pointer-events:none}
 .dzc.rec .dzt{border-color:var(--ds-color-fill-strong);box-shadow:inset 0 0 0 1px var(--ds-color-fill-strong)}
 .dzt .bdg.rec{background:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse)}
 /* each decision stands apart like the talk's 정할 것 items (user 12-22): its own light box in the 결정함 and the card head */
-.dz{padding:12px;border:1px solid var(--ds-color-border-subtle);border-radius:8px;background:var(--ds-color-bg-subtle,#F7F8FA)}
+.dz{padding:12px;border:1px solid var(--ds-color-border-subtle);border-radius:8px;background:var(--ds-color-bg-subtle)}
 .chat-mlist .mrow{border-bottom:0;padding:10px 20px}
-.dz .dzb,.dz .dzi input{background:var(--ds-color-bg-base)}
+.dz .dzb,.dz .dzi input{background:var(--ds-color-surface-overlay)}
+/* the dark: a black penguin stands on a lighter disc, a badge over a (white) picture stays black */
+html[data-theme="dark"] :is(.av.pg,.to-wk i){background-color:var(--board-face);border-radius:50%}
+html[data-theme="dark"] .dzt .bdg.rec{background:var(--ds-color-neutral-950);color:var(--ds-color-neutral-0)}
+/* a see-through picture keeps the white it was drawn for */
+html[data-theme="dark"] :is(.pic,.pics,.dzt,.lv-imgs) img{background:#fff}
+/* white is only for the button that decides: the lead's disc and the picked filter are grey in the dark */
+html[data-theme="dark"] .av.lead{background:var(--ds-color-neutral-700);color:var(--ds-color-neutral-0);box-shadow:0 0 0 1px var(--ds-color-border-strong)}
+html[data-theme="dark"] .chat-filt .cc[aria-pressed=true]{background:var(--ds-color-neutral-700);border-color:var(--ds-color-border-strong);color:var(--ds-color-neutral-0)}
+html[data-theme="dark"] .chat-filt .cc[aria-pressed=true]:hover{background:var(--ds-color-neutral-600)}
+/* the recommended picture is white like its line: a black line between them keeps the mark */
+html[data-theme="dark"] .dzc.rec .dzt img{outline:2px solid var(--ds-color-neutral-950);outline-offset:-2px}
+html[data-theme="dark"] :is(.dzc:not(.rec) .dzb:not(:hover),.dzi input:not(:focus)){border-color:var(--ds-color-border-base)}
+html[data-theme="dark"] .chat .rb.send:disabled{background:var(--ds-color-neutral-700);color:var(--ds-color-text-subtlest)}

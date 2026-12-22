@@ -3,11 +3,14 @@
 #   board.sh status <card> "[step] one line"   progress; a [step] tag that the card's kind has moves the card there
 #   board.sh done   <card> "result"            finished: the card moves to 병합 대기 and the lead is told
 #   board.sh ask    <card> "question"          a question for the lead (shown on the card and delivered to the lead)
+#   board.sh doctor                            is everything connected? one line per link (exit 1: a needed one is not)
+#   board.sh lead                              run in the lead's window (orca mode): records it as the lead's
 # The reporter's name is BOARD_WHO, otherwise the git worktree folder (or the current folder) it runs in.
 # The board is BOARD_URL, otherwise http://127.0.0.1:<port in config.json beside this file, default 7050>.
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
-usage() { sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//' >&2; exit 2; }
+case "${1:-}" in doctor|lead) exec python3 "$HERE/connect.py" "$@";; esac
 [ $# -ge 3 ] || usage
 TYPE="$1"; CARD="$2"; shift 2; TEXT="$*"
 case "$TYPE" in status|done|ask) ;; *) usage;; esac

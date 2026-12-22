@@ -24,13 +24,13 @@ function drawGraph(root,d,L,SG){
   function env(name){if(seenE[name])return;seenE[name]=1;var w=ENVS.some(function(e){return e.name===name&&e.waits}),st=w?(d.now&&d.now.steps||[]):[];var done=!st.length||st.every(function(s){return s.done});
     var dep=deploys.filter(function(it){return it.env===name}).map(function(it){return '<div class="dep">'+it.no+' '+esc(it.title)+'</div>'}).join("");
     enN.push({id:"e:"+name,o:EN.indexOf(name),cls:done?"ok":"run",html:'<b>'+esc(name)+'</b>'+(w&&!done?'<span>release 판 기다림</span>':'')+dep})}
-  function branch(b){if(seenB[b])return;seenB[b]=1;brN.push({id:"b:"+b,o:BR(b),cls:"",html:'<b>'+esc(b)+'</b>'});var e=envOf(b);if(e){env(e.name);edges.push(["b:"+b,"e:"+e.name,"#9ca3af"])}}
+  function branch(b){if(seenB[b])return;seenB[b]=1;brN.push({id:"b:"+b,o:BR(b),cls:"",html:'<b>'+esc(b)+'</b>'});var e=envOf(b);if(e){env(e.name);edges.push(["b:"+b,"e:"+e.name,"var(--ds-color-chart-bar-neutral-pressed)"])}}
   var ids={};tasks.forEach(function(it){(it.pr||[]).forEach(function(n){ids[n]=1})});Object.keys(prs).forEach(function(n){ids[n]=1});
   Object.keys(ids).forEach(function(n){var p=prs[n]||{title:"(닫힘 · 합쳐짐)",dest:"",check:""},bad=/실패|멈춤/.test(p.check),ok=p.check==="검사 통과";
     prN.push({id:"p:"+n,o:(p.dest?BR(p.dest):2)*1e5-n,cls:bad?"block":ok?"ok":p.check?"run":"",html:'<b>#'+esc(n)+'</b><span class="k">'+(p.check?'<span class="bd'+(bad?" danger":"")+'">'+esc(p.check)+'</span>':'')+(p.dest?'→ '+esc(p.dest):'')+'</span><span>'+esc(p.title)+'</span>'});
-    if(p.dest){branch(p.dest);edges.push(["p:"+n,"b:"+p.dest,ok?"#9ca3af":"#9ca3af"])}});
+    if(p.dest){branch(p.dest);edges.push(["p:"+n,"b:"+p.dest,ok?"var(--ds-color-chart-bar-neutral-pressed)":"var(--ds-color-chart-bar-neutral-pressed)"])}});
   var inDev=tasks.filter(function(it){return shipped(it)&&!(it.pr||[]).length});
-  if(inDev.length){prN.push({id:"p:indev",o:1.5e5,cls:"ok",html:'<b>합침</b><span>이미 '+esc(mainB)+' 에 들어간 일 '+inDev.length+'건</span>'});branch(mainB);edges.push(["p:indev","b:"+mainB,"#9ca3af"])}
+  if(inDev.length){prN.push({id:"p:indev",o:1.5e5,cls:"ok",html:'<b>합침</b><span>이미 '+esc(mainB)+' 에 들어간 일 '+inDev.length+'건</span>'});branch(mainB);edges.push(["p:indev","b:"+mainB,"var(--ds-color-chart-bar-neutral-pressed)"])}
   [prN,brN,enN].forEach(function(a){a.sort(function(x,y){return x.o-y.o})});
   var po={};prN.forEach(function(n,i){po[n.id]=i});
   tasks.sort(function(a,b){return held(b)-held(a)||b.no-a.no}); // waiting on the person first
@@ -50,8 +50,8 @@ function drawGraph(root,d,L,SG){
       var sm=i<cur?(t?hm(t):""):i===cur?(bad?"내 차례":first?"시작 전":idle?"기다림":(t?hm(t)+"부터":"하는 중")):"";
       return '<div class="s '+c+'"'+(i===STEPS.length-1?' data-id="s:'+it.no+'"':'')+'><span class="o"></span><em>'+esc(s)+'</em>'+(sm?'<small'+(i===cur&&bad?' class="h"':'')+'>'+esc(sm)+'</small>':'')+'</div>'}).join("")+
       new Array(Math.max(0,width-STEPS.length)+1).join('<div class="s gap"><span class="o"></span><em>-</em></div>')+'</div>';
-    (it.pr||[]).forEach(function(n){edges.push(["s:"+it.no,"p:"+n,cur>=STEPS.length-1?"#9ca3af":"#d1d5db"])});
-    if(merged&&!(it.pr||[]).length)edges.push(["s:"+it.no,"p:indev","#9ca3af"])});
+    (it.pr||[]).forEach(function(n){edges.push(["s:"+it.no,"p:"+n,cur>=STEPS.length-1?"var(--ds-color-chart-bar-neutral-pressed)":"var(--ds-color-border-base)"])});
+    if(merged&&!(it.pr||[]).length)edges.push(["s:"+it.no,"p:indev","var(--ds-color-chart-bar-neutral-pressed)"])});
   function stack(a){return a.map(function(n){return '<div class="n '+n.cls+'" data-id="'+esc(n.id)+'">'+n.html+'</div>'}).join("")||'<div class="sub">없음</div>'}
   root.querySelector(".ggrid").innerHTML='<div><div class="colh">할 일</div><div class="rows">'+(col0||'<div class="sub">없음</div>')+'</div></div><div><div class="colh">단계</div><div class="rows">'+col1+'</div></div>'+
     '<div><div class="colh">PR</div>'+stack(prN)+'</div><div><div class="colh">가지</div>'+stack(brN)+'</div><div><div class="colh">배포 환경</div>'+stack(enN)+'</div>';

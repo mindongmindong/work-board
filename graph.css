@@ -5,12 +5,12 @@
  /* primitive */
  --ds-color-neutral-0:#ffffff;--ds-color-neutral-25:#fcfdfd;--ds-color-neutral-50:#f9fafb;--ds-color-neutral-100:#f3f4f6;--ds-color-neutral-200:#e5e7eb;
  --ds-color-neutral-300:#d1d5db;--ds-color-neutral-400:#9ca3af;--ds-color-neutral-500:#6b7280;--ds-color-neutral-600:#4b5563;--ds-color-neutral-700:#374151;
- --ds-color-neutral-800:#1f2937;--ds-color-neutral-850:#182030;--ds-color-neutral-900:#111827;--ds-color-neutral-950:#030712;
- --ds-color-brand-50:#eff6ff;--ds-color-brand-100:#dbeafe;--ds-color-brand-200:#bfdbfe;--ds-color-brand-500:#3b82f6;--ds-color-brand-600:#2563eb;--ds-color-brand-700:#1d4ed8;--ds-color-brand-900:#1e3a8a;
- --ds-color-success-50:#eefaf1;--ds-color-success-100:#daf4e1;--ds-color-success-500:#27a644;--ds-color-success-600:#1f8d39;--ds-color-success-700:#17712e;
- --ds-color-warning-50:#fff7e8;--ds-color-warning-100:#feedd0;--ds-color-warning-500:#c68a1e;--ds-color-warning-600:#9a6b16;--ds-color-warning-900:#3d2a0a;
- --ds-color-danger-50:#fff2f4;--ds-color-danger-100:#ffe4e8;--ds-color-danger-500:#d7475f;--ds-color-danger-600:#b52f47;--ds-color-danger-900:#4d121e;
- --ds-color-purple-50:#faf5ff;--ds-color-purple-500:#a855f7;--ds-color-purple-700:#7e22ce;
+ --ds-color-neutral-800:#1f2937;--ds-color-neutral-850:#182030;--ds-color-neutral-900:#111827;--ds-color-neutral-925:#0a0f1f;--ds-color-neutral-950:#030712;
+ --ds-color-brand-50:#eff6ff;--ds-color-brand-100:#dbeafe;--ds-color-brand-200:#bfdbfe;--ds-color-brand-300:#93c5fd;--ds-color-brand-400:#60a5fa;--ds-color-brand-500:#3b82f6;--ds-color-brand-600:#2563eb;--ds-color-brand-700:#1d4ed8;--ds-color-brand-900:#1e3a8a;
+ --ds-color-success-50:#eefaf1;--ds-color-success-100:#daf4e1;--ds-color-success-300:#85d59e;--ds-color-success-400:#4eb867;--ds-color-success-500:#27a644;--ds-color-success-600:#1f8d39;--ds-color-success-700:#17712e;--ds-color-success-900:#0c451b;
+ --ds-color-warning-50:#fff7e8;--ds-color-warning-100:#feedd0;--ds-color-warning-300:#f6be67;--ds-color-warning-500:#c68a1e;--ds-color-warning-600:#9a6b16;--ds-color-warning-900:#3d2a0a;
+ --ds-color-danger-50:#fff2f4;--ds-color-danger-100:#ffe4e8;--ds-color-danger-300:#ff9aa8;--ds-color-danger-500:#d7475f;--ds-color-danger-600:#b52f47;--ds-color-danger-900:#4d121e;
+ --ds-color-purple-50:#faf5ff;--ds-color-purple-300:#d8b4fe;--ds-color-purple-500:#a855f7;--ds-color-purple-700:#7e22ce;--ds-color-purple-900:#581c87;
  /* text */
  --ds-color-text-strong:var(--ds-color-neutral-950);--ds-color-text-base:var(--ds-color-neutral-800);--ds-color-text-subtle:var(--ds-color-neutral-600);
  --ds-color-text-subtlest:var(--ds-color-neutral-500);--ds-color-text-disabled:var(--ds-color-neutral-400);--ds-color-text-inverse:var(--ds-color-neutral-50);
@@ -29,6 +29,8 @@
  --ds-color-overlay-black-060:rgba(0,0,0,.6);--ds-color-bg-dim:var(--ds-color-overlay-black-060);
  --ds-color-bg-base:var(--ds-color-neutral-0);--ds-color-bg-subtlest:var(--ds-color-neutral-50);--ds-color-bg-subtle:var(--ds-color-neutral-100);
  --ds-color-bg-window:var(--ds-color-neutral-100);--ds-color-bg-neutral-subtle:var(--ds-color-neutral-100);--ds-color-bg-inverse:var(--ds-color-neutral-950);
+ --ds-color-surface-overlay:var(--ds-color-neutral-0);--ds-color-chart-bar-neutral:var(--ds-color-neutral-200);--ds-color-chart-bar-neutral-pressed:var(--ds-color-neutral-400);
+ --ds-color-category-green:var(--ds-color-success-600);
  --ds-color-bg-brand-subtle:var(--ds-color-brand-50);--ds-color-bg-success-subtle:var(--ds-color-success-50);--ds-color-bg-warning-subtle:var(--ds-color-warning-50);
  --ds-color-bg-danger-subtle:var(--ds-color-danger-50);--ds-color-bg-purple-subtle:var(--ds-color-purple-50);--ds-color-bg-purple-base:var(--ds-color-purple-500);
  /* fill */
@@ -49,6 +51,42 @@
  --ds-effect-shadow-lg:0 20px 40px -8px rgba(3,7,18,.14),0 8px 16px -4px rgba(3,7,18,.08);
  --ds-motion-duration-fast:150ms;--ds-motion-duration-normal:200ms;--ds-motion-easing-standard:cubic-bezier(.2,0,0,1);
 }
+/* the dark values, copied the same way from the product's [data-theme='dark'] (theme.js sets data-theme). In the dark a
+   card or a floating window is lighter than the page (surface-overlay 850 over bg-base 950), so cards use
+   --ds-color-surface-overlay, which is the same white as bg-base in the light. */
+html[data-theme="dark"]{color-scheme:dark;
+ --ds-color-text-strong:var(--ds-color-neutral-0);--ds-color-text-base:var(--ds-color-neutral-100);--ds-color-text-subtle:var(--ds-color-neutral-300);
+ --ds-color-text-subtlest:var(--ds-color-neutral-400);--ds-color-text-disabled:var(--ds-color-neutral-500);--ds-color-text-inverse:var(--ds-color-neutral-950);
+ --ds-color-text-link:var(--ds-color-brand-300);--ds-color-text-brand:var(--ds-color-brand-300);--ds-color-text-brand-strong:var(--ds-color-brand-100);
+ --ds-color-text-success:var(--ds-color-success-300);--ds-color-text-warning:var(--ds-color-warning-300);--ds-color-text-warning-strong:var(--ds-color-warning-100);
+ --ds-color-text-danger:var(--ds-color-danger-300);--ds-color-text-danger-strong:var(--ds-color-danger-100);--ds-color-text-purple:var(--ds-color-purple-300);
+ --ds-color-border-subtlest:var(--ds-color-neutral-800);--ds-color-border-subtle:var(--ds-color-neutral-700);--ds-color-border-base:var(--ds-color-neutral-600);
+ --ds-color-border-strong:var(--ds-color-neutral-500);--ds-color-border-focus:var(--ds-color-neutral-50);
+ --ds-color-border-brand:color-mix(in srgb,var(--ds-color-brand-500) 28%,transparent);
+ --ds-color-bg-dim:rgba(0,0,0,.75);--ds-color-bg-base:var(--ds-color-neutral-950);--ds-color-bg-subtlest:var(--ds-color-neutral-925);--ds-color-bg-subtle:var(--ds-color-neutral-900);
+ --ds-color-bg-window:var(--ds-color-neutral-950);--ds-color-bg-neutral-subtle:var(--ds-color-neutral-700);--ds-color-bg-inverse:var(--ds-color-neutral-50);
+ --ds-color-surface-overlay:var(--ds-color-neutral-850);--ds-color-chart-bar-neutral:var(--ds-color-neutral-700);--ds-color-chart-bar-neutral-pressed:var(--ds-color-neutral-500);
+ --ds-color-category-green:var(--ds-color-success-400);
+ --ds-color-bg-brand-subtle:var(--ds-color-brand-900);--ds-color-bg-success-subtle:var(--ds-color-success-900);--ds-color-bg-warning-subtle:var(--ds-color-warning-900);
+ --ds-color-bg-danger-subtle:var(--ds-color-danger-900);--ds-color-bg-purple-subtle:var(--ds-color-purple-900);
+ --ds-color-fill-subtle-hover:rgba(255,255,255,.05);--ds-color-fill-subtle-pressed:rgba(255,255,255,.10);
+ --ds-color-fill-base:var(--ds-color-neutral-800);--ds-color-fill-base-hover:var(--ds-color-neutral-700);--ds-color-fill-base-pressed:var(--ds-color-neutral-600);
+ --ds-color-fill-strong:var(--ds-color-neutral-50);--ds-color-fill-strong-hover:var(--ds-color-neutral-300);--ds-color-fill-strong-pressed:var(--ds-color-neutral-400);
+ --ds-color-fill-disabled-subtle:var(--ds-color-neutral-900);
+ --ds-color-fill-brand-pressed:var(--ds-color-brand-400);--ds-color-fill-brand-subtle-hover:var(--ds-color-brand-900);
+ --ds-color-fill-success-subtle-hover:var(--ds-color-success-900);--ds-color-fill-warning-subtle-hover:var(--ds-color-warning-900);--ds-color-fill-danger-subtle-hover:var(--ds-color-danger-900);
+ --ds-effect-shadow-sm:0 1px 3px -1px rgba(0,0,0,.24);
+ --ds-effect-shadow-md:0 8px 24px -4px rgba(0,0,0,.32),0 4px 8px -2px rgba(0,0,0,.24);
+ --ds-effect-shadow-lg:0 20px 40px -8px rgba(0,0,0,.48),0 8px 16px -4px rgba(0,0,0,.32);
+}
+/* the board's own values where one light token needs two dark ones: a grey row or box on a card (light bg-subtle), the
+   mat behind a picture shown alone, hover on an inverse bar, the disc behind a (black) penguin's face,
+   the canvas dots (quieter in the dark, small text lies on them) */
+:root{--board-on-card:var(--ds-color-bg-subtle);--board-mat:#f4f4f5;--board-inverse-hover:rgba(255,255,255,.12);--board-face:var(--ds-color-bg-subtle);--board-dot:var(--ds-color-border-base)}
+html[data-theme="dark"]{--board-on-card:var(--ds-color-neutral-925);--board-mat:var(--ds-color-bg-subtle);--board-inverse-hover:rgba(0,0,0,.10);--board-face:var(--ds-color-neutral-600);--board-dot:var(--ds-color-border-subtle)}
+html[data-theme="dark"] ::placeholder{color:var(--ds-color-text-subtlest);opacity:1}
+/* no transition while the colours change (theme.js), so nothing fades from one theme to the other */
+[data-theme-switching],[data-theme-switching]::before,[data-theme-switching]::after,[data-theme-switching] *,[data-theme-switching] *::before,[data-theme-switching] *::after{transition:none!important}
 :focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
 /* graph view parts, shared by index.html (on the canvas) and graph.html: white cards with the DS line, steps as a neutral
    stepper (past grey, now black, next open), one colour only for what waits on the person (warning) or a failed check */
@@ -57,7 +95,7 @@
 .gwrap .ggrid{position:relative;display:grid;grid-template-columns:240px auto 184px 120px 136px;column-gap:32px;align-items:start}
 .gwrap .colh{font-size:12px;line-height:16px;color:var(--ds-color-text-subtlest);font-weight:500;height:28px}
 .gwrap .rows{display:flex;flex-direction:column;gap:8px}
-.gwrap .task{height:64px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);padding:8px 12px;display:flex;flex-direction:column;justify-content:center;gap:2px;background:var(--ds-color-bg-base);overflow:hidden;cursor:pointer}
+.gwrap .task{height:64px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);padding:8px 12px;display:flex;flex-direction:column;justify-content:center;gap:2px;background:var(--ds-color-surface-overlay);overflow:hidden;cursor:pointer}
 .gwrap .task:hover{border-color:var(--ds-color-border-base)}
 .gwrap .task.sel{border-color:var(--ds-color-border-focus)}
 .gwrap .task .t{font-size:14px;line-height:20px;color:var(--ds-color-text-strong);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -69,17 +107,17 @@
 .gwrap .sp2 .s{width:76px;flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;position:relative}
 .gwrap .sp2 .s::before{content:"";position:absolute;top:6px;left:-50%;right:50%;height:1px;background:var(--ds-color-border-base)}
 .gwrap .sp2 .s:first-child::before{display:none}
-.gwrap .sp2 .s.d::before,.gwrap .sp2 .s.c::before{background:var(--ds-color-neutral-400)}
+.gwrap .sp2 .s.d::before,.gwrap .sp2 .s.c::before{background:var(--ds-color-chart-bar-neutral-pressed)}
 .gwrap .sp2 .s.gap{visibility:hidden}
-.gwrap .o,.glegend .o{width:13px;height:13px;border-radius:50%;border:1px solid var(--ds-color-border-strong);background:var(--ds-color-bg-base);position:relative;z-index:1;display:inline-block;flex:none}
-.gwrap .d .o,.glegend .o.d{background:var(--ds-color-neutral-400);border-color:var(--ds-color-neutral-400)}
+.gwrap .o,.glegend .o{width:13px;height:13px;border-radius:50%;border:1px solid var(--ds-color-border-strong);background:var(--ds-color-surface-overlay);position:relative;z-index:1;display:inline-block;flex:none}
+.gwrap .d .o,.glegend .o.d{background:var(--ds-color-chart-bar-neutral-pressed);border-color:var(--ds-color-chart-bar-neutral-pressed)}
 .gwrap .c .o,.glegend .o.c{background:var(--ds-color-fill-strong);border-color:var(--ds-color-fill-strong)}
 .gwrap .sp2 em{font-style:normal;font-size:13px;line-height:18px;color:var(--ds-color-text-subtlest);white-space:nowrap}
 .gwrap .sp2 .d em{color:var(--ds-color-text-subtle)}
 .gwrap .sp2 .c em{color:var(--ds-color-text-strong);font-weight:600}
 .gwrap .sp2 small{font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);white-space:nowrap}
 .gwrap .sp2 .c small.h{color:var(--ds-color-text-warning)}
-.gwrap .n{border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-base);padding:8px 12px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);margin-bottom:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.gwrap .n{border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);background:var(--ds-color-surface-overlay);padding:8px 12px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);margin-bottom:8px;display:flex;flex-direction:column;gap:4px;align-items:flex-start}
 .gwrap .n b{font-size:14px;line-height:20px;font-weight:500;color:var(--ds-color-text-strong)}
 .gwrap .n .k{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .gwrap .n .dep{font-size:13px;color:var(--ds-color-text-base)}
@@ -93,19 +131,20 @@
 
 /* DS canvas (canvas.js) for the 그래프 and the 사무실: — bg-subtlest + 20px dot grid, zoom bar top right, minimap bottom right, drag to move */
 .cvw{position:relative;overflow:hidden}
-.cvw .cv{position:absolute;inset:0;overflow:auto;background-color:var(--ds-color-bg-subtlest);background-image:radial-gradient(var(--ds-color-border-base) 1px,transparent 1px);background-size:20px 20px;cursor:grab}
+.cvw .cv{position:absolute;inset:0;overflow:auto;background-color:var(--ds-color-bg-subtlest);background-image:radial-gradient(var(--board-dot) 1px,transparent 1px);background-size:20px 20px;cursor:grab}
 .cvw .cv.pan{cursor:grabbing;user-select:none}
 .cvw .zs{transform-origin:0 0;padding:20px 32px 64px;width:max-content}
-.zb{position:absolute;top:16px;right:16px;z-index:3;height:34px;display:flex;align-items:center;gap:2px;padding:0 4px;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);box-shadow:var(--ds-effect-shadow-md);font-size:13px}
+.zb{position:absolute;top:16px;right:16px;z-index:3;height:34px;display:flex;align-items:center;gap:2px;padding:0 4px;background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);box-shadow:var(--ds-effect-shadow-md);font-size:13px}
 .zb button{border:0;background:none;height:26px;min-width:26px;padding:0 8px;border-radius:var(--ds-shape-radius-075);font-size:13px;color:var(--ds-color-text-base);cursor:pointer;font-variant-numeric:tabular-nums}
 .zb button:hover{background:var(--ds-color-fill-subtle-hover)}
 .zb i{width:1px;height:16px;background:var(--ds-color-border-subtle);margin:0 4px}
-.mm{position:absolute;right:16px;bottom:16px;z-index:3;width:160px;height:120px;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);box-shadow:var(--ds-effect-shadow-md);overflow:hidden;cursor:pointer}
-.mm span{position:absolute;background:var(--ds-color-neutral-200);border-radius:1px}
+.mm{position:absolute;right:16px;bottom:16px;z-index:3;width:160px;height:120px;background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);box-shadow:var(--ds-effect-shadow-md);overflow:hidden;cursor:pointer}
+.mm span{position:absolute;background:var(--ds-color-chart-bar-neutral);border-radius:1px}
 .mm b{position:absolute;border:1.5px solid var(--ds-color-fill-brand);border-radius:2px}
 
 /* a worker's face: the head of its office picture (kinds.js BoardKinds.face), the same look everywhere */
-.face{flex:none;display:inline-block;width:20px;height:20px;border-radius:var(--ds-shape-radius-round);background:var(--ds-color-bg-subtle) no-repeat 50% 62%/230%;vertical-align:-5px}
+.face{flex:none;display:inline-block;width:20px;height:20px;border-radius:var(--ds-shape-radius-round);background:var(--board-face) no-repeat 50% 62%/230%;vertical-align:-5px}
+html[data-theme="dark"] .face{box-shadow:0 0 0 1px var(--ds-color-neutral-500)}
 /* lines from a waiting card to the cards it waits for (deps.js): pale, behind the cards; the hovered card's lines in
    brand colour over them. A target the view does not show gets a small mark on the waiting card instead. */
 :root{--dep-line:var(--ds-color-border-base);--dep-hot:var(--ds-color-fill-brand)}
@@ -114,7 +153,7 @@ svg.deps path{fill:none;stroke:var(--dep-line);stroke-width:1.25;transition:opac
 svg.deps path.dim{opacity:.3}
 svg.deps.top{z-index:3} /* padding:0 above: the office header is also ".top" and its padding moved the hot lines */
 svg.deps.top path{stroke:var(--dep-hot);stroke-width:1.75}
-.dep-mark{display:inline-flex;align-items:center;height:20px;padding:0 6px;border:1px dashed var(--ds-color-border-base);border-radius:var(--ds-shape-radius-075,6px);font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);white-space:nowrap;background:var(--ds-color-bg-base)}
+.dep-mark{display:inline-flex;align-items:center;height:20px;padding:0 6px;border:1px dashed var(--ds-color-border-base);border-radius:var(--ds-shape-radius-075,6px);font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);white-space:nowrap;background:var(--ds-color-surface-overlay)}
 .dep-mark[hidden]{display:none}
 /* the cards a card waits for, small on its top line (kanban), and the graph's waiting rows indented under their targets */
 .dep-head{display:block;font-size:12px;line-height:16px;color:var(--ds-color-text-subtlest);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 2px}

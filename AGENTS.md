@@ -172,11 +172,15 @@ reports (plain) arrive the same way as `[팀원 끝냄]` / `[팀원 질문]`.
 
 How it reaches you depends on `config.json`:
 
-- orca: Orca mail to the address in `<board>/lead.txt` (or `"lead"` in `config.json`). If your Orca session changes,
-  write the new `orca_session_id:...` into `<board>/lead.txt`.
+- orca: Orca mail to the address in `<board>/lead.txt` (or `"lead"` in `config.json`). `lead-hook.py` records your
+  window by itself when the recorded one is closed. When it is still open, or after `orca orchestration run-create` /
+  `run-use`, run `<board>/board.sh lead` in your own window: it records your window and your Run. A worker never runs it.
 - plain, `"deliver": "tmux"`: typed into your tmux pane (`tmux_target`) as a new prompt.
 - plain, `"deliver": "hook"`: kept in `<board>/inbox.jsonl`; the inbox hook adds unread messages to your next prompt, or
   blocks your stop once and hands them to you. Handle them before you finish the turn.
+
+When the person says words do not arrive or workers do not show, run `<board>/board.sh doctor` (reads only) and follow
+the line after →. It names the broken link: server, hooks, your window, workers, folders, Bitbucket, transcripts, cards.
 
 Answer on the board:
 
