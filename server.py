@@ -16,6 +16,7 @@ import subprocess
 import threading
 import time
 import urllib.parse
+from concurrent.futures import ThreadPoolExecutor
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -585,6 +586,76 @@ def korean_notices():
             write_json(FEED, feed)
 
 
+def note_line(text):
+    """A worker's note as one short line for the card: no [step] tag, no 「지금:」, the first sentence or two."""
+    t = re.sub(r"^\[[^\]]{1,12}\]\s*", "", " ".join((text or "").split()))
+    t = re.sub(r"^지금:\s*", "", t)
+    out = ""
+    for part in re.split(r"(?<=[^\d\s])\.\s", t):  # a bare 「조사 끝」 says little: take the next sentence too
+        out = (out + ". " if out else "") + part.rstrip(".")
+        if len(out) >= 20:
+            break
+    return out if len(out) <= 80 else out[:79].rstrip() + "…"
+
+
+def sync_notes():
+    """Orca keeps a worker's progress as a note on its own task (task-update --note, and status mail to its lead), not as
+    mail: read it for each running card, so the card's step, its line and its talk follow the worker by themselves."""
+    if PLAIN:
+        return
+    with LOCK:
+        items = json.load(open(STATUS))["items"]
+    want = []
+    for it in items:
+        ds = it.get("dispatch") or []
+        ds = [ds] if isinstance(ds, str) else ds
+        if it.get("state") == "run" and ds:
+            want.append((it["no"], ds[-1]))
+    if not want:
+        return
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        shown = list(pool.map(lambda w: sh_json(ORCA, "orchestration", "worker-show", "--dispatch", w[1], "--json"), want))
+    notes = {}
+    for (no, disp), r in zip(want, shown):
+        r = (r or {}).get("result") or {}
+        if r.get("progress") and r.get("progressUpdatedAt"):
+            notes[no] = (disp, r["progress"], r["progressUpdatedAt"])
+    with LOCK:
+        data = json.load(open(STATUS))
+        try:
+            feed = json.load(open(FEED))
+        except Exception:
+            feed = {}
+        ks = kinds()
+        moved = added = False
+        for it in data["items"]:
+            if it.get("no") not in notes or it.get("state") != "run":
+                continue
+            disp, text, at = notes[it["no"]]
+            mid = "note-" + disp + "-" + at
+            lst = feed.setdefault(str(it["no"]), [])
+            if any(x.get("id") == mid for x in lst):
+                continue
+            when = local_time(at)
+            lst.append({"id": mid, "at": when, "dir": "팀원 → 팀장", "kind": "소식", "subject": " ".join(text.split()), "disp": disp})
+            lst.sort(key=lambda x: x.get("at", ""))
+            del lst[:-KEEP]
+            added = True
+            if note_line(text):
+                it["short"] = note_line(text)
+                moved = True
+            tag = re.match(r"^\[([^\]]{1,12})\]", text)
+            if tag and phase_ok(kind_of(it, ks), tag.group(1)) and when > (it.get("phase_at") or ""):
+                it["phase"] = tag.group(1)
+                it["phase_at"] = when
+                moved = True
+        if moved:
+            data["updated"] = now_iso()
+            write_json(STATUS, data)
+        if added:
+            write_json(FEED, feed)
+
+
 def sync_mail():
     if PLAIN:
         return  # plain agents write their reports straight onto the card (POST /agent)
@@ -857,7 +928,7 @@ def sync_window_answers():
 
 def collector():
     while True:
-        for job in (reload_links, sync_mail, sync_now, sync_window_answers):
+        for job in (reload_links, sync_mail, sync_notes, sync_now, sync_window_answers):
             try:
                 job()
             except Exception:
