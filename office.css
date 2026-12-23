@@ -508,6 +508,6 @@ body.ofl .todo,body.ofl svg.deps{display:none}
 .shelf .sh-h{font-weight:600;color:var(--ds-color-text-subtle);padding:2px 10px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-surface-overlay)}
 .shelf .sh-i{padding:2px 8px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-subtle);color:var(--ds-color-text-base);white-space:nowrap}
 .shelf .sh-i.off{color:var(--ds-color-text-subtlest);border-style:dashed}
-/* the sky's line (sky.js BoardSky.chip): place, sunrise, sunset and the moon, small at the bottom left */
-.skychip{position:absolute;left:16px;bottom:16px;z-index:3;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--ds-color-surface-overlay) 85%,transparent);font-size:12px;line-height:20px;color:var(--ds-color-text-subtle);pointer-events:none;white-space:nowrap}
+/* the sky's line (sky.js BoardSky.chip): place, sunrise, sunset and the moon, small at the top right, left of the zoom box (the bottom left covered the cards) */
+.skychip{position:absolute;right:236px;top:22px;z-index:3;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--ds-color-surface-overlay) 85%,transparent);font-size:12px;line-height:20px;color:var(--ds-color-text-subtle);pointer-events:none;white-space:nowrap}
 .skychip:empty{display:none}
