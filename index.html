@@ -220,7 +220,7 @@ body{padding-bottom:150px}
 <script src="deps.js"></script>
 <script src="graph.js"></script>
 <script>
-var GROUPS=[["wait","내 차례","오래 기다린 순"],["run","하는 중",""],["ready","합치기 기다림",""],["todo","시작 전",""],["ship","반영됨",""],["done","완료",""]];
+var GROUPS=[["wait","내 차례","먼저 볼 것부터"],["run","하는 중",""],["ready","합치기 기다림",""],["todo","시작 전",""],["ship","반영됨",""],["done","완료",""]];
 var NAME={wait:"내 차례(결정)",user:"내 차례(작업)",todo:"시작 전",run:"하는 중",ready:"합치기 기다림",done:"완료"};
 var open={},last=null,LIVE=null,TOUCH={},FEED={},STG={},dragNo=null,dragging=false,SEL=0;
 var TABS=["office","kanban","graph"],VIEW=localStorage.getItem("boardTab");if(TABS.indexOf(VIEW)<0)VIEW="office";
@@ -267,7 +267,7 @@ function marks(it){var m=mark(it);return m==="new"?'<span class="chg">새 카드
 function links(it){var l=it.links||[];return l.length?'<div class="acts">'+l.map(function(x){return '<a class="b out sm lk" href="'+esc(x.href)+'" target="_blank" rel="noopener">'+esc(x.label)+'</a>'}).join("")+'</div>':""}
 // without the chat panel (?chat=1) a row still opens in place with its notes
 function more(it){return '<div class="more">'+links(it)+'<div style="white-space:pre-line;margin-top:8px">'+esc(clean(it.stage))+'</div><div>맡은 쪽: '+esc(clean(it.who))+'</div><div>맡기신 말: '+esc(it.asked)+'</div><button type="button" class="b out sm" data-talk="'+it.no+'" style="margin-top:8px">이 일에 말하기</button></div>'}
-var SORT_ADDED=function(a,b){return b.no-a.no},SORT_OLD=function(a,b){return t(a)-t(b)||a.no-b.no};
+var SORT_ADDED=function(a,b){return b.no-a.no};
 // live work read by the server (live.json): workers, my open PRs, running deploys, so nothing in progress is missing
 function autoItems(k){var L=LIVE;if(!L)return [];var r=[];
   var have={};(last?last.items:[]).forEach(function(it){if(it.state==="run")have[String(it.title).replace(/\s/g,"")]=1;BoardKinds.workersOf(it).forEach(function(x){have[x]=1})}); // a worker that already has its own card shows once
@@ -282,7 +282,7 @@ function kcard(it,k){var mine=k==="wait",q=quiet(it),tc=lastAt(it),f=lastFeed(it
    (k==="run"||k==="ready"||k==="todo"?(it.short?'<div class="ln">'+esc(clean(it.short))+'</div>':'')+
      (k==="run"?'<div class="ln sub" title="'+esc((tc?"마지막 기록 "+ago(tc):"")+(f?"\n"+f.dir+" · "+clean(f.subject):""))+'">'+esc(stepOf(it))+(t(it)?' · '+hm(t(it))+' 시작':'')+BoardKinds.workedHtml(it.no)+(q?' · 조용함':'')+'</div>':''):'')+marks(it)+more(it)+'</div>'}
 function drawKanban(d){var E=BoardKinds.envs(),go=E.filter(function(e){return !e.waits})[0],wt=E.filter(function(e){return e.waits})[0];
-  document.getElementById("cols").innerHTML=GROUPS.map(function(g){var k=g[0],its=d.items.filter(function(it){return groupOf(it)===k}).sort(k==="wait"?SORT_OLD:SORT_ADDED),au=k==="run"||k==="ready"?autoItems(k):[];
+  document.getElementById("cols").innerHTML=GROUPS.map(function(g){var k=g[0],its=d.items.filter(function(it){return groupOf(it)===k}).sort(k==="wait"?BoardFirst(d.items):SORT_ADDED),au=k==="run"||k==="ready"?autoItems(k):[];
     var name=k==="ship"?(go?go.name+" 반영":"반영됨")+(wt?" · "+wt.name+" 기다림":""):g[1];
     var head='<div class="colh">'+esc(name)+'<span>'+(its.length+au.length)+'</span>'+(k==="done"&&!shutDone&&its.length?'<span class="ca"><button type="button" class="b ghost sm" data-hideall="1">모두 치우기</button><button type="button" class="b ghost sm" data-fold="1">접기</button></span>':"")+'</div>';
     if(k==="done"&&shutDone)return '<div class="col shut" data-zone="done" data-state="done">'+head+(its.length?'<button type="button" class="b out sm" data-fold="0">펼치기</button>':'<div class="empty">없음</div>')+awayBox()+'</div>';

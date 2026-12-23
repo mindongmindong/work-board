@@ -116,12 +116,20 @@ window.BoardOpened=(function(){var M=null;
     left:function(it){var s={};return (it.links||[]).filter(function(l){if(!forUser(l)||s[l.href]||BoardOpened.is(l.href))return false;s[l.href]=1;return true})}
   }})();
 
+// the open cards that wait for card n ("after", deps.js), straight or through another
+window.BoardHeld=function(n,all){var got={},go=[n];while(go.length){var t=go.pop();(all||[]).forEach(function(c){if(c.no!==n&&!got[c.no]&&c.state!=="done"&&BoardDeps.live(c,all).indexOf(t)>=0){got[c.no]=1;go.push(c.no)}})}
+  return Object.keys(got).map(Number).sort(function(a,b){return a-b})};
+// the one order of the cards that wait for the person's word, everywhere: the card most others wait for, then the longest waiting
+window.BoardFirst=function(all){return function(a,b){var x=a.since||"",y=b.since||"";return BoardHeld(b.no,all).length-BoardHeld(a.no,all).length||(x<y?-1:x>y?1:a.no-b.no)}};
 /* 확인할 것: one row per card, whether it waits for the person's word (ask), has results not opened yet (left, newest
-   first) or both. The office shows it as a box on the ground, the other views in the top bar: the same list, never both. */
-window.BoardTodo=function(items){var K=BoardKinds;
+   first) or both. What to look at first is on top (user 12-23): a word waited for, the card more open cards wait for
+   ("after", deps.js; the row says which), open work before finished; then the longest waited for a word, the newest
+   for a result. The office shows it as a box on the ground, the other views in the top bar: the same list, never both. */
+window.BoardTodo=function(items){var K=BoardKinds,all=items||[],first=BoardFirst(all);
   return (items||[]).filter(function(it){return !K.topic(it)}).map(function(it){
     var ask=!K.away(it)&&!it.answered&&(it.state==="wait"||it.state==="user"||((it.state==="run"||it.state==="ready")&&!!it.decide)),
       left=BoardOpened.left(it).sort(function(a,b){return (a.at||"")<(b.at||"")?1:-1}),past=!ask&&it.state==="done",l=left[0],
+      hold=it.state==="done"?[]:BoardHeld(it.no,all),
       say=ask?(typeof it.decide==="string"&&it.decide?it.decide:it.short||(it.state==="user"?"직접 할 일":"정해 주세요")):l?(l.label||"보기")+(left.length>1?" 외 "+(left.length-1)+"개":""):"";
-    return {it:it,ask:ask,left:left,past:past&&!!l,say:say,at:l&&l.at||it.since||""}}).filter(function(x){return x.ask||x.left.length})
-    .sort(function(a,b){return (b.ask-a.ask)||(b.past-a.past)||(a.at<b.at?1:a.at>b.at?-1:b.it.no-a.it.no)})};
+    return {it:it,ask:ask,left:left,past:past&&!!l,hold:hold.length,say:say+(hold.length?" · "+hold.join(", ")+"번이 기다림":""),at:l&&l.at||it.since||""}}).filter(function(x){return x.ask||x.left.length})
+    .sort(function(a,b){return (b.ask-a.ask)||(a.past-b.past)||(b.hold-a.hold)||(a.ask?first(a.it,b.it):a.at<b.at?1:a.at>b.at?-1:b.it.no-a.it.no)})};

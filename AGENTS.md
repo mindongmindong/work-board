@@ -55,6 +55,8 @@ redraws within a second. Shape:
   | `code` | a code fix through a PR | 접수 → 조사 → 고치기 → 검사 → 병합 대기 → 합침 → 끝남 |
   | `screen` | a new screen (mock first) | 접수 → 시안 → 허락 → 고치기 → 검사 → 병합 대기 → 합침 → 끝남 |
   | `tool` | a PR that never deploys (developer tools, scripts, docs, tests) | 접수 → 조사 → 고치기 → 검사 → 병합 대기 → 끝남 |
+  | `branch` | a new screen on someone else's branch: pushed there, never merged by us | 접수 → 시안 → 허락 → 고치기 → 검사 → 푸시 → 끝남 |
+  | `branchfix` | a fix on someone else's branch: pushed there, never merged by us | 접수 → 조사 → 고치기 → 검사 → 푸시 → 끝남 |
   | `local` | work outside the repository (no PR) | 접수 → 조사 → 만들기 → 확인 → 끝남 |
   | `research` | investigation only | 접수 → 조사 → 보고 → 끝남 |
   | `deploy` | a deploy | 준비 → DB → 앱 → 확인 → 끝남 |

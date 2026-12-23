@@ -244,7 +244,7 @@ function cardOfWorker(w){var all=(D&&D.items)||[],folder=String(w.folder||""),hi
   var m=/^\s*(\d+)\s*(번|·|\.|:)/.exec(String(w.title||""));if(m)all.forEach(function(it){if(!hit&&it.no===+m[1])hit=it});
   return hit}
 // everything the user must answer: 내 차례 cards and desks with something to decide (one count, one place)
-function mine(){return items().filter(function(it){return !it.answered&&(it.state==="wait"||it.state==="user"||((it.state==="run"||it.state==="ready")&&it.decide))})}
+function mine(){return items().filter(function(it){return !it.answered&&(it.state==="wait"||it.state==="user"||((it.state==="run"||it.state==="ready")&&it.decide))}).sort(BoardFirst(items()))}
 function leadMail(re){re=re||/^팀장 →/;var best=null;Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){if(re.test(m.dir)&&(!best||m.at>best.m.at))best={no:+no,m:m}})});return best}
 
 /* ---------- 서류함: card links are the outputs ---------- */
