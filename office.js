@@ -315,7 +315,7 @@ function workerSeat(x,maxJobs){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){
   var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
   var label=who+" 자리 · "+x.jobs.map(function(j){return j.no+"번 "+clean(j.title)+" "+jobWord(j)[0]}).join(" · ");
   var rows=x.jobs.map(function(j){var w=jobWord(j),lit=j===x.cur||(!x.cur&&j===d),cur=SELNO&&j.no===SELNO,pg=lit&&j.kind==="work"&&j.it?BoardKinds.progress(j.it,liveOf(j.it)):null;
-    return '<button type="button" class="job'+(lit?" on":"")+(pg?" haspg":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span>'+(x.jobs.length>1?'<span class="t">'+esc(clean(j.title))+'</span>':'')+''+(x.jobs.length>1?'<span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span>':'')+BoardKinds.workedHtml(j.no)+(pg?'<span class="pg">'+track(pg)+'<span class="k">'+esc(pg.next)+'</span></span>':"")+'</button>'}).join("");
+    return '<button type="button" class="job'+(lit?" on":"")+(pg?" haspg":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span>'+(x.jobs.length>1?'<span class="t">'+esc(clean(j.title))+'</span>':'')+''+(x.jobs.length>1?'<span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span>':'')+BoardKinds.workedHtml(j.no)+(pg?'<span class="pg">'+track(pg)+BoardKinds.stepLabel(pg)+'</span>':"")+'</button>'}).join("");
   return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" data-dep-cards="'+nos.join(" ")+'" style="--jobs:'+maxJobs+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+depMarks(x.jobs)+
     '<span class="what"><span class="name"><span class="t">'+esc(one?clean(d.title):who)+'</span>'+(x.jobs.length>1?'<span class="cnt">카드 '+x.jobs.length+'</span>':'')+(subs?'<span class="cnt">서브 '+subs+' 도는 중</span>':'')+'</span>'+(now?'<span class="now">'+esc(now)+'</span>':'')+'</span><span class="jspace" aria-hidden="true"></span></button>'+
     (x.jobs.length===1&&rows.indexOf('class="pg"')<0?'':'<div class="jobs" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+rows+'</div>')}
@@ -335,7 +335,7 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   var L=layers(live),h="";
   live.forEach(function(x,i){var p=L.at[i];h+='<div class="dwrap" style="grid-row:'+(p.row+1)+';grid-column:'+Math.floor(p.col)+(p.col%1?';left:'+COLW/2+'px':'')+'">'+(x.jobs?workerSeat(x,maxJobs):cardSeat(x.one))+'</div>'});
   over.forEach(function(x,i){h+='<div class="dwrap" style="grid-row:'+(L.rows+1)+';grid-column:'+(i+1)+'">'+cardSeat(x.one)+'</div>'});
-  $("team").innerHTML=h;$("team").style.setProperty("--pg",h.indexOf('class="pg"')>=0?"16px":"0px"); // room for one progress line
+  $("team").innerHTML=h;$("team").style.setProperty("--pg",h.indexOf('class="pg"')>=0?"30px":"0px"); // room for one progress line
   $("team").style.setProperty("--cols",Math.max(L.cols,over.length,1));
   // the user's last word floats beside the 사장 seat like the 팀장's answer does beside the lead desk
   var ub=um&&!wait&&now-Date.parse(um.m.at)<BUB_GONE?bubble({who:"사장",at:um.m.at,no:um.no,html:esc(clean(um.m.subject))}):"";

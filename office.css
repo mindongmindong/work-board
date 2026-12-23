@@ -391,14 +391,15 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 .job .s.warn{color:var(--ds-color-text-warning)}
 .job .s.danger{color:var(--ds-color-text-danger)}
 .job.on{background:var(--board-on-card);color:var(--ds-color-text-base)}
-/* the steps of the card being worked on: a quiet second line of its row (thin segments and 「n/m」 in helper size) */
-.job.haspg{height:44px;flex-wrap:wrap;align-content:center;row-gap:4px}
-.job .pg{flex:0 0 100%;min-width:0;max-width:100%;display:flex;align-items:center;gap:8px;padding-left:18px}
-.job .trk{flex:1;display:flex;gap:2px;min-width:0}
-.job .trk i{flex:1;height:2px;border-radius:1px;background:var(--ds-color-bg-neutral-subtle)}
+/* the steps of the card being worked on: a quiet second line of its row (thin segments, the current step named under its own segment) */
+.job.haspg{height:58px;flex-wrap:wrap;align-content:center;row-gap:6px}
+.job .pg{flex:0 0 100%;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:4px}
+.job .trk{display:flex;align-items:center;gap:2px;min-width:0;height:4px}
+.job .stl{position:relative;display:block;height:16px;font-size:12px;line-height:16px;color:var(--ds-color-text-base);font-weight:500}
+.job .stl>span{position:absolute;top:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.job .trk i{flex:1;height:2px;border-radius:1px;background:var(--ds-color-border-base)}
 .job .trk i.d{background:var(--ds-color-border-strong)}
-.job .trk i.c{background:var(--ds-color-text-subtle)}
-.job .pg .k{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--ds-color-text-subtlest);font-weight:400;font-variant-numeric:tabular-nums}
+.job .trk i.c{height:4px;border-radius:2px;background:var(--ds-color-text-base)}
 .job.on .n{color:var(--ds-color-text-subtlest)}
 .job.on .t{font-weight:600;color:var(--ds-color-text-strong)}
 .job[aria-current="true"] .t{text-decoration:underline;text-underline-offset:3px}

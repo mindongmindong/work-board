@@ -41,7 +41,12 @@ function progress(it,live){var p=live&&live.plan,own=!!(p&&p.length);
     p=ks.map(function(t,j){return {text:t,status:fin||j<k?"completed":j===k?"in_progress":"pending"}})}
   var at=-1;p.forEach(function(s,j){if(at<0&&s.status==="in_progress")at=j});
   if(at<0){at=p.filter(function(s){return s.status==="completed"}).length;if(at>=p.length)at=p.length-1}
-  return {steps:p,i:at+1,n:p.length,now:(p[at]||{}).text||"",next:p[at+1]?"다음: "+p[at+1].text:"",own:own}} // next: said instead of a bare 「2/8」 (user 12-23)
+  return {steps:p,i:at+1,n:p.length,now:(p[at]||{}).text||"",own:own}}
+// the current step's words under its own segment of the bar (user 12-23: not a bare 「2/8」, not the next step): centred on
+// the segment; a worker's own plan has long lines, so there it starts (or ends, past the middle) at the segment
+function stepLabel(pg){var a=(pg.i-1)/pg.n*100,b=pg.i/pg.n*100,t=String(pg.now||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]});
+  if(!pg.own)return '<span class="stl"><span style="left:'+((a+b)/2)+'%;transform:translateX(-50%)">'+t+' 중</span></span>';
+  return '<span class="stl"><span style="'+(b<=50?'left:'+a+'%;max-width:'+(100-a)+'%':'right:'+(100-b)+'%;max-width:'+b+'%')+'">'+t+'</span></span>'}
 // who works on a card and the one look that worker wears everywhere (server GET /people, people.json keeps it)
 var PEOPLE={cards:{},looks:{},n:5},ARTM=null,ARTQ=null;
 function workerOf(no){return PEOPLE.cards[String(no)]||""}
@@ -92,7 +97,7 @@ function workedHtml(no){return '<span class="wkt" data-wkt="'+(+no)+'" title="�
 function wktDraw(){[].forEach.call(document.querySelectorAll("[data-wkt]"),function(x){var v=worked(x.getAttribute("data-wkt"));if(x.textContent!==v)x.textContent=v})}
 function wktLoad(){if(!document.hidden)fetch("worktime.json?"+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(j){if(j){WT=j;wktDraw()}}).catch(function(){})}
 if(typeof document!=="undefined"){wktLoad();setInterval(wktLoad,15000)}
-return {worked:worked,workedHtml:workedHtml,choices:choices,progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
+return {stepLabel:stepLabel,worked:worked,workedHtml:workedHtml,choices:choices,progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
 // any link on a board page that names a file on this Mac (cards, the 서류함, links inside the talk) is pointed at the
 // board's /file/ before the click goes on, and opens in a new tab (the browser refuses file:// from an http page
 // without a word); the page's own click handling (read marks) still runs
