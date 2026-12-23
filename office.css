@@ -374,16 +374,20 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 
 /* what stands under the picture: every seat reads the same way, from the left: number + title 16, what is going on 14.
    The pictures are drawn with air above and below; the margins take it away so the text gets the room. */
-.floor .desk.seat{width:304px;height:auto;min-height:0;padding:24px;gap:0;align-items:stretch;text-align:left}
+.floor .desk.seat{width:304px;height:auto;min-height:0;padding:24px;gap:0;align-items:stretch;text-align:center}
 .floor .desk.seat svg{align-self:center;width:200px;height:150px;margin:-18px 0 -6px}
 .front .desk.seat{min-height:0}
 .front .desk.seat svg{width:240px;height:160px;margin:-22px 0 -14px}
 .front .desk.cab svg{width:108px;height:133px;margin:-22px 0 13px}
 .floor .desk.seat .role{font-size:16px;line-height:24px}
-.floor .desk.seat .tl{justify-content:flex-start;margin-top:6px;min-height:24px;font-size:14px;line-height:20px}
-.floor .desk.seat .name{justify-content:flex-start;gap:8px;font-size:16px;line-height:24px;font-weight:600}
-.floor .desk.seat .name .no{font-size:14px;line-height:24px;font-weight:400}
-.floor .desk.seat .name .t{text-align:left;font-weight:600}
+.floor .desk.seat .tl{justify-content:center;margin-top:6px;min-height:24px;font-size:14px;line-height:20px}
+.floor .desk.seat .name{justify-content:center;gap:8px;font-size:16px;line-height:24px;font-weight:600}
+/* the card's number: the top left corner of its desk, larger and dark (user 12-23); the text under the picture is centred */
+.floor .desk.seat .name .no,.job.on .n{position:absolute;left:20px;top:14px;font-size:20px;line-height:28px;font-weight:700;color:var(--ds-color-text-strong);font-variant-numeric:tabular-nums}
+.floor .desk.seat.over .name .no{color:var(--ds-color-text-subtle)}
+/* the same spot as in a seat button, whose border counts for one pixel */
+.job.on .n{left:21px;top:15px}
+.floor .desk.seat .name .t{text-align:center;font-weight:600}
 .floor .desk.seat .line{margin-top:6px;font-size:14px;line-height:24px}
 .floor .desk.seat.over .name .t{font-weight:500;color:var(--ds-color-text-base)}
 
@@ -393,16 +397,16 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 .dwrap.wk{display:block;width:304px}
 .dwrap.wk .desk.seat.wseat{position:absolute;inset:0;width:100%;height:100%;min-height:0}
 .dwrap .jobs{position:relative;z-index:2;padding:150px 12px 12px;pointer-events:none}
-.jobs .who{display:block;padding:0 12px 4px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
-.job{pointer-events:auto;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-content:start;width:100%;padding:0 12px 12px;border:0;border-radius:var(--ds-shape-radius-100);background:none;font:inherit;text-align:left;cursor:pointer;color:var(--ds-color-text-subtle)}
+.jobs .who{display:block;text-align:center;padding:0 12px 4px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
+.job{pointer-events:auto;display:block;width:100%;padding:0 12px 12px;border:0;border-radius:var(--ds-shape-radius-100);background:none;font:inherit;text-align:center;cursor:pointer;color:var(--ds-color-text-subtle)}
 .job:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
-.job .n{font-size:14px;line-height:24px;color:var(--ds-color-text-subtlest);font-variant-numeric:tabular-nums}
+.job:not(.on) .n{margin-right:6px;font-size:14px;font-weight:600;color:var(--ds-color-text-base);font-variant-numeric:tabular-nums}
 .job .t{min-width:0;font-size:16px;line-height:24px;font-weight:600;color:var(--ds-color-text-strong)}
-.job .s{grid-column:1/-1;margin-top:6px;font-size:14px;line-height:20px;color:var(--ds-color-text-subtle)}
+.job .s{display:block;margin-top:6px;font-size:14px;line-height:20px;color:var(--ds-color-text-subtle)}
 .job .s.warn{color:var(--ds-color-text-warning)}
 .job .s.danger{color:var(--ds-color-text-danger)}
 /* the steps of the card being worked on */
-.job .pg{grid-column:1/-1;display:flex;flex-direction:column;gap:6px;min-width:0;margin-top:16px}
+.job .pg{display:flex;flex-direction:column;gap:6px;min-width:0;margin-top:16px}
 .job .trk{display:flex;gap:4px;min-width:0}
 .job .trk i{flex:1;height:4px;border-radius:2px;background:var(--ds-color-bg-neutral-subtle)}
 .job .trk i.d{background:var(--ds-color-border-strong)}
@@ -419,7 +423,6 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 .job:not(.on){position:relative;margin-top:8px;padding-top:20px}
 .job:not(.on)::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--ds-color-border-subtle)}
 .job:not(.on) .t{font-size:14px;line-height:20px;font-weight:500;color:var(--ds-color-text-base)}
-.job:not(.on) .n{line-height:20px}
 .job:hover .t,.many .job[aria-current="true"] .t{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 /* a card no worker holds yet: an empty seat, a dashed outline and no one at the desk */
 .floor .desk.seat.empty{background:transparent;border-style:dashed}
@@ -429,6 +432,6 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 .ow .oht{font-weight:600}
 .out .om .w{color:var(--ds-color-text-warning)}
 /* a target desk the office does not show: a small mark on the waiting desk instead of a line (deps.js) */
-.floor .desk.seat .dmk{position:absolute;top:12px;left:12px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;z-index:2}
+.floor .desk.seat .dmk{position:absolute;top:46px;left:20px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;z-index:2}
 /* a question bubble shows the whole 정할 것, never cut (user 12-22: 「정할 것을 말줄임 표시하면 정보가 전달이 안돼」) */
 .bub.ask .s{display:block;-webkit-line-clamp:unset;overflow:visible}
