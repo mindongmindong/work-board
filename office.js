@@ -434,10 +434,52 @@ function checkOutputs(){var cur={};outs().forEach(function(o){cur[o.href]=o.no})
     setTimeout(function(){fly(f,C,sheet())},n++*350)})}
   KNOWN=cur}
 function deskEl(no){return document.querySelector('.seat[data-desk="'+no+'"]')||document.querySelector('.seat[data-cards~="'+no+'"]')}
+/* ---------- a report is carried on foot (user 12-23) ----------
+   The one who sends stands up behind the desk, walks out over the right edge of its own card, comes in over the left edge
+   of the receiver's card, hands the sheet over, walks back out and sits down again. The desk's lower edge (y 120 of the
+   seat picture) is the floor. The 사장 only receives. One errand at a time; while the page is hidden none starts.
+   <stem>-walk.webp: ten 240 px frames: 0-3 steps with the sheet, 4 handing it over, 5 standing, 6-9 steps without it. */
+var ERR=[],ERRON=false,FLOOR=120,WALK=88,PXS=78,STEP=170;
+function walkStem(el){if(!ART||!ART.walk||!el)return "";if(el.dataset.lead)return ART.lead||"";var im=el.querySelector("image"),m=im&&/([\w-]+)-(?:work|rest|hand|check)\.\w+$/.exec(im.getAttribute("href")||"");return m?m[1]:""}
+// the seats are drawn again on every load, so a seat is kept by its selector, not by its element
+function seatSel(el){return el.dataset.lead?"[data-lead]":el.dataset.tray?"[data-tray]":'.seat[data-desk="'+el.dataset.desk+'"]'}
+function carry(fromEl,toEl){if(!fromEl||!toEl||fromEl===toEl||RM.matches||document.hidden)return;var st=walkStem(fromEl);if(!st){fly(fromEl,toEl);return}
+  var a=seatSel(fromEl),b=seatSel(toEl);if(ERR.some(function(x){return x.a===a&&x.b===b}))return; // the same way twice is one walk
+  ERR.push({a:a,b:b,stem:st});if(ERR.length>3)ERR.shift();if(!ERRON)nextErrand()}
+// a see-through copy of a seat's card laid on it: what walks inside is cut at the card's edge; `over` = the desk again, in front of the walker
+function stage(sel,stem,behind){var c=document.querySelector(sel);if(!c)return null;var v=c.querySelector("svg");if(!v)return null;
+  var p=off(c,$("floor")),cr=c.getBoundingClientRect(),vr=v.getBoundingClientRect(),k=cr.width/c.offsetWidth||1,vb=v.viewBox.baseVal,u=vr.width/k/vb.width,
+    x0=(vr.left-cr.left)/k-vb.x*u,y0=(vr.top-cr.top)/k-vb.y*u,box=document.createElement("div"),w=document.createElement("i");
+  box.className="walkbox";box.style.cssText="left:"+p.x+"px;top:"+p.y+"px;width:"+c.offsetWidth+"px;height:"+c.offsetHeight+"px";
+  w.className="walker";w.style.backgroundImage='url("'+(ART.base||"art/penguin/")+stem+ART.walk+'")';box.appendChild(w);
+  if(behind){var d=v.cloneNode(true);d.querySelectorAll("image,.mark").forEach(function(e){e.remove()});d.style.cssText="position:absolute;margin:0;left:"+(vr.left-cr.left)/k+"px;top:"+(vr.top-cr.top)/k+"px;width:"+vr.width/k+"px;height:"+vr.height/k+"px";box.appendChild(d)}
+  $("sky").appendChild(box);
+  return {box:box,l:(0-x0)/u-WALK/2,r:(c.offsetWidth-x0)/u+WALK/2,
+    put:function(x,f,left,dy,tilt){w.style.backgroundPosition=-f*WALK+"px 0";w.style.transform="translate("+(x0+x*u-WALK/2)+"px,"+(y0+(FLOOR+(dy||0))*u-WALK+3)+"px) rotate("+(tilt||0)+"deg) scaleX("+(left?-1:1)+")"}}}
+function nextErrand(){var e=ERR.shift();if(!e){ERRON=false;return}ERRON=true;
+  var hide=document.createElement("style"),S=null,seatX=110,dead=false;
+  function end(){if(dead)return;dead=true;if(S)S.box.remove();hide.remove();setTimeout(nextErrand,400)}
+  function open(sel,behind){if(S)S.box.remove();S=stage(sel,e.stem,behind);if(!S)end();return S}
+  function run(ms,draw,then){if(dead)return;var t0=0;requestAnimationFrame(function f(t){if(dead)return;t0=t0||t;var q=Math.min(1,(t-t0)/ms);draw(q,t-t0);if(q<1)requestAnimationFrame(f);else then()})}
+  // feet and way go together: one step every STEP ms, the body leans to the standing foot
+  function walk(x1,x2,paper,then){var left=x2<x1;run(Math.abs(x2-x1)/PXS*1000,function(q,ms){var i=Math.floor(ms/STEP)%4;S.put(x1+(x2-x1)*q,(paper?0:6)+i,left,0,(i===1?-2.5:i===3?2.5:0))},then)}
+  function wait(ms,then){setTimeout(function(){if(!dead)then()},ms)}
+  function hold(x,f,left,ms,then){S.put(x,f,left);wait(ms,then)}
+  var img=new Image();img.onerror=end;img.onload=function(){
+    if(!open(e.a,true))return;hide.textContent=e.a+" svg image{visibility:hidden}";document.head.appendChild(hide);
+    var tray=e.b==="[data-tray]",stop=tray?38:50;
+    run(420,function(q){S.put(seatX,5,false,10*(1-q)*(1-q))},function(){hold(seatX,5,false,180,function(){
+      walk(seatX,S.r,true,function(){wait(260,function(){if(!open(e.b,false))return;
+        walk(S.l,stop,true,function(){hold(stop,4,false,850,function(){
+          var sh=document.createElement("i");sh.className="handed";sh.innerHTML=sheet();S.box.appendChild(sh);var bx=S.box.getBoundingClientRect(),w=S.box.querySelector(".walker").getBoundingClientRect(),k=bx.width/S.box.offsetWidth||1,x=(w.left-bx.left)/k+WALK*.86,y=(w.top-bx.top)/k+WALK*.5;
+          sh.animate([{transform:"translate("+x+"px,"+y+"px)",opacity:1},{transform:"translate("+(x+22)+"px,"+(y+4)+"px)",opacity:1,offset:.7},{transform:"translate("+(x+24)+"px,"+(y+10)+"px)",opacity:0}],{duration:620,easing:"ease-out",fill:"forwards"});
+          hold(stop,5,false,650,function(){walk(stop,S.l,false,function(){wait(260,function(){if(!open(e.a,true))return;
+            walk(S.r,seatX,false,function(){run(320,function(q){S.put(seatX,5,false,10*q*q)},end)})})})})})})})})})})};
+  img.src=(ART.base||"art/penguin/")+e.stem+ART.walk}
 function checkMail(){var ids={};Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){ids[m.id]=no})});
   if(SEEN){Object.keys(ids).forEach(function(id){if(SEEN[id])return;var no=ids[id],m=(FD[no]||[]).find(function(x){return x.id===id});if(!m)return;
     var L=document.querySelector("[data-lead]"),T=document.querySelector("[data-tray]"),W=deskEl(no);
-    if(/^팀장 → 팀원/.test(m.dir))fly(L,W);else if(/^팀원 → 팀장/.test(m.dir))fly(W,L);else if(/^사용자 → 팀원/.test(m.dir))fly(T,W||L);else if(/^팀원 → 사용자/.test(m.dir))fly(W||L,T);else if(/^사용자 →/.test(m.dir))fly(T,L);else if(/→ 사용자/.test(m.dir))fly(L,T)})}
+    if(/^팀장 → 팀원/.test(m.dir))carry(L,W);else if(/^팀원 → 팀장/.test(m.dir))carry(W,L);else if(/^팀원 → 사용자/.test(m.dir))carry(W||L,T);else if(/→ 사용자/.test(m.dir))carry(L,T)})}
   SEEN=ids}
 
 /* ---------- panel ---------- */

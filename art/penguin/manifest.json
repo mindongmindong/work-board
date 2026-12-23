@@ -1,6 +1,7 @@
 {
  "about": "Our own plain Adelie-like penguins (made for this board with codex-imagegen), front view, cut at the belly. The office uses them when art/local/manifest.json is absent; ?art=0 shows the old drawings.",
  "workers": ["p1", "p2", "p3", "p4", "p5"],
+ "walk": "-walk.webp",
  "boss": "boss",
  "lead": "lead"
 }
