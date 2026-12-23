@@ -170,6 +170,7 @@ html[data-theme="dark"] .uc :is(.dot,.hd){fill:var(--ds-color-brand-500)}
 html[data-theme="dark"] .vbox{box-shadow:0 0 0 1px var(--ds-color-border-base),0 24px 64px rgba(0,0,0,.28)}
 /* the old bottom talk bar, only without the chat panel (?chat=1) */
 body{padding-bottom:150px}
+.card .wkt:not(:empty)::before{content:" · "}
 .say{position:fixed;left:0;right:0;bottom:0;background:var(--ds-color-bg-base);border-top:1px solid var(--ds-color-border-subtle);padding:12px 24px 16px;z-index:9}
 .say .log{max-width:1200px;margin:0 auto 6px;font-size:12px;color:var(--ds-color-text-subtle);max-height:66px;overflow:auto}
 .say .log div{line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -276,11 +277,11 @@ function autoItems(k){var L=LIVE;if(!L)return [];var r=[];
   // a PR whose check still runs is 하는 중; one whose check ended waits for its merge
   (L.prs||[]).forEach(function(p){if((p.check==="검사 중")===(k==="run"))r.push(["PR #"+p.id,p.title,"→ "+p.dest+" · "+p.check])});return r}
 function kcard(it,k){var mine=k==="wait",q=quiet(it),tc=lastAt(it),f=lastFeed(it),K=BoardKinds.of(it);
-  return '<div class="card'+(SEL===it.no?" sel":"")+'" draggable="true" data-no="'+it.no+'" data-dep-from="'+it.no+'">'+BoardDeps.head(it,last.items)+'<div class="ct"><span class="no">'+it.no+'</span><span class="tt">'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</span>'+(BoardOpened.left(it).length?'<span class="bd sm '+(held(it)?'warning':'danger')+'" style="margin:0" title="아직 안 열어 본 결과물이 있습니다.">안 봄</span>':'')+'<span class="age">'+(mine?esc(waited(it)):BoardKinds.workedHtml(it.no))+'</span>'+(k==="done"?'<button type="button" class="b ghost sm hide" data-hide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button>':'')+'</div>'+BoardDeps.marks(it,last.items)+
+  return '<div class="card'+(SEL===it.no?" sel":"")+'" draggable="true" data-no="'+it.no+'" data-dep-from="'+it.no+'">'+BoardDeps.head(it,last.items)+'<div class="ct"><span class="no">'+it.no+'</span><span class="tt">'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</span>'+(BoardOpened.left(it).length?'<span class="bd sm '+(held(it)?'warning':'danger')+'" style="margin:0" title="아직 안 열어 본 결과물이 있습니다.">안 봄</span>':'')+'<span class="age">'+esc(mine?waited(it):"")+'</span>'+(k==="done"?'<button type="button" class="b ghost sm hide" data-hide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button>':'')+'</div>'+BoardDeps.marks(it,last.items)+
    (mine?'<span class="bd warning">'+heldWord(it)+' 기다림</span><div class="ln">'+esc(clean(it.decide||it.short||""))+'</div>'+acts(it):'')+
    // what is going on in plain words, then the step and since when; the last record and the newest mail are in the tooltip
    (k==="run"||k==="ready"||k==="todo"?(it.short?'<div class="ln">'+esc(clean(it.short))+'</div>':'')+
-     (k==="run"?'<div class="ln sub" title="'+esc((tc?"마지막 기록 "+ago(tc):"")+(f?"\n"+f.dir+" · "+clean(f.subject):""))+'">'+esc(stepOf(it))+(t(it)?' · '+hm(t(it))+' 시작':'')+(q?' · 조용함':'')+'</div>':''):'')+marks(it)+more(it)+'</div>'}
+     (k==="run"?'<div class="ln sub" title="'+esc((tc?"마지막 기록 "+ago(tc):"")+(f?"\n"+f.dir+" · "+clean(f.subject):""))+'">'+esc(stepOf(it))+(t(it)?' · '+hm(t(it))+' 시작':'')+BoardKinds.workedHtml(it.no)+(q?' · 조용함':'')+'</div>':''):'')+marks(it)+more(it)+'</div>'}
 function drawKanban(d){var E=BoardKinds.envs(),go=E.filter(function(e){return !e.waits})[0],wt=E.filter(function(e){return e.waits})[0];
   document.getElementById("cols").innerHTML=GROUPS.map(function(g){var k=g[0],its=d.items.filter(function(it){return groupOf(it)===k}).sort(k==="wait"?SORT_OLD:SORT_ADDED),au=k==="run"||k==="ready"?autoItems(k):[];
     var name=k==="ship"?(go?go.name+" 반영":"반영됨")+(wt?" · "+wt.name+" 기다림":""):g[1];

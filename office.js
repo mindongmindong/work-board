@@ -335,8 +335,8 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
     leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button></div>';
   // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
   var live=seats(ds.filter(function(d){return !d.over})),over=ds.filter(function(d){return d.over}).map(function(d){return {one:d}});
-  var L=layers(live),h="";
-  live.forEach(function(x,i){var p=L.at[i];h+='<div class="dwrap'+(x.jobs?" wk":"")+'" style="grid-row:'+(p.row+1)+';grid-column:'+Math.floor(p.col)+(p.col%1?';left:'+COLW/2+'px':'')+'">'+(x.jobs?workerSeat(x):cardSeat(x.one))+'</div>'});
+  var L=layers(live),h="",mid=Math.max(0,Math.floor((over.length-L.cols)/2)); // many finished desks widen the grid: the working ones stay under the lead
+  live.forEach(function(x,i){var p=L.at[i];h+='<div class="dwrap'+(x.jobs?" wk":"")+'" style="grid-row:'+(p.row+1)+';grid-column:'+(Math.floor(p.col)+mid)+(p.col%1?';left:'+COLW/2+'px':'')+'">'+(x.jobs?workerSeat(x):cardSeat(x.one))+'</div>'});
   over.forEach(function(x,i){h+='<div class="dwrap" style="grid-row:'+(L.rows+1)+';grid-column:'+(i+1)+'">'+cardSeat(x.one)+'</div>'});
   $("team").innerHTML=h;
   $("team").style.setProperty("--cols",Math.max(L.cols,over.length,1));
