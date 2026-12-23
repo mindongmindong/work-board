@@ -332,7 +332,7 @@ function drawTodo(my){var el=$("todo"),un=[],row=function(tag,no,t,s,tip){return
   // a card that waits for a choice and has a result not opened yet is one row: the press opens the result and, beside it, the talk with the choices
   var A=my.map(function(it){var t=clean(it.title),w=typeof it.decide==="string"&&it.decide?clean(it.decide):it.short?clean(it.short):it.state==="user"?"직접 할 일":"정해 주세요",k=un.findIndex(function(u){return u.it.no===it.no}),u=k<0?null:un.splice(k,1)[0];
       return u?row(link(u)+' data-todo="'+it.no+'"',it.no,t,w,t+"\n"+w)+'<span class="nb">안 봄</span></a>':row('<button type="button" class="tr" data-todo="'+it.no+'"',it.no,t,w,t+"\n"+w)+'</button>'}),
-    B=un.map(function(u){var t=clean(u.it.title),w=(u.l.label||"보기")+(u.at?" · "+hm(u.at):"");return row(link(u),u.it.no,t,w,t+"\n"+w)+'</a>'}),
+    B=un.map(function(u){var t=clean(u.it.title),w=(u.l.label||"보기")+(Date.parse(u.at)?" · "+hm(u.at):"");return row(link(u),u.it.no,t,w,t+"\n"+w)+'</a>'}),
     n=A.length+B.length,sec=function(t,l){return l.length?'<h3>'+t+' '+l.length+'</h3>'+l.join(""):""};
   var h='<h2>'+(n?'확인할 것<span class="c">'+n+'</span>':'확인할 것 없음')+'</h2>'+(n?'<div class="tl">'+sec("정할 것",A)+sec("안 본 것",B)+'</div>':"");
   el.classList.toggle("zero",!n);if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
@@ -450,12 +450,12 @@ function carry(fromEl,toEl){if(!fromEl||!toEl||fromEl===toEl||RM.matches||docume
 function stage(sel,stem,behind){var c=document.querySelector(sel);if(!c)return null;var v=c.querySelector("svg");if(!v)return null;
   var p=off(c,$("floor")),cr=c.getBoundingClientRect(),vr=v.getBoundingClientRect(),k=cr.width/c.offsetWidth||1,vb=v.viewBox.baseVal,u=vr.width/k/vb.width,
     x0=(vr.left-cr.left)/k-vb.x*u,y0=(vr.top-cr.top)/k-vb.y*u,box=document.createElement("div"),w=document.createElement("i");
-  box.className="walkbox";box.style.cssText="left:"+p.x+"px;top:"+p.y+"px;width:"+c.offsetWidth+"px;height:"+c.offsetHeight+"px";
+  box.className="walkbox";box.style.cssText="left:"+p.x+"px;top:"+p.y+"px;width:"+c.offsetWidth+"px;height:"+(y0+FLOOR*u)+"px"; // ends at the desk's lower edge: nothing of the walker shows under the desk
   w.className="walker";w.style.backgroundImage='url("'+(ART.base||"art/penguin/")+stem+ART.walk+'")';box.appendChild(w);
   if(behind){var d=v.cloneNode(true);d.querySelectorAll("image,.mark").forEach(function(e){e.remove()});d.style.cssText="position:absolute;margin:0;left:"+(vr.left-cr.left)/k+"px;top:"+(vr.top-cr.top)/k+"px;width:"+vr.width/k+"px;height:"+vr.height/k+"px";box.appendChild(d)}
   $("sky").appendChild(box);
   return {box:box,l:(0-x0)/u-WALK/2,r:(c.offsetWidth-x0)/u+WALK/2,
-    put:function(x,f,left,dy,tilt){w.style.backgroundPosition=-f*WALK+"px 0";w.style.transform="translate("+(x0+x*u-WALK/2)+"px,"+(y0+(FLOOR+(dy||0))*u-WALK+3)+"px) rotate("+(tilt||0)+"deg) scaleX("+(left?-1:1)+")"}}}
+    put:function(x,f,left,dy,tilt){w.style.backgroundPosition=-f*WALK+"px 0";w.style.transform="translate("+(x0+x*u-WALK/2)+"px,"+(y0+(FLOOR+(dy||0))*u-WALK+2)+"px) rotate("+(tilt||0)+"deg) scaleX("+(left?-1:1)+")"}}}
 function nextErrand(){var e=ERR.shift();if(!e){ERRON=false;return}ERRON=true;
   var hide=document.createElement("style"),S=null,seatX=110,dead=false;
   function end(){if(dead)return;dead=true;if(S)S.box.remove();hide.remove();setTimeout(nextErrand,400)}
@@ -465,7 +465,7 @@ function nextErrand(){var e=ERR.shift();if(!e){ERRON=false;return}ERRON=true;
   function walk(x1,x2,paper,then){var left=x2<x1;run(Math.abs(x2-x1)/PXS*1000,function(q,ms){var i=Math.floor(ms/STEP)%4;S.put(x1+(x2-x1)*q,(paper?0:6)+i,left,0,(i===1?-2.5:i===3?2.5:0))},then)}
   function wait(ms,then){setTimeout(function(){if(!dead)then()},ms)}
   function hold(x,f,left,ms,then){S.put(x,f,left);wait(ms,then)}
-  var img=new Image();img.onerror=end;img.onload=function(){
+  var img=new Image();img.onerror=function(){fly(document.querySelector(e.a),document.querySelector(e.b));end()};img.onload=function(){
     if(!open(e.a,true))return;hide.textContent=e.a+" svg image{visibility:hidden}";document.head.appendChild(hide);
     var tray=e.b==="[data-tray]",stop=tray?38:50;
     run(420,function(q){S.put(seatX,5,false,10*(1-q)*(1-q))},function(){hold(seatX,5,false,180,function(){

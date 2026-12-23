@@ -457,7 +457,7 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 .todo .nb{flex:none;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-danger-subtle);color:var(--ds-color-text-danger);font-size:12px;line-height:20px;font-weight:500}
 
 /* a report carried on foot (office.js carry): the card's own edge cuts the walker */
-.walkbox{position:absolute;box-sizing:border-box;overflow:hidden;border-radius:var(--ds-shape-radius-150)}
+.walkbox{position:absolute;box-sizing:border-box;overflow:hidden;border-radius:var(--ds-shape-radius-150) var(--ds-shape-radius-150) 0 0}
 .walker{position:absolute;left:0;top:0;width:88px;height:88px;background-size:880px 88px;background-repeat:no-repeat;transform-origin:50% 100%;will-change:transform}
 .handed{position:absolute;left:-13px;top:-13px;width:26px;height:26px}
 html[data-theme="dark"] .walker{filter:drop-shadow(0 0 1px var(--ds-color-neutral-300))}

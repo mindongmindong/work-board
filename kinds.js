@@ -106,11 +106,11 @@ document.addEventListener("click",function(e){var a=e.target.closest&&e.target.c
 
 /* which card links the person has opened (server opened.json); the board and the office read the same record */
 window.BoardOpened=(function(){var M=null;
-  function key(h){h=String(h||"");try{h=decodeURIComponent(h)}catch(e){}h=h.split("#")[0];if(h.indexOf(location.origin+"/")===0)h=h.slice(location.origin.length);return /^file:\/\//i.test(h)?"/file"+h.slice(7):h}
+  function key(h){h=String(h||"");try{h=decodeURIComponent(h)}catch(e){}h=h.split("#")[0];if(h.indexOf(location.origin+"/")===0)h=h.slice(location.origin.length);h=h.replace(/^http:\/\/(127\.0\.0\.1|localhost):\d+(?=\/)/,function(a){return a.split(":")[2]===location.port?"":a}).replace(/^file:\/\/(localhost)?/i,"/file");return /^\/(Users|Volumes|private|tmp)\//.test(h)?"/file"+h:h}
   function forUser(l){return l&&l.href&&!l.team&&!/^지시서/.test(l.label||"")}
   return {
     load:function(){return fetch("opened.json?"+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(j){if(j)M=j}).catch(function(){})},
-    is:function(h){return !M||!!M[key(h)]}, // not read yet: nothing is called unopened
+    is:function(h){return !M||!!M[key(h)]||!!M[h]}, // not read yet: nothing is called unopened
     mark:function(hs){if(!M)return;hs=hs.filter(function(h){return !M[key(h)]});if(!hs.length)return;hs.forEach(function(h){M[key(h)]=1});
       fetch("opened",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hrefs:hs})}).catch(function(){})},
     left:function(it){var s={};return (it.links||[]).filter(function(l){if(!forUser(l)||s[l.href]||BoardOpened.is(l.href))return false;s[l.href]=1;return true})}

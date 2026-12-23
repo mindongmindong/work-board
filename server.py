@@ -1079,7 +1079,8 @@ def open_key(h):
     """One name for a link however it is written: /file/…, file:///…, with or without this board's own address."""
     h = urllib.parse.unquote(str(h)).split("#")[0]
     h = re.sub(r"^http://(127\.0\.0\.1|localhost):%d(?=/)" % PORT, "", h)
-    return "/file" + h[7:] if h.startswith("file://") else h
+    h = re.sub(r"^file://(localhost)?", "/file", h, flags=re.I)
+    return "/file" + h if re.match(r"/(Users|Volumes|private|tmp)/", h) else h
 
 
 def note_opened(hrefs):
@@ -1089,7 +1090,7 @@ def note_opened(hrefs):
         except Exception:
             got = {}
         new = [k for k in map(open_key, hrefs) if k and k not in got]
-        if new:
+        if new or not os.path.exists(OPENED):  # the first run writes it even when empty, or the first link would count as opened
             got.update({k: now_iso() for k in new})
             write_json(OPENED, got, None)
 
@@ -2073,7 +2074,7 @@ class Handler(SimpleHTTPRequestHandler):
             if real.lower().endswith((".html", ".htm")) and self.headers.get("Sec-Fetch-Dest") == "document":
                 data += SEEN_JS
             elif real.lower().endswith((".html", ".htm")) and self.headers.get("Sec-Fetch-Dest") == "iframe":
-                m = re.search(rb"<head[^>]*>", data[:4096], re.I) or re.search(rb"<!doctype[^>]*>", data[:4096], re.I)
+                m = re.search(rb"<head(?:\s[^>]*)?>", data[:4096], re.I) or re.search(rb"<!doctype[^>]*>", data[:4096], re.I)
                 at = m.end() if m else 0
                 data = data[:at] + BOX_JS + data[at:]
             self.send_response(200)
