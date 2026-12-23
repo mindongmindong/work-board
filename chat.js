@@ -1,4 +1,4 @@
-// The right chat panel (the board's main place to talk), in the 폴라 chat look. index.html loads it unless ?chat=1.
+// The chat panel, on the right or the left (the head's button, kept in chatSide) (the board's main place to talk), in the 폴라 chat look. index.html loads it unless ?chat=1.
 // Reads the board's globals (last, FEED) and takes over say()/sayTarget(), so the board's decision buttons and
 // 「이 일에 말하기」 land here. Sending is POST /say (with cid · imgs), pictures go first to POST /upload.
 (function(){
@@ -49,13 +49,15 @@ function mailTo(x){var t=String(x.dir||"").split(" → ")[1];return t?"→ "+t:"
 /* 패널 뼈대: 머리 한 줄 · 내 차례 줄 · 카드 정보 · 대화 (또는 대화 목록 · 내 차례 목록) · 폴라 입력창 */
 var IC=function(d,s){return '<svg width="'+(s||16)+'" height="'+(s||16)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+"</svg>"};
 var ICON={back:IC('<path d="M15 6l-6 6 6 6"/>'),x:IC('<path d="M6 6l12 12M18 6L6 18"/>'),right:IC('<path d="M9 6l6 6-6 6"/>'),plus:IC('<path d="M12 5v14M5 12h14"/>'),
-  up:IC('<path d="M12 19V5M6 11l6-6 6 6"/>'),down:IC('<path d="M12 5v14M6 13l6 6 6-6"/>'),ok:IC('<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>')};
+  up:IC('<path d="M12 19V5M6 11l6-6 6 6"/>'),down:IC('<path d="M12 5v14M6 13l6 6 6-6"/>'),ok:IC('<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'),
+  toLeft:IC('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15M17 12h-4M14.5 9.5L12.5 12l2 2.5"/>'),toRight:IC('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15M7 12h4M9.5 9.5l2 2.5-2 2.5"/>')};
 var root=document.createElement("aside");root.className="chat";root.setAttribute("aria-label","팀장과 대화");
 root.innerHTML='<button type="button" class="chat-tab" id="chTab" aria-controls="chPanel" aria-expanded="false">대화<span class="cnt" id="chTabN" hidden></span></button>'+
  '<div class="chat-panel" id="chPanel">'+
   '<div class="chat-head"><button type="button" class="cb ghost back" id="chBack">'+ICON.back+'<span id="chBackT">전체</span></button>'+
    '<div class="ttl" id="chTitle"></div>'+
    '<button type="button" class="cb ghost" id="chListBtn" title="카드마다 나눈 대화 목록">대화 목록<span class="c" id="chBackN" hidden></span></button>'+
+   '<button type="button" class="ib" id="chSide"></button>'+
    '<button type="button" class="ib" id="chFold" aria-label="대화창 접기" title="대화창 접기">'+ICON.x+'</button></div>'+
   '<button type="button" class="chat-mine" id="chMine" hidden></button>'+
   '<div class="chat-find" id="chFind" hidden><input type="search" id="chQ" placeholder="말 · 답 찾기" aria-label="대화에서 찾기" autocomplete="off"></div>'+
@@ -82,6 +84,11 @@ var INFO=false,ASK=false,CARDNO=null; // what is open under the card line (자�
 
 function setOpen(v){OPEN=v;SV("chatOpen",v);document.body.classList.toggle("chat-open",v);$("chTab").setAttribute("aria-expanded",v);
   setTimeout(function(){dispatchEvent(new Event("resize"))},0);if(v){draw(true);markSeen()}}
+// which side the panel stands on
+var LEFT=LS("chatSide","right")==="left";
+function setSide(left,save){LEFT=left;if(save)SV("chatSide",left?"left":"right");document.body.classList.toggle("chat-left",left);
+  var b=$("chSide"),t=left?"오른쪽으로 옮기기":"왼쪽으로 옮기기";b.innerHTML=left?ICON.toRight:ICON.toLeft;b.title=t;b.setAttribute("aria-label","대화창 "+t);dispatchEvent(new Event("resize"))}
+$("chSide").addEventListener("click",function(){setSide(!LEFT,true)});setSide(LEFT,false);
 function setMode(m){MODE=m;SV("chatMode",m);$("chList").hidden=m!=="list";$("chFind").hidden=m!=="list";$("chMineList").hidden=m!=="mine";$("chConv").hidden=m!=="conv";draw(true)}
 function pick(no,focus){no=+no||0;delete TA.dataset.alt;if(CONV!==no){DRAFT[CONV]=TA.value;TA.value=DRAFT[no]||"";grow();CONV=no;SV("chatConv",no);lastSig=""}
   if(window.boardSelect)window.boardSelect(no);
@@ -178,7 +185,7 @@ function CHEV(op){return '<svg width="16" height="16" viewBox="0 0 16 16" fill="
 // where the card stands (kinds.js progress): the worker's own plan, else the reported step of the card's kind
 function progHtml(it,L){if(!window.BoardKinds||!BoardKinds.progress||it.state==="done"||it.state==="todo")return "";var pg=BoardKinds.progress(it,L);if(!pg)return "";
   // only with something to go by (a reported step or the worker's own plan)
-  return '<span class="cp"><span class="k">'+(pg.own?e(pg.now)+" ":"")+pg.i+'/'+pg.n+'</span><span class="trk" aria-hidden="true">'+
+  return '<span class="cp"><span class="trk" aria-hidden="true">'+
     pg.steps.map(function(s,j){return '<i class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'"></i>'}).join("")+'</span></span>'}
 // the step names: the kind's steps in a wrapping row, the worker's own plan one per line (✓ done · ▶ now · ○ later)
 var STEPI={completed:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>',
@@ -203,7 +210,7 @@ function drawCard(){var c=$("chCard"),it=MODE==="conv"&&CONV&&!topicNo(CONV)?ite
   var xs=linkList((it.links||[]).filter(forUser)),top=xs[0],st=stepOf(it),ow=owner(it),away=!!it.hidden,prs=it.pr||[],other=busyElse(it,ow),pg=progHtml(it,L),wt=window.BoardDeps?BoardDeps.live(it,items()):[],
     depBtn=function(n,full){var x=item(n);return '<button type="button" class="lnk" data-goto="'+n+'"'+(full?'':' aria-label="'+e(n+"번 "+clean(x?x.title:""))+'"')+'>'+(full?'<i aria-hidden="true" style="background-image:url('+e(pengUrl(n))+')"></i>'+n+' '+e(clean(x?x.title:"")):n)+'</button>'};
   // the state itself is beside the title above (drawHead)
-  var h='<div class="ci">'+(away?'<span class="bdg">치운 카드</span>':st?'<span class="st">'+e(st)+'</span>':'')+
+  var h='<div class="ci">'+(away?'<span class="bdg">치운 카드</span>':st?'<span class="st">'+e(st)+'</span>':'')+(window.BoardKinds&&BoardKinds.workedHtml?BoardKinds.workedHtml(it.no):'')+
     (ow?'<span class="o">'+(window.BoardKinds&&BoardKinds.face?BoardKinds.face(ow):"")+'<span>'+e(ow)+'</span></span>':'')+
         // the cards this one waits for (status.json "after", deps.js): only their numbers here, the titles in 자세히
     (wt.length?'<span class="cdep">기다림 '+wt.map(function(n){return depBtn(n)}).join(", ")+'</span>':'')+
@@ -599,7 +606,7 @@ if(DEMO){var T=["주문 목록 정렬 고침","상품 표 열 구성 시안","�
   M(91,60*19,"팀장 → 사용자","답","시안 두 가지를 만들었습니다.","시안 두 가지를 만들었습니다.\n\n정할 것\n1. 맨 왼쪽 열을 고정할까요? 추천: 고정. 이름이 늘 보입니다.\n2. 가운데 열은 접어 둘까요? 추천: 접기.");
   SEEN={};Object.keys(demoFeed).forEach(function(k){if(+k%3)SEEN[k]=demoFeed[k][0].at});SV("chatSeen",SEEN)}
 
-/* 패널 폭 조절: 왼쪽 가장자리를 끌기 · 화살표 키 · 두 번 눌러 원래 폭 */
+/* 패널 폭 조절: 판 쪽 가장자리를 끌기 · 화살표 키 · 두 번 눌러 원래 폭 */
 var GRIP=document.createElement("div");GRIP.className="chat-grip";GRIP.tabIndex=0;GRIP.setAttribute("role","separator");GRIP.setAttribute("aria-orientation","vertical");
 GRIP.setAttribute("aria-label","대화 패널 폭");GRIP.title="끌어서 폭 조절 · 두 번 누르면 원래 폭";P.appendChild(GRIP);
 GRIP.addEventListener("pointermove",function(e){GRIP.style.setProperty("--edge-y",Math.round(e.clientY-GRIP.getBoundingClientRect().top)+"px")});
@@ -609,11 +616,12 @@ function setW(w,save){if(w==null){document.documentElement.style.removeProperty(
   dispatchEvent(new Event("resize"))}
 var W0=LS("chatW",null);if(W0)setW(W0,false);
 GRIP.addEventListener("pointerdown",function(ev){ev.preventDefault();GRIP.setPointerCapture(ev.pointerId);document.body.classList.add("chat-resizing");
-  function mv(e){setW(innerWidth-e.clientX,false)}
-  function up(e){GRIP.releasePointerCapture(ev.pointerId);GRIP.removeEventListener("pointermove",mv);GRIP.removeEventListener("pointerup",up);document.body.classList.remove("chat-resizing");setW(innerWidth-e.clientX,true)}
+  function at(e){return LEFT?e.clientX:innerWidth-e.clientX}
+  function mv(e){setW(at(e),false)}
+  function up(e){GRIP.releasePointerCapture(ev.pointerId);GRIP.removeEventListener("pointermove",mv);GRIP.removeEventListener("pointerup",up);document.body.classList.remove("chat-resizing");setW(at(e),true)}
   GRIP.addEventListener("pointermove",mv);GRIP.addEventListener("pointerup",up)});
 GRIP.addEventListener("dblclick",function(){setW(null,true)});
-GRIP.addEventListener("keydown",function(e){var cur=P.getBoundingClientRect().width;if(e.key==="ArrowLeft"){e.preventDefault();setW(cur+20,true)}else if(e.key==="ArrowRight"){e.preventDefault();setW(cur-20,true)}});
+GRIP.addEventListener("keydown",function(e){var cur=P.getBoundingClientRect().width;if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();setW(cur+((e.key==="ArrowLeft")!==LEFT?20:-20),true)}});
 
 setOpen(OPEN);setMode(MODE==="list"||MODE==="mine"?MODE:"conv");if(window.boardSelect)window.boardSelect(CONV);if(DEMO&&window.last)draw();
 // the decision part: a choice sends at once; the one-line box sends other words (all to the 팀장)

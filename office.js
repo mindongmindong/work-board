@@ -300,7 +300,7 @@ function seatBubble(jobs,rep,who){var q=jobs.filter(function(d){return d.it&&d.i
   if(rep.over)return "";var wn=wkNow(rep);
   if(wn&&rep.it&&wn===clean(rep.it.short||""))return ""; // the desk below already says it
   if(wn)return bubble({seat:true,who:who||"팀원",html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(wn)+'</span>',desk:rep.no||rep.key,keep:true,cls:"typing",label:(rep.no?rep.no+"번 ":"")+(who||"팀원")+" 지금: "+wn});
-  var wm=null,wno=0;jobs.forEach(function(d){var m=d.no?lastFrom(d.no):null;if(m&&!wasRead(d.no,m.at)&&(!wm||m.at>wm.at)){wm=m;wno=d.no}});
+  var wm=null,wno=0;jobs.forEach(function(d){var m=d.no?lastFrom(d.no):null;if(m&&/^note-/.test(m.id||""))m=null; /* a progress note is the desk's own line already */if(m&&!wasRead(d.no,m.at)&&(!wm||m.at>wm.at)){wm=m;wno=d.no}});
   return wm?bubble({seat:true,who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:wno,fade:WFADE,label:wno+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):""}
 // a worker's seat: its picture at the desk of the card it works on (monitor · PR notes of that card), its name, and
 // one row per card it holds: the card being worked on dark, the rest quiet with why they wait; a row opens its card
@@ -316,11 +316,11 @@ function workerSeat(x){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){return j
   var subs=0;x.jobs.forEach(function(j){var L=j.it&&liveOf(j.it);if(L&&L.subagents)subs=Math.max(subs,L.subagents.filter(function(a){return a.run}).length)});
   var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
   var label=who+" 자리 · "+x.jobs.map(function(j){return j.no+"번 "+clean(j.title)+" "+jobWord(j)[0]}).join(" · ");
-  var rows=x.jobs.map(function(j){var w=jobWord(j),lit=j===x.cur||(!x.cur&&j===d),cur=SELNO&&j.no===SELNO,pg=lit&&j.kind==="work"&&j.it?BoardKinds.progress(j.it,liveOf(j.it)):null;
+  var rows=x.jobs.map(function(j){var w=jobWord(j),lit=j===x.cur||(!x.cur&&j===d),cur=SELNO&&j.no===SELNO,pg=lit&&j.it&&(j.kind==="work"||j.it.state==="ready")?BoardKinds.progress(j.it,liveOf(j.it)):null;
     var sh=j.it&&j.it.short?clean(j.it.short):"",now=w[1]?w[0]+(sh?" · "+sh:""):sh||w[0];if(lit&&subs)now+=" · 서브 "+subs+" 도는 중";
     return '<button type="button" class="job'+(lit?" on":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+now)+'" title="'+esc(j.no+"번 "+clean(j.title)+"\n"+now)+'">'+
-      '<span class="n">'+j.no+'</span><span class="t">'+esc(clean(j.title))+'</span><span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(now)+'</span>'+
-      (pg?'<span class="pg">'+track(pg)+'<span class="k">'+(pg.own?esc(pg.now)+" ":"")+pg.i+'/'+pg.n+'</span></span>':"")+'</button>'}).join("");
+      '<span class="n">'+j.no+'</span><span class="t">'+esc(clean(j.title))+'</span><span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(now)+BoardKinds.workedHtml(j.no)+'</span>'+
+      (pg?'<span class="pg">'+track(pg)+BoardKinds.stepLabel(pg)+'</span>':"")+'</button>'}).join("");
   return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" data-dep-cards="'+nos.join(" ")+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+depMarks(x.jobs)+'</button>'+
     '<div class="jobs'+(many?" many":"")+'" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+(named?'<span class="who">'+esc(who)+'</span>':'')+rows+'</div>'}
 function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
@@ -383,7 +383,7 @@ function drawTree(){var f=$("floor"),boss=document.querySelector("#entry .seat")
   if(ds.length){var bx=ds.map(box),top=Math.min.apply(null,bx.map(function(x){return x.top})),row=bx.filter(function(x){return x.top<top+4}),y=l.bottom+28;
     var xs=row.map(function(x){return x.x}).concat([l.x]);d+="M"+l.x+" "+l.bottom+"V"+y+"M"+Math.min.apply(null,xs)+" "+y+"H"+Math.max.apply(null,xs);
     row.forEach(function(x){d+="M"+x.x+" "+y+"V"+x.top})}
-  t.innerHTML='<path d="'+d+'" fill="none" stroke="var(--ds-color-border-base)" stroke-width="1"/>'}
+  t.innerHTML='<path d="'+d+'" fill="none" stroke="var(--ds-color-border-strong)" stroke-width="1.25"/>'}
 addEventListener("resize",function(){drawTree();drawDeps()});
 
 /* ---------- lines from a waiting desk to the desks it waits for (deps.js) ----------
@@ -547,8 +547,8 @@ var WKL={};
 function deskDisp(d){if(!d.it)return d.disp?[d.disp]:[];var ids=BoardKinds.workersOf(d.it).slice();
   ((LV&&LV.workers)||[]).forEach(function(w){if(w.dispatch&&ids.indexOf(w.dispatch)<0&&cardOfWorker(w)===d.it)ids.push(w.dispatch)});return ids}
 function wkNow(d){if(DEMO)return "";var ds=deskDisp(d);for(var i=0;i<ds.length;i++){var L=WKL[ds[i]];if(L&&L.ok&&!L.done){var n=String(L.now||"작업 중");
-  // a command without a description says nothing: the card's own 「지금」 line instead
-  return (n==="명령 실행"||n==="작업 중")&&d.it&&d.it.short?clean(d.it.short):n.slice(0,60)}}return ""}
+  // a command without a description says nothing, and the desk already shows the card's own line
+  return (n==="명령 실행"||n==="작업 중")&&d.it&&d.it.short?"":n.slice(0,60)}}return ""}
 function pollWorkers(){if(DEMO||document.hidden||!LV)return;var live=(LV.workers||[]).filter(function(w){return w.dispatch&&!w.idle}).map(function(w){return w.dispatch});
   Object.keys(WKL).forEach(function(k){if(live.indexOf(k)<0)delete WKL[k]});
   live.forEach(function(k){getJSON("worker-live?d="+encodeURIComponent(k)+"&").then(function(j){var sig=function(v){return JSON.stringify(v&&[v.ok,v.done,v.now,v.plan,(v.subagents||[]).map(function(x){return x.run})])},a=sig(WKL[k]);WKL[k]=j;

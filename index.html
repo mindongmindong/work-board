@@ -195,7 +195,7 @@ body{padding-bottom:150px}
   <div class="bar">
     <h1>작업 현황판</h1><span class="sp"></span><span class="usew" id="unw" hidden><button type="button" class="use" id="un" aria-expanded="false" aria-controls="unpop"></button><div class="usepop" id="unpop" role="dialog" aria-label="안 본 것" hidden></div></span><span class="usew" id="usew" hidden><button type="button" class="use" id="use" aria-expanded="false" aria-controls="usepop"></button><div class="usepop" id="usepop" role="dialog" aria-label="사용량" hidden></div></span><span class="sub" id="upd">불러오는 중</span>
     <span class="thw" id="thw"><button type="button" class="ib" id="th" aria-haspopup="menu" aria-expanded="false" aria-controls="thpop"></button><div class="thpop" id="thpop" role="menu" aria-label="화면 밝기" hidden></div></span>
-    <button type="button" class="ib" aria-label="현황판 안내" title="바뀌면 바로 반영됩니다. 줄이나 카드를 누르면 오른쪽 대화가 그 일로 바뀝니다. 칸반에서 카드를 끌어 다른 칸으로 옮길 수 있습니다."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg></button>
+    <button type="button" class="ib" aria-label="현황판 안내" title="바뀌면 바로 반영됩니다. 줄이나 카드를 누르면 대화가 그 일로 바뀝니다. 칸반에서 카드를 끌어 다른 칸으로 옮길 수 있습니다."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg></button>
   </div>
   <div class="tabrow" role="tablist" aria-label="보기">
     <button type="button" role="tab" data-view="office">사무실</button><button type="button" role="tab" data-view="kanban">칸반</button><button type="button" role="tab" data-view="graph">그래프</button>
@@ -276,7 +276,7 @@ function autoItems(k){var L=LIVE;if(!L)return [];var r=[];
   // a PR whose check still runs is 하는 중; one whose check ended waits for its merge
   (L.prs||[]).forEach(function(p){if((p.check==="검사 중")===(k==="run"))r.push(["PR #"+p.id,p.title,"→ "+p.dest+" · "+p.check])});return r}
 function kcard(it,k){var mine=k==="wait",q=quiet(it),tc=lastAt(it),f=lastFeed(it),K=BoardKinds.of(it);
-  return '<div class="card'+(SEL===it.no?" sel":"")+'" draggable="true" data-no="'+it.no+'" data-dep-from="'+it.no+'">'+BoardDeps.head(it,last.items)+'<div class="ct"><span class="no">'+it.no+'</span><span class="tt">'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</span>'+(BoardOpened.left(it).length?'<span class="bd sm '+(held(it)?'warning':'danger')+'" style="margin:0" title="아직 안 열어 본 결과물이 있습니다.">안 봄</span>':'')+'<span class="age">'+esc(mine?waited(it):"")+'</span>'+(k==="done"?'<button type="button" class="b ghost sm hide" data-hide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button>':'')+'</div>'+BoardDeps.marks(it,last.items)+
+  return '<div class="card'+(SEL===it.no?" sel":"")+'" draggable="true" data-no="'+it.no+'" data-dep-from="'+it.no+'">'+BoardDeps.head(it,last.items)+'<div class="ct"><span class="no">'+it.no+'</span><span class="tt">'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</span>'+(BoardOpened.left(it).length?'<span class="bd sm '+(held(it)?'warning':'danger')+'" style="margin:0" title="아직 안 열어 본 결과물이 있습니다.">안 봄</span>':'')+'<span class="age">'+(mine?esc(waited(it)):BoardKinds.workedHtml(it.no))+'</span>'+(k==="done"?'<button type="button" class="b ghost sm hide" data-hide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button>':'')+'</div>'+BoardDeps.marks(it,last.items)+
    (mine?'<span class="bd warning">'+heldWord(it)+' 기다림</span><div class="ln">'+esc(clean(it.decide||it.short||""))+'</div>'+acts(it):'')+
    // what is going on in plain words, then the step and since when; the last record and the newest mail are in the tooltip
    (k==="run"||k==="ready"||k==="todo"?(it.short?'<div class="ln">'+esc(clean(it.short))+'</div>':'')+
@@ -403,7 +403,7 @@ function drawUseChart(){var el=document.getElementById("useChart");if(!el)return
   addEventListener("blur",function(){if(!p.hidden)shut()}); // a press inside the office frame
   addEventListener("storage",draw);draw()})();
 // tabs: 사무실 (first) · 칸반 · 그래프; the last one picked is remembered. 내 차례 lives in the chat panel (chat.js)
-var SUB={office:"할 일마다 책상 하나 · 책상을 누르면 오른쪽 대화가 그 일로 바뀝니다",graph:"할 일마다 한 줄 · 병합 대기에서 같은 PR · 가지 · 배포 환경으로 모임",kanban:"왼쪽에서 오른쪽으로 진행 · 카드를 끌어 다른 칸으로 옮길 수 있습니다"};
+var SUB={office:"할 일마다 책상 하나 · 책상을 누르면 대화가 그 일로 바뀝니다",graph:"할 일마다 한 줄 · 병합 대기에서 같은 PR · 가지 · 배포 환경으로 모임",kanban:"왼쪽에서 오른쪽으로 진행 · 카드를 끌어 다른 칸으로 옮길 수 있습니다"};
 function showView(){[].forEach.call(document.querySelectorAll(".view"),function(v){v.hidden=v.dataset.v!==VIEW});
   [].forEach.call(document.querySelectorAll(".tabrow [data-view]"),function(b){b.setAttribute("aria-selected",b.dataset.view===VIEW)});
   document.getElementById("teamsub").textContent=SUB[VIEW];

@@ -56,7 +56,7 @@ function bindHover(host,nosOf){if(host._depBound)return;host._depBound=1;
   host.addEventListener("mouseover",function(e){var n=nosOf(e.target);if(n!==host._depHot)hot(host,n)});
   host.addEventListener("mouseleave",function(){hot(host,0)})}
 // a box relative to host (getBoundingClientRect, so it works inside a scrolled view; not for a zoomed canvas)
-function rel(el,host){var a=el.getBoundingClientRect(),b=host.getBoundingClientRect();return {l:a.left-b.left,t:a.top-b.top,r:a.right-b.left,b:a.bottom-b.top,w:a.width,h:a.height}}
+function rel(el,host){var a=el.getBoundingClientRect(),b=host.getBoundingClientRect(),k=b.width/host.offsetWidth||1;return {l:(a.left-b.left)/k,t:(a.top-b.top)/k,r:(a.right-b.left)/k,b:(a.bottom-b.top)/k,w:a.width/k,h:a.height/k}}
 // side to side, for cards in columns: leave the waiting card's side facing the target, enter the target's facing side
 // at its slot; cards in the same column bow out to the left
 function side(a,b,p){var ty=b.t+b.h*(p.toI+1)/(p.toN+1),sy=a.t+a.h*(p.fromI+1)/(p.fromN+1),ac=(a.l+a.r)/2,bc=(b.l+b.r)/2;

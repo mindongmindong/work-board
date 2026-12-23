@@ -162,6 +162,9 @@ At each step change send:
 orca orchestration send --from <your handle> --type status --subject "[조사] <what>" --body "<one line>" --task-id <task> --dispatch-id <dispatch>
 ```
 
+Newer Orca versions keep that report as a note on the worker's task instead of mail; the board reads the note too (every
+30 s) and puts it on the card: the step, `short` and the talk. So the card follows the worker without you.
+
 Then add the worker's dispatch id to the card's `dispatch` list: every mail to or from that worker shows on the card,
 and its `worker_done` moves a `run` card to `ready`.
 

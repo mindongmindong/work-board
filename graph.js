@@ -58,9 +58,11 @@ function drawGraph(root,d,L,SG){
   var G=root.querySelector(".ggrid"),W=root.getBoundingClientRect(),S=root.querySelector(".gedges");
   S.setAttribute("width",0);S.setAttribute("height",0); // measure without the old drawing, so a narrower grid (chat panel open) is not held wide
   S.setAttribute("width",root.scrollWidth);S.setAttribute("height",root.scrollHeight);
-  var sx=root.scrollLeft,out="";
-  function box(id){var e=G.querySelector('[data-id="'+id+'"]');return e?e.getBoundingClientRect():null}
-  edges.forEach(function(e){var a=box(e[0]),b=box(e[1]);if(!a||!b)return;var st=e[0].slice(0,2)==="s:",x1=(st?a.left+a.width/2+7:a.right)-W.left+sx,y1=(st?a.top+6:a.top+a.height/2)-W.top,x2=b.left-W.left+sx,y2=b.top+b.height/2-W.top,mx=(x1+x2)/2;
+  // in the drawing's own units: a redraw while the canvas is zoomed measures scaled boxes
+  var sx=root.scrollLeft,out="",k=W.width/root.offsetWidth||1;
+  function box(id){var e=G.querySelector('[data-id="'+id+'"]');if(!e)return null;var r=e.getBoundingClientRect();
+    return {left:(r.left-W.left)/k,right:(r.right-W.left)/k,top:(r.top-W.top)/k,width:r.width/k,height:r.height/k}}
+  edges.forEach(function(e){var a=box(e[0]),b=box(e[1]);if(!a||!b)return;var st=e[0].slice(0,2)==="s:",x1=(st?a.left+a.width/2+7:a.right)+sx,y1=st?a.top+6:a.top+a.height/2,x2=b.left+sx,y2=b.top+b.height/2,mx=(x1+x2)/2;
     out+='<path d="M'+x1+' '+y1+' C'+mx+' '+y1+' '+mx+' '+y2+' '+x2+' '+y2+'" fill="none" stroke="'+e[2]+'" stroke-width="1.25"/>'});
   S.innerHTML=out;
   // lines from a waiting card to the cards it waits for (deps.js): rows in one column, so they bow out to the left

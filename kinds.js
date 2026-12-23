@@ -36,12 +36,16 @@ function choices(it){var d=String((it&&(it.decide||it.decided))||"").trim();if(!
 // where a card stands as steps: the worker's own plan when its session has one (TodoWrite / TaskCreate, server
 // /worker-live "plan"), else the card's kind steps up to the step its worker last reported (phase). {steps:[{text,status}], i (1-based, the step being done), n, now, own}
 // null when there is nothing to go by: a card whose worker has not reported a step is not drawn as being on one
-function progress(it,live){var p=live&&live.plan,own=!!(p&&p.length);
-  if(!own){var ks=of(it).steps,cur=it.phase||it.step,k=ks.indexOf(cur),fin=it.state==="done";if(k<1||it.state==="todo")return null;
+function progress(it,live){var p=live&&live.plan,own=!!(p&&p.length)&&it.state!=="ready";
+  if(!own){var ks=of(it).steps,cur=it.state==="ready"?stageOf(it):it.phase||it.step,k=ks.indexOf(cur),fin=it.state==="done";if(k<1||it.state==="todo")return null;
     p=ks.map(function(t,j){return {text:t,status:fin||j<k?"completed":j===k?"in_progress":"pending"}})}
   var at=-1;p.forEach(function(s,j){if(at<0&&s.status==="in_progress")at=j});
   if(at<0){at=p.filter(function(s){return s.status==="completed"}).length;if(at>=p.length)at=p.length-1}
   return {steps:p,i:at+1,n:p.length,now:(p[at]||{}).text||"",own:own}}
+// every step's name under its own segment of the bar, the current one dark and the rest gray (user 12-23, not a bare 「2/8」); a worker's own plan has long lines, so there it starts (or ends, past the middle) at the segment
+function stepLabel(pg){var a=(pg.i-1)/pg.n*100,b=pg.i/pg.n*100,t=String(pg.now||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]});
+  if(!pg.own)return '<span class="stn">'+pg.steps.map(function(s,j){return '<span class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'">'+String(s.text).split(" ").join("<br>")+'</span>'}).join("")+'</span>';
+  return '<span class="stl"><span style="'+(b<=50?'left:'+a+'%;max-width:'+(100-a)+'%':'right:'+(100-b)+'%;max-width:'+b+'%')+'">'+t+'</span></span>'}
 // who works on a card and the one look that worker wears everywhere (server GET /people, people.json keeps it)
 var PEOPLE={cards:{},looks:{},n:5},ARTM=null,ARTQ=null;
 function workerOf(no){return PEOPLE.cards[String(no)]||""}
@@ -83,7 +87,16 @@ function link(h){h=String(h||"");var m=/^file:\/\/(?:localhost)?(\/.*)$/i.exec(h
 function safeDec(x){try{return decodeURIComponent(x)}catch(e){return x}}
 // a topic card (kinds.json "topic"): a long-lived chat room only, never on the kanban · office · graph
 function topic(it){return !!(it&&it.kind&&K[it.kind]&&K[it.kind].topic)}
-return {choices:choices,progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
+// how long a card has been worked on (worktime.json, kept by the server): the time in 「하는 중」 only, not the waits.
+// worked(no) → 「작업 43분」, or "" when nothing was counted; workedHtml keeps itself current without a redraw.
+var WT={};
+function worked(no){var w=WT[no];if(!w)return "";var m=Math.floor(((w.sec||0)+(w.on?Math.max(0,(Date.now()-Date.parse(w.on))/1000):0))/60),h=Math.floor(m/60);
+  return "작업 "+(h?h+"시간"+(m%60?" "+m%60+"분":""):m?m+"분":"1분 미만")}
+function workedHtml(no){return '<span class="wkt" data-wkt="'+(+no)+'" title="팀원이 일한 시간입니다. 답이나 병합을 기다린 시간은 빼고 셉니다.">'+worked(no)+'</span>'}
+function wktDraw(){[].forEach.call(document.querySelectorAll("[data-wkt]"),function(x){var v=worked(x.getAttribute("data-wkt"));if(x.textContent!==v)x.textContent=v})}
+function wktLoad(){if(!document.hidden)fetch("worktime.json?"+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(j){if(j){WT=j;wktDraw()}}).catch(function(){})}
+if(typeof document!=="undefined"){wktLoad();setInterval(wktLoad,15000)}
+return {stepLabel:stepLabel,worked:worked,workedHtml:workedHtml,choices:choices,progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
 // any link on a board page that names a file on this Mac (cards, the 서류함, links inside the talk) is pointed at the
 // board's /file/ before the click goes on, and opens in a new tab (the browser refuses file:// from an http page
 // without a word); the page's own click handling (read marks) still runs
