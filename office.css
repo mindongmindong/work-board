@@ -308,7 +308,7 @@ body.popen .page{padding-right:400px}
 .lrow{position:relative;display:flex;justify-content:center}
 .cabzone{position:absolute;right:calc(100% + 48px);bottom:0;display:flex}
 @media (max-width:760px){.cabzone{position:absolute}.lrow{flex-direction:row}}
-.team{display:grid;grid-template-columns:repeat(var(--cols,4),264px);gap:120px 40px;justify-content:center;justify-items:center;padding-top:144px;min-height:0;align-content:start}
+.team{display:grid;grid-template-columns:repeat(var(--cols,4),288px);gap:96px 40px;justify-content:center;justify-items:center;padding-top:128px;min-height:0;align-content:start}
 .team:empty{padding-top:0}
 .dwrap{position:relative;display:flex;justify-content:center}
 #tree{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:0}
@@ -332,11 +332,13 @@ body.popen .page{padding-right:400px}
 .floor .desk.seat.empty .name{color:var(--ds-color-text-subtle)}
 .floor .desk.seat .role{font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
 .floor .desk.seat .tl{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:24px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
-.floor .desk.seat .memo{top:116px;right:12px}
+.floor .desk.seat .memo{top:16px;right:16px;font-size:13px;line-height:18px;padding:4px 8px}
+.floor .desk.seat .memo+.memo{top:68px}
+.floor .desk.seat .memo b{font-size:13px}
 .dwrap .dx{top:8px;right:8px;z-index:2}
 
 /* speech bubbles: head (who · time · card chip) 13px, body 14px in two lines at most */
-.bub{position:absolute;z-index:3;display:flex;flex-direction:column;gap:4px;width:264px;margin:0;padding:12px 16px;background:var(--ds-color-surface-overlay);
+.bub{position:absolute;z-index:3;display:flex;flex-direction:column;gap:4px;width:288px;margin:0;padding:12px 20px;background:var(--ds-color-surface-overlay);
   border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-150);box-shadow:none;font:inherit;color:var(--ds-color-text-base);text-align:left;transition:opacity .4s}
 button.bub{cursor:pointer}
 button.bub:hover{border-color:var(--ds-color-border-strong)}
@@ -353,8 +355,8 @@ button.bub:hover{border-color:var(--ds-color-border-strong)}
 .bub .dots i{width:6px;height:6px;border-radius:50%;background:var(--ds-color-fill-base-pressed);animation:ofdot 1.2s infinite ease-in-out}
 .bub .dots i:nth-child(2){animation-delay:.15s}.bub .dots i:nth-child(3){animation-delay:.3s}
 @media (prefers-reduced-motion:reduce){.bub .dots i{animation:none;opacity:.7}.bub{transition:none}}
-.bub.old{opacity:.5}
-html[data-theme="dark"] .bub.old{opacity:.7}
+/* an older word goes quiet by its text; the bubble stays solid so no line shows through */
+.bub.old .h,.bub.old .h b,.bub.old .s{color:var(--ds-color-text-subtlest)}
 /* a black penguin on a dark card: a thin light line around it */
 html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-neutral-300))}
 .bub::before,.bub::after{content:"";position:absolute;width:0;height:0;border:8px solid transparent}
@@ -370,34 +372,48 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 /* what a session is doing now (GET /lead-live · /worker-live): one line in the typing bubble */
 .bub .lvnow{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-/* a worker's seat: one per worker, its picture at the desk of the card it works on, its name, then one row per card
-   it holds (outside the seat button, laid over its lower part so each row opens its own card). Every worker seat in
-   the row is as tall as the one with the most cards. */
-.floor .desk.seat.wseat{height:calc(236px + var(--jobs,1) * 30px + var(--pg,0px))}
-.floor .desk.seat.wseat .name{align-items:center}
-.floor .desk.seat.wseat .name .cnt{flex:none;font-size:12px;line-height:16px;font-weight:400;color:var(--ds-color-text-subtlest)}
-.floor .desk.seat.wseat .jspace{flex:none;display:block;height:calc(var(--jobs,1) * 30px - 8px + var(--pg,0px))}
-.dwrap .jobs{position:absolute;z-index:2;left:50%;top:214px;transform:translateX(-50%);width:240px;display:flex;flex-direction:column;gap:2px}
-.job{display:flex;align-items:center;gap:6px;width:100%;min-width:0;height:28px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;line-height:18px;text-align:left;cursor:pointer;color:var(--ds-color-text-subtlest)}
-.job:hover{background:var(--board-on-card)}
+/* what stands under the picture: every seat reads the same way, from the left: number + title 16, what is going on 14.
+   The pictures are drawn with air above and below; the margins take it away so the text gets the room. */
+.floor .desk.seat{width:288px;height:auto;min-height:0;padding:20px;gap:0;align-items:stretch;text-align:left}
+.floor .desk.seat svg{align-self:center;width:200px;height:150px;margin:-18px 0 -12px}
+.front .desk.seat{min-height:0}
+.front .desk.seat svg{width:240px;height:160px;margin:-22px 0 -20px}
+.front .desk.cab svg{width:108px;height:133px;margin:-22px 0 7px}
+.floor .desk.seat .role{font-size:16px;line-height:24px}
+.floor .desk.seat .tl{justify-content:flex-start;margin-top:4px;min-height:24px;font-size:14px;line-height:20px}
+.floor .desk.seat .name{justify-content:flex-start;gap:8px;font-size:16px;line-height:24px;font-weight:600}
+.floor .desk.seat .name .no{font-size:14px;line-height:24px;font-weight:400}
+.floor .desk.seat .name .t{text-align:left;font-weight:600}
+.floor .desk.seat .line{margin-top:4px;font-size:14px;line-height:24px}
+.floor .desk.seat.over .name .t{font-weight:500;color:var(--ds-color-text-base)}
+
+/* a worker's seat: the seat button is the card's ground and picture, the cards it holds are laid over it in the flow,
+   so the card is as tall as its text. One block per card, a line between two; the card being worked on comes first. */
+.team .dwrap{align-self:start}
+.dwrap.wk{display:block;width:288px}
+.dwrap.wk .desk.seat.wseat{position:absolute;inset:0;width:100%;height:100%;min-height:0}
+.dwrap .jobs{position:relative;z-index:2;padding:140px 8px 8px;pointer-events:none}
+.jobs .who{display:block;padding:0 12px 4px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
+.job{pointer-events:auto;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;align-content:start;width:100%;padding:0 12px 12px;border:0;border-radius:var(--ds-shape-radius-100);background:none;font:inherit;text-align:left;cursor:pointer;color:var(--ds-color-text-subtle)}
 .job:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
-.job .n{flex:none;font-variant-numeric:tabular-nums}
-.job .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.job .s{flex:none;font-size:12px;line-height:16px}
+.job .n{font-size:14px;line-height:24px;color:var(--ds-color-text-subtlest);font-variant-numeric:tabular-nums}
+.job .t{min-width:0;font-size:16px;line-height:24px;font-weight:600;color:var(--ds-color-text-strong)}
+.job .s{grid-column:1/-1;margin-top:4px;font-size:14px;line-height:20px;color:var(--ds-color-text-subtle)}
 .job .s.warn{color:var(--ds-color-text-warning)}
 .job .s.danger{color:var(--ds-color-text-danger)}
-.job.on{background:var(--board-on-card);color:var(--ds-color-text-base)}
-/* the steps of the card being worked on: a quiet second line of its row (thin segments and 「n/m」 in helper size) */
-.job.haspg{height:44px;flex-wrap:wrap;align-content:center;row-gap:4px}
-.job .pg{flex:0 0 100%;min-width:0;max-width:100%;display:flex;align-items:center;gap:8px;padding-left:18px}
-.job .trk{flex:1;display:flex;gap:2px;min-width:0}
-.job .trk i{flex:1;height:2px;border-radius:1px;background:var(--ds-color-bg-neutral-subtle)}
+/* the steps of the card being worked on */
+.job .pg{grid-column:1/-1;display:flex;align-items:center;gap:12px;margin-top:12px}
+.job .trk{flex:1;display:flex;gap:4px;min-width:0}
+.job .trk i{flex:1;height:4px;border-radius:2px;background:var(--ds-color-bg-neutral-subtle)}
 .job .trk i.d{background:var(--ds-color-border-strong)}
-.job .trk i.c{background:var(--ds-color-text-subtle)}
-.job .pg .k{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;line-height:16px;color:var(--ds-color-text-subtlest);font-weight:400;font-variant-numeric:tabular-nums}
-.job.on .n{color:var(--ds-color-text-subtlest)}
-.job.on .t{font-weight:600;color:var(--ds-color-text-strong)}
-.job[aria-current="true"] .t{text-decoration:underline;text-underline-offset:3px}
+.job .trk i.c{background:var(--ds-color-text-base)}
+.job .pg .k{flex:none;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);font-variant-numeric:tabular-nums}
+/* the cards waiting behind it: quieter, a line above */
+.job:not(.on){position:relative;margin-top:4px;padding-top:16px}
+.job:not(.on)::before{content:"";position:absolute;left:12px;right:12px;top:0;height:1px;background:var(--ds-color-border-subtle)}
+.job:not(.on) .t{font-size:14px;line-height:20px;font-weight:500;color:var(--ds-color-text-base)}
+.job:not(.on) .n{line-height:20px}
+.job:hover .t,.many .job[aria-current="true"] .t{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
 /* a card no worker holds yet: an empty seat, a dashed outline and no one at the desk */
 .floor .desk.seat.empty{background:transparent;border-style:dashed}
 .floor .desk.seat.empty:hover{background:var(--ds-color-surface-overlay)}
