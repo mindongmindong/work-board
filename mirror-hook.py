@@ -12,22 +12,8 @@ try:
 except Exception:
     PORT = 7050
 
-def main():
-    if os.environ.get("ORCA_TERMINAL_HANDLE", "").startswith("structworker_"):
-        return  # an Orca worker in the lead's folder runs the same hook; its words are not the lead's answer
-    try:
-        inp = json.load(sys.stdin)
-        lines = open(inp["transcript_path"], encoding="utf-8").read().split("\n")
-    except Exception:
-        return
-    entries = []
-    for ln in lines:
-        try:
-            entries.append(json.loads(ln))
-        except Exception:
-            pass
-    # last real user prompt (not a tool result)
-    start, prompt = None, ""
+def turn_start(entries):
+    """(index, words) of the last real user prompt, not a tool result."""
     for i in range(len(entries) - 1, -1, -1):
         e = entries[i]
         if e.get("type") != "user" or e.get("isMeta") or e.get("isCompactSummary"):
@@ -35,9 +21,42 @@ def main():
         c = (e.get("message") or {}).get("content")
         if isinstance(c, list) and any(isinstance(b, dict) and b.get("type") == "tool_result" for b in c):
             continue
-        prompt = c if isinstance(c, str) else " ".join(b.get("text", "") for b in c if isinstance(b, dict))
-        start = i
-        break
+        return i, c if isinstance(c, str) else " ".join(b.get("text", "") for b in c if isinstance(b, dict))
+    return None, ""
+
+
+def last_turn(path):
+    """The transcript's last turn, read from its end. A long chat's file grows to hundreds of MB, and reading all of
+    it ran past the hook's 10 s: the hook was cancelled and the answer never reached the board (2026-12-23)."""
+    size, want = os.path.getsize(path), 4 << 20
+    while True:
+        with open(path, "rb") as f:
+            f.seek(max(0, size - want))
+            lines = f.read().split(b"\n")
+        if want < size:
+            lines = lines[1:]  # cut in the middle
+        entries = []
+        for ln in lines:
+            if ln.startswith(b'{"type":"api-request') or (b'"user"' not in ln and b'"assistant"' not in ln):
+                continue  # copies of the requests: large, and never a turn's words
+            try:
+                entries.append(json.loads(ln))
+            except Exception:
+                pass
+        start, prompt = turn_start(entries)
+        if start is not None or want >= size:
+            return entries, start, prompt
+        want *= 4
+
+
+def main():
+    if os.environ.get("ORCA_TERMINAL_HANDLE", "").startswith("structworker_"):
+        return  # an Orca worker in the lead's folder runs the same hook; its words are not the lead's answer
+    try:
+        inp = json.load(sys.stdin)
+        entries, start, prompt = last_turn(inp["transcript_path"])
+    except Exception:
+        return
     if start is None:
         return
     texts = []

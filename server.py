@@ -1065,7 +1065,39 @@ def page_kind(h):
     return (m.group(1) or m.group(2)).decode().lower() if m else ""
 
 
+# Which card links the person has really opened: a press on the board (POST /opened), or the page itself, on screen for
+# two seconds in a browser window of its own (SEEN_JS, put into a /file/ page). The board counts the rest as 「안 본 것」.
+OPENED = os.path.join(HERE, "opened.json")
+SEEN_JS = b"""<script>(function(){var n=0,t=setInterval(function(){if(document.visibilityState==="visible"&&document.hasFocus()&&++n>=4){clearInterval(t);fetch("/opened",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hrefs:[location.pathname+location.search]})})}},500)})()</script>"""
+# The board's viewer shows a /file/ page in a sandbox without an origin, where reading document.cookie or localStorage
+# throws and a page built from the product's own code stays blank. There they get a stand-in that lives with the page.
+BOX_JS = b"""<script>(function(){try{void document.cookie}catch(e){var c={};Object.defineProperty(document,"cookie",{configurable:true,get:function(){return Object.keys(c).map(function(k){return k+"="+c[k]}).join("; ")},set:function(v){var p=String(v).split(";")[0],i=p.indexOf("="),k=p.slice(0,i).trim();if(/max-age=(0|-)/i.test(v))delete c[k];else c[k]=p.slice(i+1).trim()}})}
+["localStorage","sessionStorage"].forEach(function(n){try{void window[n]}catch(e){var m=new Map();Object.defineProperty(window,n,{configurable:true,value:{getItem:function(k){k=String(k);return m.has(k)?m.get(k):null},setItem:function(k,v){m.set(String(k),String(v))},removeItem:function(k){m.delete(String(k))},clear:function(){m.clear()},key:function(i){return Array.from(m.keys())[i]||null},get length(){return m.size}}})}})})()</script>"""
+
+
+def open_key(h):
+    """One name for a link however it is written: /file/…, file:///…, with or without this board's own address."""
+    h = urllib.parse.unquote(str(h)).split("#")[0]
+    h = re.sub(r"^http://(127\.0\.0\.1|localhost):%d(?=/)" % PORT, "", h)
+    h = re.sub(r"^file://(localhost)?", "/file", h, flags=re.I)
+    return "/file" + h if re.match(r"/(Users|Volumes|private|tmp)/", h) else h
+
+
+def note_opened(hrefs):
+    with LOCK:
+        try:
+            got = json.load(open(OPENED))
+        except Exception:
+            got = {}
+        new = [k for k in map(open_key, hrefs) if k and k not in got]
+        if new or not os.path.exists(OPENED):  # the first run writes it even when empty, or the first link would count as opened
+            got.update({k: now_iso() for k in new})
+            write_json(OPENED, got, None)
+
+
 def note_outputs(items, now):
+    if not os.path.exists(OPENED):  # the first run: what was there before this was kept counts as opened
+        note_opened([ln["href"] for it in items for ln in it.get("links") or [] if isinstance(ln, dict) and ln.get("href")])
     try:
         seen = json.load(open(OUTPUTS))
         fresh = False
@@ -2011,7 +2043,7 @@ class Handler(SimpleHTTPRequestHandler):
             last = None
             try:
                 while True:
-                    m = (os.path.getmtime(STATUS), os.path.getmtime(LIVE) if os.path.exists(LIVE) else 0, os.path.getmtime(TOUCHED) if os.path.exists(TOUCHED) else 0, os.path.getmtime(FEED) if os.path.exists(FEED) else 0, os.path.getmtime(OUTPUTS) if os.path.exists(OUTPUTS) else 0)
+                    m = (os.path.getmtime(STATUS), os.path.getmtime(LIVE) if os.path.exists(LIVE) else 0, os.path.getmtime(TOUCHED) if os.path.exists(TOUCHED) else 0, os.path.getmtime(FEED) if os.path.exists(FEED) else 0, os.path.getmtime(OUTPUTS) if os.path.exists(OUTPUTS) else 0, os.path.getmtime(OPENED) if os.path.exists(OPENED) else 0)
                     if m != last:
                         last = m
                         self.wfile.write(b"data: changed\n\n")
@@ -2039,6 +2071,12 @@ class Handler(SimpleHTTPRequestHandler):
             except OSError:
                 self.send_error(404)
                 return
+            if real.lower().endswith((".html", ".htm")) and self.headers.get("Sec-Fetch-Dest") == "document":
+                data += SEEN_JS
+            elif real.lower().endswith((".html", ".htm")) and self.headers.get("Sec-Fetch-Dest") == "iframe":
+                m = re.search(rb"<head(?:\s[^>]*)?>", data[:4096], re.I) or re.search(rb"<!doctype[^>]*>", data[:4096], re.I)
+                at = m.end() if m else 0
+                data = data[:at] + BOX_JS + data[at:]
             self.send_response(200)
             ctype = self.guess_type(real)
             self.send_header("Content-Type", ctype + ("; charset=utf-8" if (ctype.startswith("text/") or ctype.endswith("javascript")) and "charset" not in ctype else ""))
@@ -2102,6 +2140,17 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if not self.write_ok():
             self.send_error(403)
+            return
+        if self.path == "/opened":
+            try:
+                hrefs = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))["hrefs"]
+                assert isinstance(hrefs, list) and len(hrefs) <= 200 and all(isinstance(h, str) and len(h) < 2000 for h in hrefs)
+            except Exception:
+                self.send_error(400)
+                return
+            if "Headless" not in (self.headers.get("User-Agent") or ""):  # an agent's own check is not the person
+                note_opened(hrefs)
+            self.reply_json(200, {"ok": True})
             return
         if self.path == "/agent":
             try:

@@ -216,7 +216,7 @@ function seats(ds){var out=[],by={};
    Places are counted in grid columns (1 = first); a half column is a seat between two (moved right by half a column).
    In a row, the seats with more targets are placed first (they need the middle); a seat whose middle is taken moves to
    the nearest free half column of its row, right first. */
-var COLW=320+24; // one column of .team: seat width + column gap (office.css)
+var COLW=304+24; // one column of .team: seat width + column gap (office.css)
 function seatNos(x){return x.jobs?x.jobs.map(function(j){return j.no}):x.one.no?[x.one.no]:[]}
 function layers(live){var all=(D&&D.items)||[],of={};live.forEach(function(x,i){seatNos(x).forEach(function(n){of[n]=i})});
   // the seats each seat waits for (its own cards' targets that sit at another seat)
@@ -273,21 +273,21 @@ function memberOf(it){var p=BoardKinds.workerOf(it.no);if(p)return p;var w=Strin
 var RK="office.outputs.read";
 function readMap(){try{return JSON.parse(localStorage.getItem(RK)||"null")}catch(e){return null}}
 function saveRead(m){try{localStorage.setItem(RK,JSON.stringify(m))}catch(e){}}
-function READ(){var m=readMap();if(!m){m={};outs().forEach(function(o){m[o.href]=1});if(D&&!DEMO)saveRead(m)}return m}
-function markRead(h){var m=readMap()||{};m[h]=1;saveRead(m)}
+function READ(){if(!DEMO){var o={};outs().forEach(function(x){if(BoardOpened.is(x.href))o[x.href]=1});return o}var m=readMap();if(!m){m={};outs().forEach(function(o){m[o.href]=1});if(D&&!DEMO)saveRead(m)}return m}
+function markRead(h){if(!DEMO){BoardOpened.mark([h]);return}var m=readMap()||{};m[h]=1;saveRead(m)}
 
 // a seat for one card (no worker yet, a cardless worker, or a desk finished today)
 function cardSeat(d){var id=d.no||d.key,it=d.it||{};
-  var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
+  var memo=d.over?"":d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
   var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.over?"오늘 끝남":d.calm?d.step+" · 할 일 없음":d.held?"직접 할 일 기다림":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
   var who=(d.no&&memberOf(it))||(d.no?"":clean(d.title)),
     // under the card: one line, a badge and a few words; the question itself is the bubble's
     line=d.kind==="hand"?(it.decide?'':esc(clean(it.short||""))):
       d.held?'<span class="bd warning">직접 할 일</span>'+esc(clean(it.short||"")):
       d.bad?'<span class="bd danger">검사 실패</span>팀원이 고치는 중':
-      d.over?'<span class="bd">끝남</span>결과물은 서류함에':
+      d.over?'<span class="bd">끝남</span>'+esc((d.prs.length?"PR "+d.prs.map(function(p){return p.n}).join(" · ")+" · ":"")+(clean(it.short||"")||"결과물은 서류함에")):
       d.kind==="empty"?esc(d.why||"시작 전"):
-      d.calm?esc(d.why):esc((who?who+" · ":"")+(d.step?d.step+" ":"")+KINDWORD[d.kind]);
+      d.calm?esc(d.why):esc((who&&d.no?who+" · ":"")+(d.step?d.step+" ":"")+KINDWORD[d.kind]);
   var on=d.no&&d.no===SELNO;
   return seatBubble([d],d,who)+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(d.no?' data-dep-from="'+d.no+'"':'')+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+depMarks([d])+
     '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span><span class="line">'+line+'</span></button>'+
@@ -298,6 +298,7 @@ function seatBubble(jobs,rep,who){var q=jobs.filter(function(d){return d.it&&d.i
   if(jobs.some(function(d){return d.no&&roomOpen(d.no)}))return "";
   if(q)return bubble({seat:true,who:who||"팀장",note:"정할 것",html:esc(clean(q.it.decide)),desk:q.no,keep:true,cls:"ask",label:q.no+"번 정할 것: "+clean(q.it.decide)});
   if(rep.over)return "";var wn=wkNow(rep);
+  if(wn&&rep.it&&wn===clean(rep.it.short||""))return ""; // the desk below already says it
   if(wn)return bubble({seat:true,who:who||"팀원",html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(wn)+'</span>',desk:rep.no||rep.key,keep:true,cls:"typing",label:(rep.no?rep.no+"번 ":"")+(who||"팀원")+" 지금: "+wn});
   var wm=null,wno=0;jobs.forEach(function(d){var m=d.no?lastFrom(d.no):null;if(m&&/^note-/.test(m.id||""))m=null; /* a progress note is the desk's own line already */if(m&&!wasRead(d.no,m.at)&&(!wm||m.at>wm.at)){wm=m;wno=d.no}});
   return wm?bubble({seat:true,who:who||"팀원",at:wm.at,html:esc(clean(wm.subject)),desk:wno,fade:WFADE,label:wno+"번 "+(who||"팀원")+"의 말: "+clean(wm.subject)}):""}
@@ -307,35 +308,50 @@ function seatBubble(jobs,rep,who){var q=jobs.filter(function(d){return d.it&&d.i
 function liveOf(it){var ids=BoardKinds.workersOf(it);for(var i=ids.length-1;i>=0;i--)if(WKL[ids[i]]&&WKL[ids[i]].ok)return WKL[ids[i]];return null}
 // the steps of the card being worked on, one segment each: done dark, the current one brand, the rest light
 function track(pg){return '<span class="trk" aria-hidden="true">'+pg.steps.map(function(s,j){return '<i class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'"></i>'}).join("")+'</span>'}
-// one card only: the desk is named by the card (what the work is) with its `short` (where it stands) under it, not by the
-// folder (user 12-23); its row is the number (and step track) only
-function workerSeat(x,maxJobs){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){return j.no}),on=SELNO&&nos.indexOf(SELNO)>=0;
-  var one=x.jobs.length===1&&d.no,now=d.it&&d.it.short?clean(d.it.short):"";
+// under the picture, one block per card the worker holds: number + title (never cut to one line), then what is going on,
+// then the step track of the card being worked on. The worker's own name shows only when a card names it (「who」 · 「workers」);
+// an Orca dispatch title says the same thing as the card title, so it stays in the label and the tooltip.
+function workerSeat(x){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){return j.no}),on=SELNO&&nos.indexOf(SELNO)>=0,many=x.jobs.length>1;
+  var named=x.jobs.some(function(j){var it=j.it||{};return String(it.who||"").indexOf(who)>=0||(it.workers||[]).map(String).indexOf(who)>=0});
   var subs=0;x.jobs.forEach(function(j){var L=j.it&&liveOf(j.it);if(L&&L.subagents)subs=Math.max(subs,L.subagents.filter(function(a){return a.run}).length)});
   var memo=d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
   var label=who+" 자리 · "+x.jobs.map(function(j){return j.no+"번 "+clean(j.title)+" "+jobWord(j)[0]}).join(" · ");
   var rows=x.jobs.map(function(j){var w=jobWord(j),lit=j===x.cur||(!x.cur&&j===d),cur=SELNO&&j.no===SELNO,pg=lit&&j.it&&(j.kind==="work"||j.it.state==="ready")?BoardKinds.progress(j.it,liveOf(j.it)):null;
-    return '<button type="button" class="job'+(lit?" on":"")+(pg?" haspg":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+w[0])+'"><span class="n">'+j.no+'</span>'+(x.jobs.length>1?'<span class="t">'+esc(clean(j.title))+'</span>':'')+''+(x.jobs.length>1?'<span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(w[0])+'</span>':'')+BoardKinds.workedHtml(j.no)+(pg?'<span class="pg">'+track(pg)+BoardKinds.stepLabel(pg)+'</span>':"")+'</button>'}).join("");
-  return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" data-dep-cards="'+nos.join(" ")+'" style="--jobs:'+maxJobs+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+depMarks(x.jobs)+
-    '<span class="what"><span class="name"><span class="t">'+esc(one?clean(d.title):who)+'</span>'+(x.jobs.length>1?'<span class="cnt">카드 '+x.jobs.length+'</span>':'')+(subs?'<span class="cnt">서브 '+subs+' 도는 중</span>':'')+'</span>'+(now?'<span class="now">'+esc(now)+'</span>':'')+'</span><span class="jspace" aria-hidden="true"></span></button>'+
-    (x.jobs.length===1&&rows.indexOf('class="pg"')<0?'':'<div class="jobs" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+rows+'</div>')}
+    var sh=j.it&&j.it.short?clean(j.it.short):"",now=w[1]?w[0]+(sh?" · "+sh:""):sh||w[0];if(lit&&subs)now+=" · 서브 "+subs+" 도는 중";
+    return '<button type="button" class="job'+(lit?" on":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+now)+'" title="'+esc(j.no+"번 "+clean(j.title)+"\n"+now)+'">'+
+      '<span class="n">'+j.no+'</span><span class="t">'+esc(clean(j.title))+'</span><span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(now)+BoardKinds.workedHtml(j.no)+'</span>'+
+      (pg?'<span class="pg">'+track(pg)+BoardKinds.stepLabel(pg)+'</span>':"")+'</button>'}).join("");
+  return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" data-dep-cards="'+nos.join(" ")+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+depMarks(x.jobs)+'</button>'+
+    '<div class="jobs'+(many?" many":"")+'" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+(named?'<span class="who">'+esc(who)+'</span>':'')+rows+'</div>'}
+// 확인할 것, fixed at the top left of the ground (user 12-23): what waits for the person's word (a press opens that card's
+// talk) and the results not opened yet (a press opens the result). Always there, one quiet line at 0.
+function drawTodo(my){var el=$("todo"),un=[],row=function(tag,no,t,s,tip){return tag+' title="'+esc(tip)+'"><span class="n">'+no+'</span><span class="tx"><span class="t1">'+esc(t)+'</span><span class="t2">'+esc(s)+'</span></span>'};
+  function link(u){return '<a class="tr out" href="'+esc(BoardKinds.link(u.l.href))+'" target="_blank" rel="noopener" data-out="'+esc(u.l.href)+'" data-no="'+u.it.no+'" aria-label="'+esc((u.l.label||"보기")+" · "+clean(u.it.title))+'"'}
+  items().forEach(function(it){BoardOpened.left(it).forEach(function(l){un.push({it:it,l:l,at:l.at||""})})});
+  un.sort(function(a,b){return a.at<b.at?1:a.at>b.at?-1:b.it.no-a.it.no});
+  // a card that waits for a choice and has a result not opened yet is one row: the press opens the result and, beside it, the talk with the choices
+  var A=my.map(function(it){var t=clean(it.title),w=typeof it.decide==="string"&&it.decide?clean(it.decide):it.short?clean(it.short):it.state==="user"?"직접 할 일":"정해 주세요",k=un.findIndex(function(u){return u.it.no===it.no}),u=k<0?null:un.splice(k,1)[0];
+      return u?row(link(u)+' data-todo="'+it.no+'"',it.no,t,w,t+"\n"+w)+'<span class="nb">안 봄</span></a>':row('<button type="button" class="tr" data-todo="'+it.no+'"',it.no,t,w,t+"\n"+w)+'</button>'}),
+    B=un.map(function(u){var t=clean(u.it.title),w=(u.l.label||"보기")+(Date.parse(u.at)?" · "+hm(u.at):"");return row(link(u),u.it.no,t,w,t+"\n"+w)+'</a>'}),
+    n=A.length+B.length,sec=function(t,l){return l.length?'<h3>'+t+' '+l.length+'</h3>'+l.join(""):""};
+  var h='<h2>'+(n?'확인할 것<span class="c">'+n+'</span>':'확인할 것 없음')+'</h2>'+(n?'<div class="tl">'+sec("정할 것",A)+sec("안 본 것",B)+'</div>':"");
+  el.classList.toggle("zero",!n);if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
 function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
   $("sum").innerHTML='<span><i class="lg work"></i>하는 중 <b>'+c.work+'</b></span><span><i class="lg rest"></i>기다림 <b>'+c.rest+'</b></span><span class="'+(c.hand?"red":"")+'"><i class="lg hand"></i>정할 것 <b>'+c.hand+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+c.empty+'</b></span>';
   var lm=leadMail(),um=leadMail(/^사용자 → 팀장/),busy=c.work+c.hand>0,now=Date.now();
   // the user's word newer than the lead's last answer: the bubble says it is being answered, not the old answer
   var wait=um&&(!lm||um.m.at>lm.m.at)&&now-Date.parse(um.m.at)<30*60e3;if(wait)busy=true;
   // 팀장: the last answer beside the seat (fading after 10 minutes, gone after an hour), or 「답 쓰는 중」
-  var lb=wait?roomOpen(0)||roomOpen(um.no)?"":bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc(liveNow()||"사장 말을 읽고 답을 쓰는 중")+'</span>',cls:"typing",keep:true}):
+  var lb=wait?roomOpen(0)||roomOpen(um.no)?"":bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc((/[가-힣]/.test(liveNow()||"")?liveNow():"")||"사장 말을 읽고 답을 쓰는 중")+'</span>',cls:"typing",keep:true}):
     lm&&now-Date.parse(lm.m.at)<BUB_GONE&&!wasRead(lm.no,lm.m.at)&&lm.m.at>chatLS("chatSeenAll","")?bubble({who:"팀장",at:lm.m.at,no:lm.no,html:esc(clean(lm.m.subject))}):"";
   $("leadzone").innerHTML='<div class="dwrap">'+lb+'<button type="button" class="desk seat lead'+(leadSel()?" sel":"")+'" data-lead="1"'+(leadSel()?' aria-current="true"':'')+' aria-label="팀장 자리">'+
     leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button></div>';
   // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
   var live=seats(ds.filter(function(d){return !d.over})),over=ds.filter(function(d){return d.over}).map(function(d){return {one:d}});
-  var maxJobs=Math.max.apply(null,[1].concat(live.map(function(x){return x.jobs?x.jobs.length:1})));
-  var L=layers(live),h="";
-  live.forEach(function(x,i){var p=L.at[i];h+='<div class="dwrap" style="grid-row:'+(p.row+1)+';grid-column:'+Math.floor(p.col)+(p.col%1?';left:'+COLW/2+'px':'')+'">'+(x.jobs?workerSeat(x,maxJobs):cardSeat(x.one))+'</div>'});
+  var L=layers(live),h="",mid=Math.max(0,Math.floor((over.length-L.cols)/2)); // many finished desks widen the grid: the working ones stay under the lead
+  live.forEach(function(x,i){var p=L.at[i];h+='<div class="dwrap'+(x.jobs?" wk":"")+'" style="grid-row:'+(p.row+1)+';grid-column:'+(Math.floor(p.col)+mid)+(p.col%1?';left:'+COLW/2+'px':'')+'">'+(x.jobs?workerSeat(x):cardSeat(x.one))+'</div>'});
   over.forEach(function(x,i){h+='<div class="dwrap" style="grid-row:'+(L.rows+1)+';grid-column:'+(i+1)+'">'+cardSeat(x.one)+'</div>'});
-  $("team").innerHTML=h;$("team").style.setProperty("--pg",h.indexOf('class="pg"')>=0?"42px":"0px"); // room for one progress line
+  $("team").innerHTML=h;
   $("team").style.setProperty("--cols",Math.max(L.cols,over.length,1));
   // the user's last word floats beside the 사장 seat like the 팀장's answer does beside the lead desk
   var ub=um&&!wait&&now-Date.parse(um.m.at)<BUB_GONE?bubble({who:"사장",at:um.m.at,no:um.no,html:esc(clean(um.m.subject))}):"";
@@ -347,6 +363,7 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   var os=outs(),rd=READ(),nNew=os.filter(function(o){return !rd[o.href]}).length,nAct=os.filter(function(o){return !o.done}).length;
   $("cabzone").innerHTML='<button type="button" class="desk seat cab" data-cab="1" aria-label="서류함 · 결과물 '+os.length+'건'+(nNew?' · 새 결과물 '+nNew+'건':'')+'">'+cabinetSvg(nAct)+
     '<span class="role">서류함</span><span class="tl">'+(nNew?'<span class="bd brand">새 '+nNew+'</span>':'')+(nAct?'진행 중 결과물 '+nAct+'건':'진행 중 결과물 없음')+'</span></button>';
+  drawTodo(my);
   document.body.classList.toggle("anim",!RM.matches);
   document.querySelector(".page").classList.toggle("anim",!RM.matches);
   markPressed();
@@ -417,10 +434,52 @@ function checkOutputs(){var cur={};outs().forEach(function(o){cur[o.href]=o.no})
     setTimeout(function(){fly(f,C,sheet())},n++*350)})}
   KNOWN=cur}
 function deskEl(no){return document.querySelector('.seat[data-desk="'+no+'"]')||document.querySelector('.seat[data-cards~="'+no+'"]')}
+/* ---------- a report is carried on foot (user 12-23) ----------
+   The one who sends stands up behind the desk, walks out over the right edge of its own card, comes in over the left edge
+   of the receiver's card, hands the sheet over, walks back out and sits down again. The desk's lower edge (y 120 of the
+   seat picture) is the floor. The 사장 only receives. One errand at a time; while the page is hidden none starts.
+   <stem>-walk.webp: ten 240 px frames: 0-3 steps with the sheet, 4 handing it over, 5 standing, 6-9 steps without it. */
+var ERR=[],ERRON=false,FLOOR=120,WALK=88,PXS=78,STEP=170;
+function walkStem(el){if(!ART||!ART.walk||!el)return "";if(el.dataset.lead)return ART.lead||"";var im=el.querySelector("image"),m=im&&/([\w-]+)-(?:work|rest|hand|check)\.\w+$/.exec(im.getAttribute("href")||"");return m?m[1]:""}
+// the seats are drawn again on every load, so a seat is kept by its selector, not by its element
+function seatSel(el){return el.dataset.lead?"[data-lead]":el.dataset.tray?"[data-tray]":'.seat[data-desk="'+el.dataset.desk+'"]'}
+function carry(fromEl,toEl){if(!fromEl||!toEl||fromEl===toEl||RM.matches||document.hidden)return;var st=walkStem(fromEl);if(!st){fly(fromEl,toEl);return}
+  var a=seatSel(fromEl),b=seatSel(toEl);if(ERR.some(function(x){return x.a===a&&x.b===b}))return; // the same way twice is one walk
+  ERR.push({a:a,b:b,stem:st});if(ERR.length>3)ERR.shift();if(!ERRON)nextErrand()}
+// a see-through copy of a seat's card laid on it: what walks inside is cut at the card's edge; `over` = the desk again, in front of the walker
+function stage(sel,stem,behind){var c=document.querySelector(sel);if(!c)return null;var v=c.querySelector("svg");if(!v)return null;
+  var p=off(c,$("floor")),cr=c.getBoundingClientRect(),vr=v.getBoundingClientRect(),k=cr.width/c.offsetWidth||1,vb=v.viewBox.baseVal,u=vr.width/k/vb.width,
+    x0=(vr.left-cr.left)/k-vb.x*u,y0=(vr.top-cr.top)/k-vb.y*u,box=document.createElement("div"),w=document.createElement("i");
+  box.className="walkbox";box.style.cssText="left:"+p.x+"px;top:"+p.y+"px;width:"+c.offsetWidth+"px;height:"+(y0+FLOOR*u-(behind?4:0))+"px"; // behind its own desk it ends inside the desk; elsewhere at the desk's lower edge: nothing of the walker shows under the desk
+  w.className="walker";w.style.backgroundImage='url("'+(ART.base||"art/penguin/")+stem+ART.walk+'")';box.appendChild(w);
+  if(behind){var d=v.cloneNode(true);d.querySelectorAll("image,.mark").forEach(function(e){e.remove()});d.style.cssText="position:absolute;margin:0;left:"+(vr.left-cr.left)/k+"px;top:"+(vr.top-cr.top)/k+"px;width:"+vr.width/k+"px;height:"+vr.height/k+"px";box.appendChild(d)}
+  $("sky").appendChild(box);
+  return {box:box,l:(0-x0)/u-WALK/2,r:(c.offsetWidth-x0)/u+WALK/2,
+    put:function(x,f,left,dy,tilt){w.style.backgroundPosition=-f*WALK+"px 0";w.style.transform="translate("+(x0+x*u-WALK/2)+"px,"+(y0+(FLOOR+(dy||0))*u-WALK+(behind?-1:2))+"px) rotate("+(tilt||0)+"deg) scaleX("+(left?-1:1)+")"}}}
+function nextErrand(){var e=ERR.shift();if(!e){ERRON=false;return}ERRON=true;
+  var hide=document.createElement("style"),S=null,seatX=110,dead=false;
+  function end(){if(dead)return;dead=true;if(S)S.box.remove();hide.remove();setTimeout(nextErrand,400)}
+  function open(sel,behind){if(S)S.box.remove();S=stage(sel,e.stem,behind);if(!S)end();return S}
+  function run(ms,draw,then){if(dead)return;var t0=0;requestAnimationFrame(function f(t){if(dead)return;t0=t0||t;var q=Math.min(1,(t-t0)/ms);draw(q,t-t0);if(q<1)requestAnimationFrame(f);else then()})}
+  // feet and way go together: one step every STEP ms, the body leans to the standing foot
+  function walk(x1,x2,paper,then){var left=x2<x1;run(Math.abs(x2-x1)/PXS*1000,function(q,ms){var i=Math.floor(ms/STEP)%4;S.put(x1+(x2-x1)*q,(paper?0:6)+i,left,0,(i===1?-2.5:i===3?2.5:0))},then)}
+  function wait(ms,then){setTimeout(function(){if(!dead)then()},ms)}
+  function hold(x,f,left,ms,then){S.put(x,f,left);wait(ms,then)}
+  var img=new Image();img.onerror=function(){fly(document.querySelector(e.a),document.querySelector(e.b));end()};img.onload=function(){
+    if(!open(e.a,true))return;hide.textContent=e.a+" svg image{visibility:hidden}";document.head.appendChild(hide);
+    var tray=e.b==="[data-tray]",stop=tray?38:50;
+    run(420,function(q){S.put(seatX,5,false,10*(1-q)*(1-q))},function(){hold(seatX,5,false,180,function(){
+      walk(seatX,S.r,true,function(){wait(260,function(){if(!open(e.b,false))return;
+        walk(S.l,stop,true,function(){hold(stop,4,false,850,function(){
+          var sh=document.createElement("i");sh.className="handed";sh.innerHTML=sheet();S.box.appendChild(sh);var bx=S.box.getBoundingClientRect(),w=S.box.querySelector(".walker").getBoundingClientRect(),k=bx.width/S.box.offsetWidth||1,x=(w.left-bx.left)/k+WALK*.86,y=(w.top-bx.top)/k+WALK*.5;
+          sh.animate([{transform:"translate("+x+"px,"+y+"px)",opacity:1},{transform:"translate("+(x+22)+"px,"+(y+4)+"px)",opacity:1,offset:.7},{transform:"translate("+(x+24)+"px,"+(y+10)+"px)",opacity:0}],{duration:620,easing:"ease-out",fill:"forwards"});
+          hold(stop,5,false,650,function(){walk(stop,S.l,false,function(){wait(260,function(){if(!open(e.a,true))return;
+            walk(S.r,seatX,false,function(){run(320,function(q){S.put(seatX,5,false,10*q*q)},end)})})})})})})})})})})};
+  img.src=(ART.base||"art/penguin/")+e.stem+ART.walk}
 function checkMail(){var ids={};Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){ids[m.id]=no})});
   if(SEEN){Object.keys(ids).forEach(function(id){if(SEEN[id])return;var no=ids[id],m=(FD[no]||[]).find(function(x){return x.id===id});if(!m)return;
     var L=document.querySelector("[data-lead]"),T=document.querySelector("[data-tray]"),W=deskEl(no);
-    if(/^팀장 → 팀원/.test(m.dir))fly(L,W);else if(/^팀원 → 팀장/.test(m.dir))fly(W,L);else if(/^사용자 → 팀원/.test(m.dir))fly(T,W||L);else if(/^팀원 → 사용자/.test(m.dir))fly(W||L,T);else if(/^사용자 →/.test(m.dir))fly(T,L);else if(/→ 사용자/.test(m.dir))fly(L,T)})}
+    if(/^팀장 → 팀원/.test(m.dir))carry(L,W);else if(/^팀원 → 팀장/.test(m.dir))carry(W,L);else if(/^팀원 → 사용자/.test(m.dir))carry(W||L,T);else if(/→ 사용자/.test(m.dir))carry(L,T)})}
   SEEN=ids}
 
 /* ---------- panel ---------- */
@@ -503,7 +562,8 @@ document.addEventListener("auxclick",opened);
 var LIT=null;function lite(no){if(LIT){LIT.classList.remove("lit");LIT=null}var w=no&&PANEL&&PANEL.t==="cab"?deskEl(no):null;if(w){w.classList.add("lit");LIT=w}}
 ["mouseover","focusin"].forEach(function(ev){$("pbody").addEventListener(ev,function(e){var g=e.target.closest("[data-no]");lite(g?g.dataset.no:0)})});
 $("pbody").addEventListener("mouseleave",function(){lite(0)});$("pbody").addEventListener("focusout",function(e){if(!$("pbody").contains(e.relatedTarget))lite(0)});
-document.addEventListener("click",function(e){if(e.target.closest("[data-out]"))return opened(e);var tb=e.target.closest("[data-cabtab]");if(tb){CABTAB=+tb.dataset.cabtab;fillPanel();var f=document.querySelector('[data-cabtab="'+CABTAB+'"]');if(f)f.focus();return}var c=e.target.closest("[data-cab]");if(c)return openPanel({t:"cab",id:0},c);
+document.addEventListener("click",function(e){if(e.target.closest("[data-out]")){var both=e.target.closest("[data-todo]");if(both)openPanel({t:"desk",id:both.dataset.todo},both);return opened(e)}var tb=e.target.closest("[data-cabtab]");if(tb){CABTAB=+tb.dataset.cabtab;fillPanel();var f=document.querySelector('[data-cabtab="'+CABTAB+'"]');if(f)f.focus();return}var c=e.target.closest("[data-cab]");if(c)return openPanel({t:"cab",id:0},c);
+  var td=e.target.closest("[data-todo]");if(td){openPanel({t:"desk",id:td.dataset.todo},td);return}
   var j=e.target.closest("[data-job]");if(j){openPanel({t:"desk",id:j.dataset.job},deskEl(j.dataset.job));return}
   var d=e.target.closest("[data-desk]"),l=e.target.closest("[data-lead]"),t=e.target.closest("[data-tray]"),o=e.target.closest("[data-open]");
   if(d)openPanel({t:"desk",id:d.dataset.desk},d);else if(l)openPanel({t:"lead",id:0},l);else if(t)openPanel({t:"tray",id:0},t);
@@ -559,7 +619,7 @@ var NOART=/[?&]art=0\b/.test(location.search);
 // penguin art: fetched again on each load() until it arrives (a server restart during the first fetch left the office without penguins for good)
 function artTry(){return NOART||ART?Promise.resolve():artFrom("art/local/").then(function(m){return m||artFrom("art/penguin/")}).then(function(m){if(m)ART=m},function(){})}
 var ARTP=artTry();
-function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load(),getJSON("outputs.json"),artTry()]).then(function(x){if(!x[0])return;D=x[0];BoardKinds.settle(D.items,x[2]);TOPICS=(D.items||[]).filter(BoardKinds.topic);D.items=(D.items||[]).filter(function(it){return !BoardKinds.topic(it)});LV=x[1]||{};FD=x[2]||{};OUT=x[4]||{};render();checkMail();checkOutputs()})}
+function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load(),getJSON("outputs.json"),artTry(),BoardOpened.load()]).then(function(x){if(!x[0])return;D=x[0];BoardKinds.settle(D.items,x[2]);TOPICS=(D.items||[]).filter(BoardKinds.topic);D.items=(D.items||[]).filter(function(it){return !BoardKinds.topic(it)});LV=x[1]||{};FD=x[2]||{};OUT=x[4]||{};render();checkMail();checkOutputs()})}
 function demo(kind){var T=Date.now(),iso=function(m){var d=new Date(T-m*6e4);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19)};
   if(kind==="empty"){D={items:[]};LV={workers:[],prs:[]};FD={};render();checkMail();return}
   var titles=["주문 표: 열 고정 단추","분류 트리: 끌어 놓기로 옮기기","상품 일괄 등록 엑셀 받기","영수증 미리보기 글꼴","장바구니 저장 오류","쿠폰 날짜 검사","배송지 자동 채우기","주문 이력 검색 속도","요금제 비교 화면","회원 목록 정렬","등급 코드 이름 바꾸기","검색: 추천어 채우기","권한 없는 화면 안내","비밀번호 바뀜 알림 메일","송장 인쇄 쪽 나눔"];

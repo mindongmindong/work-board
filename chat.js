@@ -174,7 +174,7 @@ function lkTime(x){var a=x.at||(OUTS[x.href]||{}).first||"",t=Date.parse(a);if(!
   return (d.toDateString()===n.toDateString()?"":(d.getMonth()+1)+"/"+d.getDate()+" ")+p(d.getHours())+":"+p(d.getMinutes())}
 function lkRow(x){var f=lkFmt(x.href),t=lkTime(x);
   return '<a class="lr" href="'+e(x.href)+'" target="_blank" rel="noopener" data-view><span class="li"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5" fill="var(--ds-color-neutral-400)"/><g transform="translate(5.5 5.5) scale(0.5417)" stroke="#fff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">'+LKI[f]+'</g></svg></span>'+
-    '<span class="lt"><span class="ln">'+e(x.label||x.href)+'</span><span class="lm">'+e(lkWord(x))+(t?' · '+e(t):'')+'</span></span></a>'}
+    '<span class="lt"><span class="ln">'+e(x.label||x.href)+(BoardOpened.is(x.href)?'':' <span class="bdg sm unb">안 봄</span>')+'</span><span class="lm">'+e(lkWord(x))+(t?' · '+e(t):'')+'</span></span></a>'}
 function linkList(l){if(!l.length)return [];loadOuts();
   var seen={},xs=[];l.forEach(function(x,i){if(seen[x.href]){seen[x.href].label=x.label||seen[x.href].label;return}xs.push(seen[x.href]={href:x.href,label:x.label,at:x.at,i:i})});
   var all=xs.every(function(x){return x.at||(OUTS[x.href]||{}).first});
@@ -214,7 +214,7 @@ function drawCard(){var c=$("chCard"),it=MODE==="conv"&&CONV&&!topicNo(CONV)?ite
     (ow?'<span class="o">'+(window.BoardKinds&&BoardKinds.face?BoardKinds.face(ow):"")+'<span>'+e(ow)+'</span></span>':'')+
         // the cards this one waits for (status.json "after", deps.js): only their numbers here, the titles in 자세히
     (wt.length?'<span class="cdep">기다림 '+wt.map(function(n){return depBtn(n)}).join(", ")+'</span>':'')+
-    (top?'<a class="cll" href="'+e(top.href)+'" target="_blank" rel="noopener" data-view>'+e(top.label||top.href)+'</a>':'')+
+    (top?'<a class="cll" href="'+e(top.href)+'" target="_blank" rel="noopener" data-view>'+e(top.label||top.href)+'</a>'+(BoardOpened.is(top.href)?'':'<span class="bdg sm unb">안 봄</span>'):'')+
     '<button type="button" class="cb ghost sm more" data-info aria-expanded="'+INFO+'">'+(INFO?"접기":"자세히")+'</button></div>';
   // the person's own words that started this card, always on top (user 12-22 「팀원 카드에 내가 지시한 원문이 보이도록」); the whole text in 자세히
   var ask0=String(it.asked||"").trim();
@@ -376,7 +376,7 @@ function drawFilt(){var b=$("chFilt"),on=MODE==="conv"&&!CONV;b.hidden=!on;if(!o
         (ks.length>FSHOW+1?'<button type="button" class="cc more" data-fmore aria-expanded="'+all+'">'+(all?"접기":"+"+(ks.length-FSHOW))+'</button>':"")})(tags());
   if(b.innerHTML!==h)b.innerHTML=h}
 // the bar wraps instead of scrolling sideways: a card is its penguin and number only, the newest ten show, the rest open under 「+N」 (a picked tag is always among the first)
-var FSHOW=10,FMORE=false;
+var FSHOW=3,FMORE=false;
 function setFilt(v){FILT=v==null?"":String(v);SV("chatFilt",FILT);lastSig="";drawFilt();drawConv(true);toBottom(true)}
 function nearBottom(){return LOG.scrollHeight-LOG.scrollTop-LOG.clientHeight<48}
 function toBottom(now){var b=LOG.style.scrollBehavior;if(now)LOG.style.scrollBehavior="auto";LOG.scrollTop=LOG.scrollHeight;LOG.style.scrollBehavior=b;$("chNew").hidden=true}

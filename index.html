@@ -38,6 +38,18 @@ button{font-family:inherit}
 .pv.hot{color:var(--ds-color-text-warning)}
 .usepop{position:absolute;top:40px;right:0;z-index:30;width:536px;padding:16px 24px 16px;background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-150);box-shadow:var(--ds-effect-shadow-md);display:flex;flex-direction:column;gap:16px}
 .usepop[hidden]{display:none}
+/* 안 본 것: links on the cards the person has not opened yet; red once a card went on without it */
+.chat .bdg.unb{background:var(--ds-color-bg-danger-subtle);color:var(--ds-color-text-danger)}
+#unpop{width:440px;padding:16px 12px 12px;gap:4px;max-height:min(640px,calc(100vh - 80px));overflow:auto}
+#unpop .uh{display:flex;align-items:center;gap:8px;padding:0 12px 4px}
+#unpop .uh h2{flex:1}
+#unpop h3{padding:8px 12px 0;margin:0;color:var(--ds-color-text-subtle)}
+#unpop a{display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:var(--ds-shape-radius-100);text-decoration:none;color:var(--ds-color-text-strong)}
+#unpop a:hover,#unpop a:focus-visible{background:var(--ds-color-fill-subtle-hover)}
+#unpop .no{flex:none;width:24px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);font-variant-numeric:tabular-nums}
+#unpop .ux{flex:1;min-width:0;display:flex;flex-direction:column}
+#unpop .u1{font-size:14px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#unpop .u2{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .usepop h2{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
 .usepop h3{margin:0 0 4px;font-size:13px;line-height:18px;font-weight:600;color:var(--ds-color-text-base)}
 .urow{display:grid;grid-template-columns:72px 200px 40px 1fr;align-items:center;gap:12px;height:28px;font-size:13px;line-height:18px;color:var(--ds-color-text-base)}
@@ -109,22 +121,23 @@ html[data-theme="dark"] .uc :is(.dot,.hd){fill:var(--ds-color-brand-500)}
 .cols{position:relative;display:flex;gap:16px;align-items:flex-start;padding:20px 32px 32px;min-width:min-content}
 .cols .card{position:relative}
 .card .dep-mark{align-self:flex-start;margin:2px 0}
-.col{flex:1 1 0;min-width:236px;display:flex;flex-direction:column;gap:8px;border-radius:var(--ds-shape-radius-100)}
+.col{flex:1 1 0;min-width:236px;display:flex;flex-direction:column;gap:12px;border-radius:var(--ds-shape-radius-100)}
 .col.shut{flex:0 0 140px;min-width:140px}
 .col[data-zone=wait]{min-width:268px}
 .col.over{background:var(--ds-color-bg-subtlest);box-shadow:0 0 0 2px var(--ds-color-border-strong)}
 .colh{display:flex;align-items:center;gap:6px;height:32px;border-bottom:1px solid var(--ds-color-border-subtle);margin-bottom:4px;font-size:13px;font-weight:600;color:var(--ds-color-text-strong)}
 .colh span{font-weight:400;color:var(--ds-color-text-subtlest)}
 .colh button{margin-left:auto}
-.card{background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);padding:12px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.card{background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);padding:16px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
 .card:hover{border-color:var(--ds-color-border-base)}
 .card.sel{border-color:var(--ds-color-border-focus)}
-.card .ct{display:flex;gap:8px;align-items:baseline;font-size:14px;line-height:20px;color:var(--ds-color-text-strong)}
+.card .ct{display:flex;gap:8px;align-items:baseline;font-size:14px;line-height:20px;font-weight:500;color:var(--ds-color-text-strong)}
 .card .ct .tt{flex:1;min-width:0}
 .card .ct .no{margin-right:0}
 .card .ct .age{flex:none;font-size:12px;color:var(--ds-color-text-subtlest)}
 .card .ln{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card .ln.one{-webkit-line-clamp:1}
+.card .ln.sub{color:var(--ds-color-text-subtlest)}
 .card .bd{align-self:flex-start;margin:2px 0}
 .card.auto{cursor:default}
 /* 끝난 카드 치우기 (main): a ghost 치우기 on each 완료 card, 모두 치우기 by the column name, put-away cards under the column */
@@ -157,6 +170,7 @@ html[data-theme="dark"] .uc :is(.dot,.hd){fill:var(--ds-color-brand-500)}
 html[data-theme="dark"] .vbox{box-shadow:0 0 0 1px var(--ds-color-border-base),0 24px 64px rgba(0,0,0,.28)}
 /* the old bottom talk bar, only without the chat panel (?chat=1) */
 body{padding-bottom:150px}
+.card .wkt:not(:empty)::before{content:" · "}
 .say{position:fixed;left:0;right:0;bottom:0;background:var(--ds-color-bg-base);border-top:1px solid var(--ds-color-border-subtle);padding:12px 24px 16px;z-index:9}
 .say .log{max-width:1200px;margin:0 auto 6px;font-size:12px;color:var(--ds-color-text-subtle);max-height:66px;overflow:auto}
 .say .log div{line-height:1.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -180,7 +194,7 @@ body{padding-bottom:150px}
 <body>
 <div class="page">
   <div class="bar">
-    <h1>작업 현황판</h1><span class="sp"></span><span class="usew" id="usew" hidden><button type="button" class="use" id="use" aria-expanded="false" aria-controls="usepop"></button><div class="usepop" id="usepop" role="dialog" aria-label="사용량" hidden></div></span><span class="sub" id="upd">불러오는 중</span>
+    <h1>작업 현황판</h1><span class="sp"></span><span class="usew" id="unw" hidden><button type="button" class="use" id="un" aria-expanded="false" aria-controls="unpop"></button><div class="usepop" id="unpop" role="dialog" aria-label="안 본 것" hidden></div></span><span class="usew" id="usew" hidden><button type="button" class="use" id="use" aria-expanded="false" aria-controls="usepop"></button><div class="usepop" id="usepop" role="dialog" aria-label="사용량" hidden></div></span><span class="sub" id="upd">불러오는 중</span>
     <span class="thw" id="thw"><button type="button" class="ib" id="th" aria-haspopup="menu" aria-expanded="false" aria-controls="thpop"></button><div class="thpop" id="thpop" role="menu" aria-label="화면 밝기" hidden></div></span>
     <button type="button" class="ib" aria-label="현황판 안내" title="바뀌면 바로 반영됩니다. 줄이나 카드를 누르면 대화가 그 일로 바뀝니다. 칸반에서 카드를 끌어 다른 칸으로 옮길 수 있습니다."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg></button>
   </div>
@@ -263,10 +277,11 @@ function autoItems(k){var L=LIVE;if(!L)return [];var r=[];
   // a PR whose check still runs is 하는 중; one whose check ended waits for its merge
   (L.prs||[]).forEach(function(p){if((p.check==="검사 중")===(k==="run"))r.push(["PR #"+p.id,p.title,"→ "+p.dest+" · "+p.check])});return r}
 function kcard(it,k){var mine=k==="wait",q=quiet(it),tc=lastAt(it),f=lastFeed(it),K=BoardKinds.of(it);
-  return '<div class="card'+(SEL===it.no?" sel":"")+'" draggable="true" data-no="'+it.no+'" data-dep-from="'+it.no+'">'+BoardDeps.head(it,last.items)+'<div class="ct"><span class="no">'+it.no+'</span><span class="tt">'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</span><span class="age">'+(mine?esc(waited(it)):BoardKinds.workedHtml(it.no))+'</span>'+(k==="done"?'<button type="button" class="b ghost sm hide" data-hide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button>':'')+'</div>'+BoardDeps.marks(it,last.items)+
+  return '<div class="card'+(SEL===it.no?" sel":"")+'" draggable="true" data-no="'+it.no+'" data-dep-from="'+it.no+'">'+BoardDeps.head(it,last.items)+'<div class="ct"><span class="no">'+it.no+'</span><span class="tt">'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</span>'+(BoardOpened.left(it).length?'<span class="bd sm '+(held(it)?'warning':'danger')+'" style="margin:0" title="아직 안 열어 본 결과물이 있습니다.">안 봄</span>':'')+'<span class="age">'+esc(mine?waited(it):"")+'</span>'+(k==="done"?'<button type="button" class="b ghost sm hide" data-hide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button>':'')+'</div>'+BoardDeps.marks(it,last.items)+
    (mine?'<span class="bd warning">'+heldWord(it)+' 기다림</span><div class="ln">'+esc(clean(it.decide||it.short||""))+'</div>'+acts(it):'')+
-   (k==="run"?'<div class="ln one">'+esc(stepOf(it))+(t(it)?' · '+hm(t(it))+' 시작':'')+(tc?' · 마지막 기록 '+ago(tc):'')+(q?' · 조용함':'')+'</div>':'')+
-   ((k==="run"||k==="ready")&&f?'<div class="ln one" title="'+esc(f.subject)+'">'+esc(f.dir)+' · '+esc(clean(f.subject))+'</div>':'')+marks(it)+more(it)+'</div>'}
+   // what is going on in plain words, then the step and since when; the last record and the newest mail are in the tooltip
+   (k==="run"||k==="ready"||k==="todo"?(it.short?'<div class="ln">'+esc(clean(it.short))+'</div>':'')+
+     (k==="run"?'<div class="ln sub" title="'+esc((tc?"마지막 기록 "+ago(tc):"")+(f?"\n"+f.dir+" · "+clean(f.subject):""))+'">'+esc(stepOf(it))+(t(it)?' · '+hm(t(it))+' 시작':'')+BoardKinds.workedHtml(it.no)+(q?' · 조용함':'')+'</div>':''):'')+marks(it)+more(it)+'</div>'}
 function drawKanban(d){var E=BoardKinds.envs(),go=E.filter(function(e){return !e.waits})[0],wt=E.filter(function(e){return e.waits})[0];
   document.getElementById("cols").innerHTML=GROUPS.map(function(g){var k=g[0],its=d.items.filter(function(it){return groupOf(it)===k}).sort(k==="wait"?SORT_OLD:SORT_ADDED),au=k==="run"||k==="ready"?autoItems(k):[];
     var name=k==="ship"?(go?go.name+" 반영":"반영됨")+(wt?" · "+wt.name+" 기다림":""):g[1];
@@ -305,7 +320,7 @@ function render(d){
   if(!seen){seen={};var day=Date.now()-864e5;d.items.forEach(function(it){if(!(it.added&&Date.parse(it.added)>day))seen[it.no]=snap(it)});saveSeen()}
   var lu=Object.keys(FEED).reduce(function(m,k){var f=FEED[k];var x=f.length?Date.parse(f[f.length-1].at)||0:0;return x>m?x:m},0);lu=Object.keys(TOUCH).reduce(function(m,k){var x=Date.parse(TOUCH[k].at)||0;return x>m?x:m},Math.max(lu,Date.parse(d.updated||"")||0));
   document.getElementById("upd").textContent=lu?hm(lu)+" 갱신":"";
-  drawKanban(d);kanbanDeps();drawUse();showView();if(window.boardMine)window.boardMine()}
+  drawKanban(d);kanbanDeps();drawUse();drawUnseen();showView();if(window.boardMine)window.boardMine()}
 // Claude usage: the busiest Claude account's 5-hour and weekly use as two small DS progress bars in the top bar; the
 // popover has every account's bars with reset times and a line of today's 5-hour use (usage-history.json, kept by server.py)
 var USEWIN={session:"5시간",weekly:"주간",fableWeekly:"Fable 주간"},USETOOL={claude:"Claude",codex:"Codex"},USEHIST=null,USETOP=null;
@@ -313,6 +328,18 @@ function resetAt(sec){var d=new Date(sec*1000),n=new Date(),t=("0"+d.getHours())
   return d.toDateString()===n.toDateString()?t:(d.getMonth()+1)+"월 "+d.getDate()+"일("+"일월화수목금토"[d.getDay()]+") "+t}
 function bar(p,size){var hot=p>=80;return '<span class="pg '+(size||"sm")+(hot?" hot":"")+'" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+p+'"><i style="width:'+Math.max(0,Math.min(100,p))+'%"></i></span>'}
 function pctText(p){return '<span class="pv'+(p>=80?" hot":"")+'">'+p+'%</span>'}
+// 안 본 것 in the top bar: every card link the person has not opened (BoardOpened, kinds.js), the cards that already
+// went on without it first
+function unseenList(){var r=[];(last?last.items.concat(AWAY):[]).forEach(function(it){BoardOpened.left(it).forEach(function(l){r.push({it:it,l:l,past:!held(it),at:l.at||""})})});
+  return r.sort(function(a,b){return (b.past-a.past)||(a.at<b.at?1:a.at>b.at?-1:b.it.no-a.it.no)})}
+function drawUnseen(){var U=unseenList(),w=document.getElementById("unw"),b=document.getElementById("un"),p=document.getElementById("unpop"),past=U.filter(function(u){return u.past}).length;
+  w.hidden=false; // always there, also at 0: a button that hides cannot be found (user 12-23)
+  b.innerHTML='<span class="ul">안 본 것</span><span class="bd sm '+(past?"danger":U.length?"warning":"")+'">'+U.length+'</span>';b.title=past?"안 보고 넘어간 것 "+past+"개":U.length?"아직 안 열어 본 것 "+U.length+"개":"다 열어 보셨습니다";
+  var row=function(u){return '<a class="unl" href="'+esc(BoardKinds.link(u.l.href))+'" data-raw="'+esc(u.l.href)+'" data-no="'+u.it.no+'" target="_blank" rel="noopener" title="'+esc(clean(u.it.title)+" · "+(u.l.label||""))+'"><span class="no">'+u.it.no+'</span><span class="ux"><span class="u1">'+esc(clean(u.it.title))+'</span><span class="u2">'+esc(u.l.label||"보기")+(u.at?" · "+esc(hm(u.at)):"")+(u.past?" · 지금 "+esc(stepOf(u.it)):"")+'</span></span></a>'},
+    sec=function(t,l){return l.length?'<h3>'+t+'</h3>'+l.map(row).join(""):""};
+  var h='<div class="uh"><h2>안 본 것 '+U.length+'개</h2><button type="button" class="b ghost sm" data-allseen>모두 본 것으로</button></div>'+sec("안 보고 넘어감",U.filter(function(u){return u.past}))+sec("정하기 전에 볼 것",U.filter(function(u){return !u.past}));
+  if(!U.length)h='<div class="uh"><h2>안 본 것 없음</h2></div><p>새 시안이나 만든 화면이 오면 여기에 모입니다.</p>';
+  if(p.dataset.h!==h){p.dataset.h=h;p.innerHTML=h}}
 function drawUse(){var U=(LIVE&&LIVE.usage)||[],w=document.getElementById("usew");if(!U.length){w.hidden=true;return}w.hidden=false;
   var acc={},order=[];U.forEach(function(u){var k=u.tool+"|"+u.acct;if(!acc[k]){acc[k]={tool:u.tool,acct:u.acct,w:{}};order.push(k)}acc[k].w[u.win]=u});
   var cl=order.map(function(k){return acc[k]}).filter(function(a){return a.tool==="claude"});
@@ -345,6 +372,19 @@ function drawUseChart(){var el=document.getElementById("useChart");if(!el)return
     var bx=x(best[0]),by=y(best[1]);xh.setAttribute("x1",bx);xh.setAttribute("x2",bx);xh.style.display=hd.style.display="";tip.hidden=false;hd.setAttribute("cx",bx);hd.setAttribute("cy",by);
     tip.textContent=hm(best[0]*1000)+" · "+best[1]+"%";tip.style.left=Math.min(W-90,Math.max(0,bx-40))+"px";tip.style.top=Math.max(0,by-34)+"px"});
   sv.querySelector(".hit").addEventListener("pointerleave",function(){xh.style.display=hd.style.display="none";tip.hidden=true})}
+(function(){var b=document.getElementById("un"),p=document.getElementById("unpop");
+  function shut(){p.hidden=true;b.setAttribute("aria-expanded","false")}
+  b.addEventListener("click",function(e){e.stopPropagation();p.hidden=!p.hidden;b.setAttribute("aria-expanded",String(!p.hidden))});
+  p.addEventListener("click",function(e){e.stopPropagation();if(e.target.closest("[data-allseen]")){BoardOpened.mark(unseenList().map(function(u){return u.l.href}));shut();render(last);return}
+    var a=e.target.closest("a.unl");if(!a)return;BoardOpened.mark([a.dataset.raw]);
+    if(!e.metaKey&&!e.ctrlKey&&!/^https?:/.test(a.getAttribute("href"))){e.preventDefault();boardView(a.getAttribute("href"),a.querySelector(".u1").textContent,a.dataset.no+"번")}
+    shut();render(last)});
+  document.addEventListener("click",function(e){if(!p.hidden&&!p.contains(e.target))shut()});
+  addEventListener("blur",function(){if(!p.hidden)shut()}); // a press inside the office frame
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!p.hidden){shut();b.focus()}});
+  // any other card link on the board or in the talk (the office marks its own)
+  ["click","auxclick"].forEach(function(ev){document.addEventListener(ev,function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a||!last||(ev==="auxclick"&&e.button!==1))return;
+    var h=a.getAttribute("href");if(unseenList().some(function(u){return u.l.href===h||BoardKinds.link(u.l.href)===h})){BoardOpened.mark([h]);setTimeout(function(){render(last)},0)}},true)})})();
 (function(){var b=document.getElementById("use"),p=document.getElementById("usepop");
   function shut(){p.hidden=true;b.setAttribute("aria-expanded","false")}
   b.addEventListener("click",function(e){e.stopPropagation();p.hidden=!p.hidden;b.setAttribute("aria-expanded",String(!p.hidden));if(!p.hidden)loadUseChart()});
@@ -436,7 +476,7 @@ P.addEventListener("drop",function(e){if(dragNo===null||!last)return;var z=zone(
   it.state=st;it.since=new Date().toISOString();render(last);
   fetch("move",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({no:no,state:st,before:null})}).then(function(r){if(!r.ok)throw 0}).catch(function(){document.getElementById("upd").innerHTML='<span class="err">옮긴 것을 저장하지 못했습니다. 다시 옮기세요.</span>';load()})});
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
-function load(){if(dragNo!==null)return;Promise.all([getJSON("live.json"),getJSON("touched.json"),getJSON("status.json"),getJSON("feed.json"),getJSON("stages.json"),BoardKinds.load()]).then(function(x){LIVE=x[0];TOUCH=x[1]||{};FEED=x[3]||{};STG=x[4]||{};
+function load(){if(dragNo!==null)return;Promise.all([getJSON("live.json"),getJSON("touched.json"),getJSON("status.json"),getJSON("feed.json"),getJSON("stages.json"),BoardKinds.load(),BoardOpened.load()]).then(function(x){LIVE=x[0];TOUCH=x[1]||{};FEED=x[3]||{};STG=x[4]||{};
   if(!x[2]){document.getElementById("upd").innerHTML='<span class="err">현황 파일을 읽지 못했습니다. 30초 뒤 다시 읽습니다.</span>';return}
   var d=x[2];BoardKinds.settle(d.items,FEED);window.TOPICS=d.items.filter(BoardKinds.topic);d.items=d.items.filter(function(it){return !BoardKinds.topic(it)});AWAY=d.items.filter(BoardKinds.away);d.items=d.items.filter(function(it){return !BoardKinds.away(it)});render(d)})}
 showView();load();setInterval(load,30000);
