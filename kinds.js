@@ -42,10 +42,9 @@ function progress(it,live){var p=live&&live.plan,own=!!(p&&p.length);
   var at=-1;p.forEach(function(s,j){if(at<0&&s.status==="in_progress")at=j});
   if(at<0){at=p.filter(function(s){return s.status==="completed"}).length;if(at>=p.length)at=p.length-1}
   return {steps:p,i:at+1,n:p.length,now:(p[at]||{}).text||"",own:own}}
-// the current step's words under its own segment of the bar (user 12-23: not a bare 「2/8」, not the next step): centred on
-// the segment; a worker's own plan has long lines, so there it starts (or ends, past the middle) at the segment
+// every step's name under its own segment of the bar, the current one dark and the rest gray (user 12-23, not a bare 「2/8」); a worker's own plan has long lines, so there it starts (or ends, past the middle) at the segment
 function stepLabel(pg){var a=(pg.i-1)/pg.n*100,b=pg.i/pg.n*100,t=String(pg.now||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]});
-  if(!pg.own)return '<span class="stl"><span style="left:'+((a+b)/2)+'%;transform:translateX(-50%)">'+t+' 중</span></span>';
+  if(!pg.own)return '<span class="stn">'+pg.steps.map(function(s,j){return '<span class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'">'+String(s.text).split(" ").join("<br>")+'</span>'}).join("")+'</span>';
   return '<span class="stl"><span style="'+(b<=50?'left:'+a+'%;max-width:'+(100-a)+'%':'right:'+(100-b)+'%;max-width:'+b+'%')+'">'+t+'</span></span>'}
 // who works on a card and the one look that worker wears everywhere (server GET /people, people.json keeps it)
 var PEOPLE={cards:{},looks:{},n:5},ARTM=null,ARTQ=null;

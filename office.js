@@ -216,7 +216,7 @@ function seats(ds){var out=[],by={};
    Places are counted in grid columns (1 = first); a half column is a seat between two (moved right by half a column).
    In a row, the seats with more targets are placed first (they need the middle); a seat whose middle is taken moves to
    the nearest free half column of its row, right first. */
-var COLW=264+40; // one column of .team: seat width + column gap (office.css)
+var COLW=320+24; // one column of .team: seat width + column gap (office.css)
 function seatNos(x){return x.jobs?x.jobs.map(function(j){return j.no}):x.one.no?[x.one.no]:[]}
 function layers(live){var all=(D&&D.items)||[],of={};live.forEach(function(x,i){seatNos(x).forEach(function(n){of[n]=i})});
   // the seats each seat waits for (its own cards' targets that sit at another seat)
@@ -335,7 +335,7 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   var L=layers(live),h="";
   live.forEach(function(x,i){var p=L.at[i];h+='<div class="dwrap" style="grid-row:'+(p.row+1)+';grid-column:'+Math.floor(p.col)+(p.col%1?';left:'+COLW/2+'px':'')+'">'+(x.jobs?workerSeat(x,maxJobs):cardSeat(x.one))+'</div>'});
   over.forEach(function(x,i){h+='<div class="dwrap" style="grid-row:'+(L.rows+1)+';grid-column:'+(i+1)+'">'+cardSeat(x.one)+'</div>'});
-  $("team").innerHTML=h;$("team").style.setProperty("--pg",h.indexOf('class="pg"')>=0?"30px":"0px"); // room for one progress line
+  $("team").innerHTML=h;$("team").style.setProperty("--pg",h.indexOf('class="pg"')>=0?"42px":"0px"); // room for one progress line
   $("team").style.setProperty("--cols",Math.max(L.cols,over.length,1));
   // the user's last word floats beside the 사장 seat like the 팀장's answer does beside the lead desk
   var ub=um&&!wait&&now-Date.parse(um.m.at)<BUB_GONE?bubble({who:"사장",at:um.m.at,no:um.no,html:esc(clean(um.m.subject))}):"";
