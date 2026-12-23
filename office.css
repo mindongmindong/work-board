@@ -373,7 +373,7 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 /* a worker's seat: one per worker, its picture at the desk of the card it works on, its name, then one row per card
    it holds (outside the seat button, laid over its lower part so each row opens its own card). Every worker seat in
    the row is as tall as the one with the most cards. */
-.team .dwrap .desk.seat,.team>.desk.seat{width:320px}
+.team .dwrap .desk.seat,.team>.desk.seat,.team .dwrap .bub{width:320px}
 .floor .desk.seat.wseat{height:calc(300px + var(--jobs,1) * 30px + var(--pg,0px))}
 .floor .desk.seat.wseat .name{align-items:center}
 .floor .desk.seat.wseat .what{flex:none;display:flex;flex-direction:column;gap:4px;width:100%;height:84px}

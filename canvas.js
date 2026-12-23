@@ -33,7 +33,11 @@ window.BoardCanvas=function(o){var CV=o.cv,ZS=o.zs,MM=o.mm,PCT=o.bar.querySelect
     [].forEach.call(ZS.querySelectorAll(o.parts),function(e){var r=e.getBoundingClientRect();if(!r.width)return;
       out+='<span style="left:'+(ox+(r.left-R.left)/Z*s)+'px;top:'+(oy+(r.top-R.top)/Z*s)+'px;width:'+Math.max(2,r.width/Z*s)+'px;height:'+Math.max(2,r.height/Z*s)+'px"></span>'});
     var a=at(),x0=Math.max(0,a.x),y0=Math.max(0,a.y),x1=Math.min(w,a.x+CV.clientWidth/Z),y1=Math.min(h,a.y+CV.clientHeight/Z);
-    if(x1>x0&&y1>y0)out+='<b style="left:'+(ox+x0*s)+'px;top:'+(oy+y0*s)+'px;width:'+(x1-x0)*s+'px;height:'+(y1-y0)*s+'px"></b>';MM.innerHTML=out;MM.dataset.s=s}
+    if(x1>x0&&y1>y0)out+='<b style="left:'+(ox+x0*s)+'px;top:'+(oy+y0*s)+'px;width:'+(x1-x0)*s+'px;height:'+(y1-y0)*s+'px"></b>';MM.innerHTML=out;MM.dataset.s=s;
+    // everything is already on screen: the map says nothing and would cover a desk
+    var V=CV.getBoundingClientRect(),all=[].every.call(ZS.querySelectorAll(o.parts),function(e){var r=e.getBoundingClientRect();
+      return !r.width||(r.left>=V.left-1&&r.top>=V.top-1&&r.right<=V.right+1&&r.bottom<=V.bottom+1)});
+    MM.style.visibility=all?"hidden":""}
   // first paint: the saved view (a zoom saved alone opens at the drawing's top left), none = fit; later: stay put
   function paint(){var a;
     if(first){first=false;if(!saved){if(!o.home){fit(false);return}
