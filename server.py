@@ -7,6 +7,7 @@ Two ways to learn about agents (config.json "agents"):
 """
 import datetime
 import hashlib
+import html as _html
 import json
 import os
 import re
@@ -761,17 +762,102 @@ def sync_cards(live):
                 head = f"{dest.split('/')[0]} 합침(#{n}) · {e['name']} 전" if e and e.get("waits") else f"{dest} 합침(#{n})"
                 it["short"] = head + " · " + (it.get("short") or "")
                 # a kind without 합침 (tool: developer-only, nothing to deploy) is finished once its PR merges
-                it["state"] = "run" if "합침" in kind_of(it, ks)["steps"] else "done"
-                it["since"] = stamp
+                # a merge into a branch no environment follows (a feature's own work branch) is not 합침: the state stays
+                state = "done" if "합침" not in kind_of(it, ks)["steps"] else "run" if SHIPPED.search(head) else it["state"]
+                if state != it["state"]:
+                    it["state"], it["since"] = state, stamp
                 moved = True
         if moved:
             data["updated"] = stamp
             write_json(STATUS, data)
 
 
+# An answer typed (or pasted) in the lead's own window settles the card's question as a board answer does
+# (user 12-22: a card kept its red 「결정」 desk after the answer went into the Orca window). The decision pages give a
+# 「답 복사」 line 「[<page or card title>] 답: …」; a lead prompt with one marks the card whose title or decision page
+# (compare / links) has that title, once, and only when the prompt came after the question was last written.
+ANS_LINE = re.compile(r"\[([^\]\n]{2,200})\]\s*답:\s*([^\n]*)")
+TITLE_TAG = re.compile(rb"<title>(.*?)</title>", re.S | re.I)
+ANS_DONE = set()
+
+
+def page_title(h):
+    p = urllib.parse.unquote(str(h).split("#")[0].split("?")[0])
+    if p.startswith("file://"):
+        p = p[7:]
+    if p.startswith("/f/") and CFG.get("features"):
+        p = os.path.join(CFG["features"], p[3:])
+    elif p.startswith("/file/"):
+        p = p[5:]
+    real = file_ok(p) if p.lower().endswith((".html", ".htm")) else None
+    if not real:
+        return ""
+    try:
+        with open(real, "rb") as fh:
+            m = TITLE_TAG.search(fh.read(8192))
+    except Exception:
+        return ""
+    return " ".join(_html.unescape(m.group(1).decode("utf-8", "replace")).split()) if m else ""
+
+
+def window_answers():
+    """(time, title, answer) of the user's prompts in the lead transcript's tail that carry a 「[제목] 답:」 line."""
+    f = lead_file()
+    if not f:
+        return []
+    out = []
+    for line in lead_tail(f, os.stat(f)).splitlines():
+        if b'"user"' not in line or "답:".encode() not in line:
+            continue
+        try:
+            o = json.loads(line)
+        except Exception:
+            continue
+        if o.get("type") != "user" or o.get("uuid") in ANS_DONE:
+            continue
+        c = (o.get("message") or {}).get("content")
+        text = c if isinstance(c, str) else " ".join(x.get("text", "") for x in c or [] if isinstance(x, dict) and x.get("type") == "text")
+        for m in ANS_LINE.finditer(text):
+            try:
+                at = datetime.datetime.fromisoformat(o["timestamp"].replace("Z", "+00:00")).astimezone().replace(tzinfo=None)
+            except Exception:
+                continue
+            out.append((o.get("uuid"), at.isoformat(timespec="seconds"), " ".join(m.group(1).split()), m.group(2).strip()))
+    return out
+
+
+def sync_window_answers():
+    answers = window_answers()
+    if not answers:
+        return
+    with LOCK:
+        data = json.load(open(STATUS))
+        try:
+            feed = json.load(open(FEED))
+        except Exception:
+            feed = {}
+        try:
+            touched = json.load(open(TOUCHED))
+        except Exception:
+            touched = {}
+        open_cards = [it for it in data["items"] if it.get("decide")]
+        for uid, at, title, answer in answers:
+            ANS_DONE.add(uid)
+            for it in open_cards:
+                if any(x.get("decide") == it["decide"] and not x.get("fail") for x in feed.get(str(it["no"])) or []):
+                    continue  # already answered from the board
+                if at < str((touched.get(str(it["no"])) or {}).get("at") or ""):
+                    continue  # the question was written again after this answer
+                hrefs = [it.get("compare") or ""] + [l.get("href", "") for l in it.get("links") or [] if isinstance(l, dict)]
+                if title != " ".join(str(it.get("title") or "").split()) and title not in {page_title(h) for h in hrefs if h}:
+                    continue
+                add_feed(it["no"], {"id": "win-" + str(uid), "at": at, "dir": "사용자 → 팀장", "kind": "결정",
+                                    "subject": (answer or "답함")[:160] + " (팀장 창에서 답함)", "decide": it["decide"]})
+
+
 def collector():
     while True:
-        for job in (reload_links, sync_mail, sync_now):
+        for job in (reload_links, sync_mail, sync_now, sync_window_answers):
             try:
                 job()
             except Exception:
