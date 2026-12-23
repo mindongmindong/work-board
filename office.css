@@ -308,7 +308,7 @@ body.popen .page{padding-right:400px}
 .lrow{position:relative;display:flex;justify-content:center}
 .cabzone{position:absolute;right:calc(100% + 48px);bottom:0;display:flex}
 @media (max-width:760px){.cabzone{position:absolute}.lrow{flex-direction:row}}
-.team{display:grid;grid-template-columns:repeat(var(--cols,4),304px);gap:96px 40px;justify-content:center;justify-items:center;padding-top:128px;min-height:0;align-content:start}
+.team{display:grid;grid-template-columns:repeat(var(--cols,4),304px);gap:96px 24px;justify-content:center;justify-items:center;padding-top:160px;min-height:0;align-content:start}
 .team:empty{padding-top:0}
 .dwrap{position:relative;display:flex;justify-content:center}
 #tree{position:absolute;left:0;top:0;pointer-events:none;overflow:visible;z-index:0}
