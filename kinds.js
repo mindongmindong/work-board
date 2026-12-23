@@ -41,7 +41,7 @@ function progress(it,live){var p=live&&live.plan,own=!!(p&&p.length);
     p=ks.map(function(t,j){return {text:t,status:fin||j<k?"completed":j===k?"in_progress":"pending"}})}
   var at=-1;p.forEach(function(s,j){if(at<0&&s.status==="in_progress")at=j});
   if(at<0){at=p.filter(function(s){return s.status==="completed"}).length;if(at>=p.length)at=p.length-1}
-  return {steps:p,i:at+1,n:p.length,now:(p[at]||{}).text||"",own:own}}
+  return {steps:p,i:at+1,n:p.length,now:(p[at]||{}).text||"",next:p[at+1]?"다음: "+p[at+1].text:"",own:own}} // next: said instead of a bare 「2/8」 (user 12-23)
 // who works on a card and the one look that worker wears everywhere (server GET /people, people.json keeps it)
 var PEOPLE={cards:{},looks:{},n:5},ARTM=null,ARTQ=null;
 function workerOf(no){return PEOPLE.cards[String(no)]||""}

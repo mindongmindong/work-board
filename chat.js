@@ -185,7 +185,7 @@ function CHEV(op){return '<svg width="16" height="16" viewBox="0 0 16 16" fill="
 // where the card stands (kinds.js progress): the worker's own plan, else the reported step of the card's kind
 function progHtml(it,L){if(!window.BoardKinds||!BoardKinds.progress||it.state==="done"||it.state==="todo")return "";var pg=BoardKinds.progress(it,L);if(!pg)return "";
   // only with something to go by (a reported step or the worker's own plan)
-  return '<span class="cp"><span class="k">'+(pg.own?e(pg.now)+" ":"")+pg.i+'/'+pg.n+'</span><span class="trk" aria-hidden="true">'+
+  return '<span class="cp"><span class="k">'+e(pg.next)+'</span><span class="trk" aria-hidden="true">'+
     pg.steps.map(function(s,j){return '<i class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'"></i>'}).join("")+'</span></span>'}
 // the step names: the kind's steps in a wrapping row, the worker's own plan one per line (✓ done · ▶ now · ○ later)
 var STEPI={completed:'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>',
