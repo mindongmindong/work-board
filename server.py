@@ -337,6 +337,18 @@ def collect_floors(agents):
     if wt is None or ts is None:
         return None
     wts = [w for w in (wt.get("result") or {}).get("worktrees", []) if not w.get("isArchived")]
+    # a child worktree (orca worktree create --parent, a worker's new-child) belongs to its top worktree's floor (user 12-23:
+    # the workers' worktrees are already seats there), so only top worktrees get a tab
+    par = {w.get("id"): w.get("parentWorktreeId") or "" for w in wts}
+
+    def top(wid):
+        seen = set()
+        while par.get(wid) and wid not in seen:
+            seen.add(wid)
+            wid = par[wid]
+        return wid
+
+    wts = [w for w in wts if not par.get(w.get("id"))]
     terms = (ts.get("result") or {}).get("terminals", [])
     pane = lambda t: f"{t.get('tabId')}:{t.get('leafId')}"
     live = lambda t: t.get("verdict") == "live"
@@ -347,9 +359,9 @@ def collect_floors(agents):
     out = []
     for w in wts:
         wid = w.get("id") or ""
-        mine = [t for t in terms if t.get("worktreeId") == wid]
-        sess = [a for a in agents if a.get("worktreeId") == wid]
-        head = next((t for t in mine if live(t) and LEAD_TITLE in f"{t.get('paneTitle') or ''} {t.get('title') or ''}"), None)
+        mine = [t for t in terms if top(t.get("worktreeId") or "") == wid]
+        sess = [a for a in agents if top(a.get("worktreeId") or "") == wid]
+        head = next((t for t in mine if t.get("worktreeId") == wid and live(t) and LEAD_TITLE in f"{t.get('paneTitle') or ''} {t.get('title') or ''}"), None)
         opened = False
         tg = targets.get(wid) or {}
         if tg.get("handle"):
