@@ -216,7 +216,7 @@ function seats(ds){var out=[],by={};
    Places are counted in grid columns (1 = first); a half column is a seat between two (moved right by half a column).
    In a row, the seats with more targets are placed first (they need the middle); a seat whose middle is taken moves to
    the nearest free half column of its row, right first. */
-var COLW=288+40; // one column of .team: seat width + column gap (office.css)
+var COLW=304+40; // one column of .team: seat width + column gap (office.css)
 function seatNos(x){return x.jobs?x.jobs.map(function(j){return j.no}):x.one.no?[x.one.no]:[]}
 function layers(live){var all=(D&&D.items)||[],of={};live.forEach(function(x,i){seatNos(x).forEach(function(n){of[n]=i})});
   // the seats each seat waits for (its own cards' targets that sit at another seat)

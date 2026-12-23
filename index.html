@@ -109,22 +109,23 @@ html[data-theme="dark"] .uc :is(.dot,.hd){fill:var(--ds-color-brand-500)}
 .cols{position:relative;display:flex;gap:16px;align-items:flex-start;padding:20px 32px 32px;min-width:min-content}
 .cols .card{position:relative}
 .card .dep-mark{align-self:flex-start;margin:2px 0}
-.col{flex:1 1 0;min-width:236px;display:flex;flex-direction:column;gap:8px;border-radius:var(--ds-shape-radius-100)}
+.col{flex:1 1 0;min-width:236px;display:flex;flex-direction:column;gap:12px;border-radius:var(--ds-shape-radius-100)}
 .col.shut{flex:0 0 140px;min-width:140px}
 .col[data-zone=wait]{min-width:268px}
 .col.over{background:var(--ds-color-bg-subtlest);box-shadow:0 0 0 2px var(--ds-color-border-strong)}
 .colh{display:flex;align-items:center;gap:6px;height:32px;border-bottom:1px solid var(--ds-color-border-subtle);margin-bottom:4px;font-size:13px;font-weight:600;color:var(--ds-color-text-strong)}
 .colh span{font-weight:400;color:var(--ds-color-text-subtlest)}
 .colh button{margin-left:auto}
-.card{background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);padding:12px;display:flex;flex-direction:column;gap:4px;cursor:pointer}
+.card{background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);padding:16px;display:flex;flex-direction:column;gap:8px;cursor:pointer}
 .card:hover{border-color:var(--ds-color-border-base)}
 .card.sel{border-color:var(--ds-color-border-focus)}
-.card .ct{display:flex;gap:8px;align-items:baseline;font-size:14px;line-height:20px;color:var(--ds-color-text-strong)}
+.card .ct{display:flex;gap:8px;align-items:baseline;font-size:14px;line-height:20px;font-weight:500;color:var(--ds-color-text-strong)}
 .card .ct .tt{flex:1;min-width:0}
 .card .ct .no{margin-right:0}
 .card .ct .age{flex:none;font-size:12px;color:var(--ds-color-text-subtlest)}
 .card .ln{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .card .ln.one{-webkit-line-clamp:1}
+.card .ln.sub{color:var(--ds-color-text-subtlest)}
 .card .bd{align-self:flex-start;margin:2px 0}
 .card.auto{cursor:default}
 /* 끝난 카드 치우기 (main): a ghost 치우기 on each 완료 card, 모두 치우기 by the column name, put-away cards under the column */
@@ -265,8 +266,9 @@ function autoItems(k){var L=LIVE;if(!L)return [];var r=[];
 function kcard(it,k){var mine=k==="wait",q=quiet(it),tc=lastAt(it),f=lastFeed(it),K=BoardKinds.of(it);
   return '<div class="card'+(SEL===it.no?" sel":"")+'" draggable="true" data-no="'+it.no+'" data-dep-from="'+it.no+'">'+BoardDeps.head(it,last.items)+'<div class="ct"><span class="no">'+it.no+'</span><span class="tt">'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</span><span class="age">'+esc(mine?waited(it):"")+'</span>'+(k==="done"?'<button type="button" class="b ghost sm hide" data-hide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button>':'')+'</div>'+BoardDeps.marks(it,last.items)+
    (mine?'<span class="bd warning">'+heldWord(it)+' 기다림</span><div class="ln">'+esc(clean(it.decide||it.short||""))+'</div>'+acts(it):'')+
-   (k==="run"?'<div class="ln one">'+esc(stepOf(it))+(t(it)?' · '+hm(t(it))+' 시작':'')+(tc?' · 마지막 기록 '+ago(tc):'')+(q?' · 조용함':'')+'</div>':'')+
-   ((k==="run"||k==="ready")&&f?'<div class="ln one" title="'+esc(f.subject)+'">'+esc(f.dir)+' · '+esc(clean(f.subject))+'</div>':'')+marks(it)+more(it)+'</div>'}
+   // what is going on in plain words, then the step and since when; the last record and the newest mail are in the tooltip
+   (k==="run"||k==="ready"||k==="todo"?(it.short?'<div class="ln">'+esc(clean(it.short))+'</div>':'')+
+     (k==="run"?'<div class="ln sub" title="'+esc((tc?"마지막 기록 "+ago(tc):"")+(f?"\n"+f.dir+" · "+clean(f.subject):""))+'">'+esc(stepOf(it))+(t(it)?' · '+hm(t(it))+' 시작':'')+(q?' · 조용함':'')+'</div>':''):'')+marks(it)+more(it)+'</div>'}
 function drawKanban(d){var E=BoardKinds.envs(),go=E.filter(function(e){return !e.waits})[0],wt=E.filter(function(e){return e.waits})[0];
   document.getElementById("cols").innerHTML=GROUPS.map(function(g){var k=g[0],its=d.items.filter(function(it){return groupOf(it)===k}).sort(k==="wait"?SORT_OLD:SORT_ADDED),au=k==="run"||k==="ready"?autoItems(k):[];
     var name=k==="ship"?(go?go.name+" 반영":"반영됨")+(wt?" · "+wt.name+" 기다림":""):g[1];
