@@ -331,6 +331,10 @@ def lead_handle():
     return lead or CFG["lead"]
 
 
+# a resting session (its turn over, nothing asked) gets no seat on a floor (user 12-23)
+LIVE_STATES = {"working", "waiting", "blocked"}
+
+
 def collect_floors(agents):
     wt = sh_json(ORCA, "worktree", "list", "--json")
     ts = sh_json(ORCA, "terminal", "list", "--json")
@@ -356,6 +360,9 @@ def collect_floors(agents):
     home = next((t.get("worktreeId") for t in terms if t.get("handle") == lead), "")
     targets, keep = floor_targets(), {}
     repos = {(a.get("worktreeId") or "").split("::")[0]: a.get("repo") for a in agents if a.get("repo")}
+    # the project names Orca's sidebar groups the worktrees under (inax-next, inax-desktop, ...)
+    rl = sh_json(ORCA, "repo", "list", "--json") or {}
+    repos.update({r.get("id"): r.get("displayName") for r in (rl.get("result") or {}).get("repos", []) if r.get("displayName")})
     out = []
     for w in wts:
         wid = w.get("id") or ""
@@ -375,7 +382,7 @@ def collect_floors(agents):
         hs = next((a for a in sess if a.get("paneKey") == hp), None) if head else None
         panes = {a.get("paneKey") for a in sess}
         seats = [{"title": a.get("title") or "세션", "state": a.get("state") or "", "word": STATE_WORD.get(a.get("state") or "", "")}
-                 for a in sess if not (head and a.get("paneKey") == hp)]
+                 for a in sess if not (head and a.get("paneKey") == hp) and a.get("state") in LIVE_STATES]
         shelf = [{"title": t.get("paneTitle") or t.get("title") or "터미널", "live": live(t)}
                  for t in mine if t is not head and not t.get("agentIdentity") and pane(t) not in panes]
         states = {a.get("state") for a in sess}
@@ -390,7 +397,12 @@ def collect_floors(agents):
                     "_term": head.get("handle") if head else ""})
     if not any(f["def"] for f in out) and out:  # the lead window is unknown: the floor with a 관리 세션, else the first
         (next((f for f in out if f["lead"] and not f["lead"]["opened"]), None) or out[0])["def"] = True
-    out.sort(key=lambda f: not f["def"])
+    # Orca's order: the lead's project first, its worktrees grouped under it, the lead's floor first in its group
+    hr = next((f["repo"] for f in out if f["def"]), "")
+    order = {}
+    for f in out:
+        order.setdefault(f["repo"], len(order))
+    out.sort(key=lambda f: (f["repo"] != hr, order[f["repo"]], not f["def"]))
     if keep != targets:
         write_json(FLOOR_TARGETS, keep)
     return out

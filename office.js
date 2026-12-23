@@ -452,8 +452,9 @@ function floors(){return (LV&&LV.floors)||[]}
 function floorNow(){var f=floors().filter(function(x){return x.name===FLOORN})[0];return f&&!f.def?f:null}
 function drawFloors(cur){var el=$("ftabs"),fs=floors();if(fs.length<2){el.hidden=true;return}el.hidden=false;
   var home=fs.filter(function(f){return f.def})[0]||{},on=cur||home;
-  var h=fs.map(function(f){var n=f.seats.length+(f.lead?1:0),rp=f.repo&&f.repo!==home.repo?f.repo+" · ":"";
-    return '<button type="button" class="ftab'+(f===on?' on':'')+'" data-floor="'+esc(f.name)+'" aria-pressed="'+(f===on)+'" title="'+esc(rp+f.branch)+'"><span class="fdot '+esc(f.dot||"")+'" aria-hidden="true"></span><span class="fn">'+(f.lead&&!f.lead.opened?'🧭 ':'')+esc(f.name)+'</span><small>'+esc(rp+f.branch)+' · 세션 '+n+' · 터미널 '+f.shelf.length+'</small></button>'}).join("");
+  var last=null;
+  var h=fs.map(function(f){var n=f.seats.length+(f.lead?1:0),rp="",g=f.repo!==last?'<span class="fproj">'+esc(f.repo||"")+'</span>':"";last=f.repo;
+    return g+'<button type="button" class="ftab'+(f===on?' on':'')+'" data-floor="'+esc(f.name)+'" aria-pressed="'+(f===on)+'" title="'+esc(rp+f.branch)+'"><span class="fdot '+esc(f.dot||"")+'" aria-hidden="true"></span><span class="fn">'+(f.lead&&!f.lead.opened?'🧭 ':'')+esc(f.name)+'</span><small>'+esc(rp+f.branch)+' · 일하는 세션 '+n+'</small></button>'}).join("");
   if(el.dataset.sig!==h){el.innerHTML=h;el.dataset.sig=h}}
 function setFloor(name){if(name===FLOORN&&floorNow())return;FLOORN=name;try{localStorage.setItem(FLKEY,name)}catch(e){}
   if(parent!==window){try{parent.postMessage({board:"floor",name:name},location.origin)}catch(e){}}
@@ -462,7 +463,7 @@ function setFloor(name){if(name===FLOORN&&floorNow())return;FLOORN=name;try{loca
 $("ftabs").addEventListener("click",function(e){var b=e.target.closest("[data-floor]");if(b)setFloor(b.dataset.floor)});
 function floorKind(st){return st==="working"?"work":st==="waiting"||st==="blocked"?"hand":"rest"}
 function renderFloor(F){var n=F.seats.length+(F.lead?1:0);
-  $("sum").innerHTML='<span>'+esc(F.name)+' 층 · 세션 <b>'+n+'</b> · 터미널 <b>'+F.shelf.length+'</b></span>';
+  $("sum").innerHTML='<span>'+esc(F.name)+' 층 · 일하는 세션 <b>'+n+'</b> · 터미널 <b>'+F.shelf.length+'</b></span>';
   $("entry").innerHTML="";$("cabzone").innerHTML="";
   $("leadzone").innerHTML='<div class="dwrap">'+(F.lead?'<div class="desk seat lead fseat">'+leadSvg(F.lead.state==="working")+'<span class="role">'+(F.lead.opened?"현황판이 연 세션":"팀장")+'</span><span class="tl">'+esc(F.lead.word||"쉼")+'</span></div>'
     :'<div class="desk seat lead fseat empty"><span class="role">팀장 자리 비어 있음</span><span class="tl">이 워크트리에는 관리 세션이 없습니다</span><span class="tl">보낸 말은 새 세션을 열어 시작합니다</span></div>')+'</div>';
