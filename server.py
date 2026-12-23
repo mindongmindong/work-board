@@ -965,7 +965,34 @@ def page_kind(h):
     return (m.group(1) or m.group(2)).decode().lower() if m else ""
 
 
+# Which card links the person has really opened: a press on the board (POST /opened), or the page itself, on screen for
+# two seconds in a browser window of its own (SEEN_JS, put into a /file/ page). The board counts the rest as 「안 본 것」.
+OPENED = os.path.join(HERE, "opened.json")
+SEEN_JS = b"""<script>(function(){var n=0,t=setInterval(function(){if(document.visibilityState==="visible"&&document.hasFocus()&&++n>=4){clearInterval(t);fetch("/opened",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hrefs:[location.pathname+location.search]})})}},500)})()</script>"""
+
+
+def open_key(h):
+    """One name for a link however it is written: /file/…, file:///…, with or without this board's own address."""
+    h = urllib.parse.unquote(str(h)).split("#")[0]
+    h = re.sub(r"^http://(127\.0\.0\.1|localhost):%d(?=/)" % PORT, "", h)
+    return "/file" + h[7:] if h.startswith("file://") else h
+
+
+def note_opened(hrefs):
+    with LOCK:
+        try:
+            got = json.load(open(OPENED))
+        except Exception:
+            got = {}
+        new = [k for k in map(open_key, hrefs) if k and k not in got]
+        if new:
+            got.update({k: now_iso() for k in new})
+            write_json(OPENED, got, None)
+
+
 def note_outputs(items, now):
+    if not os.path.exists(OPENED):  # the first run: what was there before this was kept counts as opened
+        note_opened([ln["href"] for it in items for ln in it.get("links") or [] if isinstance(ln, dict) and ln.get("href")])
     try:
         seen = json.load(open(OUTPUTS))
         fresh = False
@@ -1910,7 +1937,7 @@ class Handler(SimpleHTTPRequestHandler):
             last = None
             try:
                 while True:
-                    m = (os.path.getmtime(STATUS), os.path.getmtime(LIVE) if os.path.exists(LIVE) else 0, os.path.getmtime(TOUCHED) if os.path.exists(TOUCHED) else 0, os.path.getmtime(FEED) if os.path.exists(FEED) else 0, os.path.getmtime(OUTPUTS) if os.path.exists(OUTPUTS) else 0)
+                    m = (os.path.getmtime(STATUS), os.path.getmtime(LIVE) if os.path.exists(LIVE) else 0, os.path.getmtime(TOUCHED) if os.path.exists(TOUCHED) else 0, os.path.getmtime(FEED) if os.path.exists(FEED) else 0, os.path.getmtime(OUTPUTS) if os.path.exists(OUTPUTS) else 0, os.path.getmtime(OPENED) if os.path.exists(OPENED) else 0)
                     if m != last:
                         last = m
                         self.wfile.write(b"data: changed\n\n")
@@ -1938,6 +1965,8 @@ class Handler(SimpleHTTPRequestHandler):
             except OSError:
                 self.send_error(404)
                 return
+            if real.lower().endswith((".html", ".htm")) and self.headers.get("Sec-Fetch-Dest") == "document":
+                data += SEEN_JS
             self.send_response(200)
             ctype = self.guess_type(real)
             self.send_header("Content-Type", ctype + ("; charset=utf-8" if (ctype.startswith("text/") or ctype.endswith("javascript")) and "charset" not in ctype else ""))
@@ -2001,6 +2030,17 @@ class Handler(SimpleHTTPRequestHandler):
     def do_POST(self):
         if not self.write_ok():
             self.send_error(403)
+            return
+        if self.path == "/opened":
+            try:
+                hrefs = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))["hrefs"]
+                assert isinstance(hrefs, list) and len(hrefs) <= 200 and all(isinstance(h, str) and len(h) < 2000 for h in hrefs)
+            except Exception:
+                self.send_error(400)
+                return
+            if "Headless" not in (self.headers.get("User-Agent") or ""):  # an agent's own check is not the person
+                note_opened(hrefs)
+            self.reply_json(200, {"ok": True})
             return
         if self.path == "/agent":
             try:
