@@ -161,3 +161,13 @@ svg.deps.top path{stroke:var(--dep-hot);stroke-width:1.75}
 .gwrap .task .up{color:var(--ds-color-text-subtlest);margin-right:4px}
 .gwrap .task{position:relative}
 .gwrap .task .dep-mark{position:absolute;bottom:8px;right:8px}
+
+/* ---------- the ground is Antarctica on every view (office, kanban, graph): art/antarctica/light.svg by day, dark.svg by
+   night. It fills the view and stays put while the drawing moves over it. The text that has no card under it takes the
+   stronger grey, as it lies on snow or sky. */
+:root{--board-ground:url("art/antarctica/light.svg")}
+html[data-theme="dark"]{--board-ground:url("art/antarctica/dark.svg")}
+.cvw .cv,#cols-w{background-color:var(--ds-color-bg-subtlest);background-image:var(--board-ground);background-size:cover;background-position:center;background-repeat:no-repeat}
+.cvw .colh,#cols-w :is(.colh,.ch){color:var(--ds-color-text-base)}
+/* the graph's steps, times and lines have no cards of their own: they lie on a pane the ground only shines through */
+.cvw .zs:has(>.gwrap){background:color-mix(in srgb,var(--ds-color-bg-base) 84%,transparent);border-radius:var(--ds-shape-radius-150);padding-bottom:32px}

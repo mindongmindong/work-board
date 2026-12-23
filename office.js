@@ -380,7 +380,7 @@ function drawTree(){var f=$("floor"),boss=document.querySelector("#entry .seat")
   if(ds.length){var bx=ds.map(box),top=Math.min.apply(null,bx.map(function(x){return x.top})),row=bx.filter(function(x){return x.top<top+4}),y=l.bottom+28;
     var xs=row.map(function(x){return x.x}).concat([l.x]);d+="M"+l.x+" "+l.bottom+"V"+y+"M"+Math.min.apply(null,xs)+" "+y+"H"+Math.max.apply(null,xs);
     row.forEach(function(x){d+="M"+x.x+" "+y+"V"+x.top})}
-  t.innerHTML='<path d="'+d+'" fill="none" stroke="var(--ds-color-border-base)" stroke-width="1"/>'}
+  t.innerHTML='<path d="'+d+'" fill="none" stroke="var(--ds-color-border-strong)" stroke-width="1.25"/>'}
 addEventListener("resize",function(){drawTree();drawDeps()});
 
 /* ---------- lines from a waiting desk to the desks it waits for (deps.js) ----------

@@ -2299,4 +2299,7 @@ if __name__ == "__main__":
     korean_notices()
     threading.Thread(target=collector, daemon=True).start()
     threading.Thread(target=toucher, daemon=True).start()
+    # a page asks for a dozen files at once and several windows are open: the default queue of 5 waiting connections
+    # dropped some, and a page then came up without its styles
+    ThreadingHTTPServer.request_queue_size = 128
     ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
