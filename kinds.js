@@ -11,7 +11,11 @@ function load(){return Promise.all([J("kinds.json"),J("live.json"),J("people"),a
 // lead writes a new one: decide moves to "decided", "answer" says what was answered, and "answered" stops 내 차례
 // list fields written by hand as one value ("#2939", "ctx_…", 93) become lists, so one odd card cannot stop a page
 var LISTS=["pr","dispatch","workers","after","links"];
-function tidy(it){LISTS.forEach(function(k){var v=it[k];if(v==null||Array.isArray(v))return;
+// "decide" written as {q, compare} instead of a line plus "compare" (AGENTS.md §1) shows as [object Object]: split it.
+// a card written without "state" (AGENTS.md §1 wants one) would drop out of every view: a question waits on the
+// person, a card with a worker is in progress, else not started (user 12-24: a working worker had no desk)
+function tidy(it){if(it.decide&&typeof it.decide==="object"){var dq=it.decide;if(!it.compare&&dq.compare)it.compare=dq.compare;it.decide=String(dq.q||dq.question||dq.text||"정해 주세요")}
+  if(!it.state)it.state=it.decide?"wait":(it.dispatch&&String(it.dispatch).length)?"run":"todo";LISTS.forEach(function(k){var v=it[k];if(v==null||Array.isArray(v))return;
   it[k]=k==="pr"||k==="after"?(String(v).match(/\d+/g)||[]).map(Number):typeof v==="object"?[v]:[v]})}
 function settle(items,feed){(items||[]).forEach(function(it){if(it&&typeof it==="object")tidy(it)});(items||[]).forEach(function(it){if(!it.decide)return;
   var a=((feed||{})[String(it.no)]||[]).filter(function(x){return x.decide===it.decide&&!x.fail}).pop();
