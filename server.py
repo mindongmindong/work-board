@@ -1069,6 +1069,10 @@ def page_kind(h):
 # two seconds in a browser window of its own (SEEN_JS, put into a /file/ page). The board counts the rest as 「안 본 것」.
 OPENED = os.path.join(HERE, "opened.json")
 SEEN_JS = b"""<script>(function(){var n=0,t=setInterval(function(){if(document.visibilityState==="visible"&&document.hasFocus()&&++n>=4){clearInterval(t);fetch("/opened",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hrefs:[location.pathname+location.search]})})}},500)})()</script>"""
+# The board's viewer shows a /file/ page in a sandbox without an origin, where reading document.cookie or localStorage
+# throws and a page built from the product's own code stays blank. There they get a stand-in that lives with the page.
+BOX_JS = b"""<script>(function(){try{void document.cookie}catch(e){var c={};Object.defineProperty(document,"cookie",{configurable:true,get:function(){return Object.keys(c).map(function(k){return k+"="+c[k]}).join("; ")},set:function(v){var p=String(v).split(";")[0],i=p.indexOf("="),k=p.slice(0,i).trim();if(/max-age=(0|-)/i.test(v))delete c[k];else c[k]=p.slice(i+1).trim()}})}
+["localStorage","sessionStorage"].forEach(function(n){try{void window[n]}catch(e){var m=new Map();Object.defineProperty(window,n,{configurable:true,value:{getItem:function(k){k=String(k);return m.has(k)?m.get(k):null},setItem:function(k,v){m.set(String(k),String(v))},removeItem:function(k){m.delete(String(k))},clear:function(){m.clear()},key:function(i){return Array.from(m.keys())[i]||null},get length(){return m.size}}})}})})()</script>"""
 
 
 def open_key(h):
@@ -2068,6 +2072,10 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             if real.lower().endswith((".html", ".htm")) and self.headers.get("Sec-Fetch-Dest") == "document":
                 data += SEEN_JS
+            elif real.lower().endswith((".html", ".htm")) and self.headers.get("Sec-Fetch-Dest") == "iframe":
+                m = re.search(rb"<head[^>]*>", data[:4096], re.I) or re.search(rb"<!doctype[^>]*>", data[:4096], re.I)
+                at = m.end() if m else 0
+                data = data[:at] + BOX_JS + data[at:]
             self.send_response(200)
             ctype = self.guess_type(real)
             self.send_header("Content-Type", ctype + ("; charset=utf-8" if (ctype.startswith("text/") or ctype.endswith("javascript")) and "charset" not in ctype else ""))

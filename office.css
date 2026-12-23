@@ -436,3 +436,22 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 .floor .desk.seat .dmk{position:absolute;top:46px;left:12px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;z-index:2}
 /* a question bubble shows the whole 정할 것, never cut (user 12-22: 「정할 것을 말줄임 표시하면 정보가 전달이 안돼」) */
 .bub.ask .s{display:block;-webkit-line-clamp:unset;overflow:visible}
+
+/* 확인할 것: fixed at the ground's top left, the zoom bar's twin on the other side; it scrolls inside itself */
+.todo{position:absolute;top:16px;left:16px;z-index:3;box-sizing:border-box;width:320px;max-width:calc(100% - 32px);max-height:min(400px,calc(100% - 32px));display:flex;flex-direction:column;padding:12px 8px 8px;
+  background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-150);box-shadow:var(--ds-effect-shadow-md)}
+.todo.zero{width:auto;padding:8px 8px}
+.todo h2{display:flex;align-items:center;gap:8px;margin:0;padding:0 8px;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
+.todo.zero h2{font-size:13px;line-height:18px;font-weight:500;color:var(--ds-color-text-subtle)}
+.todo h2 .c{box-sizing:border-box;min-width:20px;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning);font-size:13px;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
+.todo .tl{min-height:0;overflow:auto}
+.todo h3{margin:0;padding:12px 8px 4px;font-size:13px;line-height:18px;font-weight:500;color:var(--ds-color-text-subtle)}
+.todo .tr{box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:8px;border:0;border-radius:var(--ds-shape-radius-100);background:none;font:inherit;text-align:left;text-decoration:none;cursor:pointer;color:var(--ds-color-text-strong)}
+.todo .tr:hover{background:var(--ds-color-fill-subtle-hover)}
+.todo .tr:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.todo .n{flex:none;box-sizing:border-box;min-width:32px;height:28px;padding:0 8px;border-radius:var(--ds-shape-radius-100);background:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse);font-size:14px;line-height:28px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.todo .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.todo .t1,.todo .t2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.todo .t1{font-size:14px;line-height:20px}
+.todo .t2{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
+.todo .nb{flex:none;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-danger-subtle);color:var(--ds-color-text-danger);font-size:12px;line-height:20px;font-weight:500}

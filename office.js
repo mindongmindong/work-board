@@ -323,6 +323,19 @@ function workerSeat(x){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){return j
       (pg?'<span class="pg">'+track(pg)+BoardKinds.stepLabel(pg)+'</span>':"")+'</button>'}).join("");
   return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" data-dep-cards="'+nos.join(" ")+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+depMarks(x.jobs)+'</button>'+
     '<div class="jobs'+(many?" many":"")+'" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+(named?'<span class="who">'+esc(who)+'</span>':'')+rows+'</div>'}
+// 확인할 것, fixed at the top left of the ground (user 12-23): what waits for the person's word (a press opens that card's
+// talk) and the results not opened yet (a press opens the result). Always there, one quiet line at 0.
+function drawTodo(my){var el=$("todo"),un=[],row=function(tag,no,t,s,tip){return tag+' title="'+esc(tip)+'"><span class="n">'+no+'</span><span class="tx"><span class="t1">'+esc(t)+'</span><span class="t2">'+esc(s)+'</span></span>'};
+  function link(u){return '<a class="tr out" href="'+esc(BoardKinds.link(u.l.href))+'" target="_blank" rel="noopener" data-out="'+esc(u.l.href)+'" data-no="'+u.it.no+'" aria-label="'+esc((u.l.label||"보기")+" · "+clean(u.it.title))+'"'}
+  items().forEach(function(it){BoardOpened.left(it).forEach(function(l){un.push({it:it,l:l,at:l.at||""})})});
+  un.sort(function(a,b){return a.at<b.at?1:a.at>b.at?-1:b.it.no-a.it.no});
+  // a card that waits for a choice and has a result not opened yet is one row: the press opens the result and, beside it, the talk with the choices
+  var A=my.map(function(it){var t=clean(it.title),w=typeof it.decide==="string"&&it.decide?clean(it.decide):it.short?clean(it.short):it.state==="user"?"직접 할 일":"정해 주세요",k=un.findIndex(function(u){return u.it.no===it.no}),u=k<0?null:un.splice(k,1)[0];
+      return u?row(link(u)+' data-todo="'+it.no+'"',it.no,t,w,t+"\n"+w)+'<span class="nb">안 봄</span></a>':row('<button type="button" class="tr" data-todo="'+it.no+'"',it.no,t,w,t+"\n"+w)+'</button>'}),
+    B=un.map(function(u){var t=clean(u.it.title),w=(u.l.label||"보기")+(u.at?" · "+hm(u.at):"");return row(link(u),u.it.no,t,w,t+"\n"+w)+'</a>'}),
+    n=A.length+B.length,sec=function(t,l){return l.length?'<h3>'+t+' '+l.length+'</h3>'+l.join(""):""};
+  var h='<h2>'+(n?'확인할 것<span class="c">'+n+'</span>':'확인할 것 없음')+'</h2>'+(n?'<div class="tl">'+sec("정할 것",A)+sec("안 본 것",B)+'</div>':"");
+  el.classList.toggle("zero",!n);if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
 function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
   $("sum").innerHTML='<span><i class="lg work"></i>하는 중 <b>'+c.work+'</b></span><span><i class="lg rest"></i>기다림 <b>'+c.rest+'</b></span><span class="'+(c.hand?"red":"")+'"><i class="lg hand"></i>정할 것 <b>'+c.hand+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+c.empty+'</b></span>';
   var lm=leadMail(),um=leadMail(/^사용자 → 팀장/),busy=c.work+c.hand>0,now=Date.now();
@@ -350,6 +363,7 @@ function render(){var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.f
   var os=outs(),rd=READ(),nNew=os.filter(function(o){return !rd[o.href]}).length,nAct=os.filter(function(o){return !o.done}).length;
   $("cabzone").innerHTML='<button type="button" class="desk seat cab" data-cab="1" aria-label="서류함 · 결과물 '+os.length+'건'+(nNew?' · 새 결과물 '+nNew+'건':'')+'">'+cabinetSvg(nAct)+
     '<span class="role">서류함</span><span class="tl">'+(nNew?'<span class="bd brand">새 '+nNew+'</span>':'')+(nAct?'진행 중 결과물 '+nAct+'건':'진행 중 결과물 없음')+'</span></button>';
+  drawTodo(my);
   document.body.classList.toggle("anim",!RM.matches);
   document.querySelector(".page").classList.toggle("anim",!RM.matches);
   markPressed();
@@ -506,7 +520,8 @@ document.addEventListener("auxclick",opened);
 var LIT=null;function lite(no){if(LIT){LIT.classList.remove("lit");LIT=null}var w=no&&PANEL&&PANEL.t==="cab"?deskEl(no):null;if(w){w.classList.add("lit");LIT=w}}
 ["mouseover","focusin"].forEach(function(ev){$("pbody").addEventListener(ev,function(e){var g=e.target.closest("[data-no]");lite(g?g.dataset.no:0)})});
 $("pbody").addEventListener("mouseleave",function(){lite(0)});$("pbody").addEventListener("focusout",function(e){if(!$("pbody").contains(e.relatedTarget))lite(0)});
-document.addEventListener("click",function(e){if(e.target.closest("[data-out]"))return opened(e);var tb=e.target.closest("[data-cabtab]");if(tb){CABTAB=+tb.dataset.cabtab;fillPanel();var f=document.querySelector('[data-cabtab="'+CABTAB+'"]');if(f)f.focus();return}var c=e.target.closest("[data-cab]");if(c)return openPanel({t:"cab",id:0},c);
+document.addEventListener("click",function(e){if(e.target.closest("[data-out]")){var both=e.target.closest("[data-todo]");if(both)openPanel({t:"desk",id:both.dataset.todo},both);return opened(e)}var tb=e.target.closest("[data-cabtab]");if(tb){CABTAB=+tb.dataset.cabtab;fillPanel();var f=document.querySelector('[data-cabtab="'+CABTAB+'"]');if(f)f.focus();return}var c=e.target.closest("[data-cab]");if(c)return openPanel({t:"cab",id:0},c);
+  var td=e.target.closest("[data-todo]");if(td){openPanel({t:"desk",id:td.dataset.todo},td);return}
   var j=e.target.closest("[data-job]");if(j){openPanel({t:"desk",id:j.dataset.job},deskEl(j.dataset.job));return}
   var d=e.target.closest("[data-desk]"),l=e.target.closest("[data-lead]"),t=e.target.closest("[data-tray]"),o=e.target.closest("[data-open]");
   if(d)openPanel({t:"desk",id:d.dataset.desk},d);else if(l)openPanel({t:"lead",id:0},l);else if(t)openPanel({t:"tray",id:0},t);
