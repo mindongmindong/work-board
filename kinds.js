@@ -115,3 +115,13 @@ window.BoardOpened=(function(){var M=null;
       fetch("opened",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hrefs:hs})}).catch(function(){})},
     left:function(it){var s={};return (it.links||[]).filter(function(l){if(!forUser(l)||s[l.href]||BoardOpened.is(l.href))return false;s[l.href]=1;return true})}
   }})();
+
+/* 확인할 것: one row per card, whether it waits for the person's word (ask), has results not opened yet (left, newest
+   first) or both. The office shows it as a box on the ground, the other views in the top bar: the same list, never both. */
+window.BoardTodo=function(items){var K=BoardKinds;
+  return (items||[]).filter(function(it){return !K.topic(it)}).map(function(it){
+    var ask=!K.away(it)&&!it.answered&&(it.state==="wait"||it.state==="user"||((it.state==="run"||it.state==="ready")&&!!it.decide)),
+      left=BoardOpened.left(it).sort(function(a,b){return (a.at||"")<(b.at||"")?1:-1}),past=!ask&&it.state==="done",l=left[0],
+      say=ask?(typeof it.decide==="string"&&it.decide?it.decide:it.short||(it.state==="user"?"직접 할 일":"정해 주세요")):l?(l.label||"보기")+(left.length>1?" 외 "+(left.length-1)+"개":""):"";
+    return {it:it,ask:ask,left:left,past:past&&!!l,say:say,at:l&&l.at||it.since||""}}).filter(function(x){return x.ask||x.left.length})
+    .sort(function(a,b){return (b.ask-a.ask)||(b.past-a.past)||(a.at<b.at?1:a.at>b.at?-1:b.it.no-a.it.no)})};

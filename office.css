@@ -445,7 +445,10 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 .todo.zero h2{font-size:13px;line-height:18px;font-weight:500;color:var(--ds-color-text-subtle)}
 .todo h2 .c{box-sizing:border-box;min-width:20px;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning);font-size:13px;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
 .todo .tl{min-height:0;overflow:auto}
-.todo h3{margin:0;padding:12px 8px 4px;font-size:13px;line-height:18px;font-weight:500;color:var(--ds-color-text-subtle)}
+.todo .all{margin-left:auto;height:24px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;line-height:18px;font-weight:500;color:var(--ds-color-text-subtle);cursor:pointer}
+.todo .all:hover{background:var(--ds-color-fill-subtle-hover)}
+.todo .all:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.todo .tl{padding-top:8px}
 .todo .tr{box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:8px;border:0;border-radius:var(--ds-shape-radius-100);background:none;font:inherit;text-align:left;text-decoration:none;cursor:pointer;color:var(--ds-color-text-strong)}
 .todo .tr:hover{background:var(--ds-color-fill-subtle-hover)}
 .todo .tr:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
@@ -455,6 +458,8 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 .todo .t1{font-size:14px;line-height:20px}
 .todo .t2{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
 .todo .nb{flex:none;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-danger-subtle);color:var(--ds-color-text-danger);font-size:12px;line-height:20px;font-weight:500}
+.todo .nb.ask{background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning)}
+.todo .nb+.nb{margin-left:-8px}
 
 /* a report carried on foot (office.js carry): the card's own edge cuts the walker */
 .walkbox{position:absolute;box-sizing:border-box;overflow:hidden;border-radius:var(--ds-shape-radius-150) var(--ds-shape-radius-150) 0 0}
