@@ -6,6 +6,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>작업 현황판</title>
 <script src="theme.js"></script>
+<script src="sky.js"></script>
 <link rel="stylesheet" href="graph.css">
 <style>
 /* DS page-header (top bar 48 · tab row 40, outer line 20) over one view: 사무실 · 목록 (data-table grouped by state) ·
@@ -85,6 +86,7 @@ html[data-theme="dark"] .uc :is(.dot,.hd){fill:var(--ds-color-brand-500)}
 .thpop svg{flex:none;color:var(--ds-color-text-subtle)}
 .thpop .ck{margin-left:auto;color:var(--ds-color-text-strong);visibility:hidden}
 .thpop [aria-checked=true] .ck{visibility:visible}
+.thpop .sep{display:block;height:1px;margin:4px 0;background:var(--ds-color-border-subtle)}
 .tabrow{height:40px;flex:none;display:flex;align-items:stretch;gap:16px;padding:0 20px;border-bottom:1px solid var(--ds-color-border-subtle)}
 .tabrow button{border:0;background:none;padding:0;font-size:13px;color:var(--ds-color-text-subtle);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
 .tabrow button:hover{color:var(--ds-color-text-strong)}
@@ -395,11 +397,13 @@ function drawUseChart(){var el=document.getElementById("useChart");if(!el)return
   I=function(d,c){return '<svg'+(c?' class="'+c+'"':'')+' width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'},
   T=[["auto","컴퓨터 설정에 맞춤",'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>'],["light","밝게",'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'],["dark","어둡게",'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>']];
   function draw(){var v=BoardTheme.get(),t=T.filter(function(x){return x[0]===v})[0];b.innerHTML=I(t[2]);b.setAttribute("aria-label","화면 밝기: "+t[1]);b.removeAttribute("data-tip");b.title="화면 밝기: "+t[1];
-    p.innerHTML=T.map(function(x){return '<button type="button" role="menuitemradio" aria-checked="'+(x[0]===v)+'" data-th="'+x[0]+'">'+I(x[2])+x[1]+I('<path d="M5 12.5l4.5 4.5L19 7.5"/>',"ck")+'</button>'}).join("")}
+    p.innerHTML=T.map(function(x){return '<button type="button" role="menuitemradio" aria-checked="'+(x[0]===v)+'" data-th="'+x[0]+'">'+I(x[2])+x[1]+I('<path d="M5 12.5l4.5 4.5L19 7.5"/>',"ck")+'</button>'}).join("")+
+      // sky.js: the sky follows the time of day (sun, moon, stars), opt-in
+      (window.BoardSky?'<i class="sep" role="separator"></i><button type="button" role="menuitemcheckbox" aria-checked="'+BoardSky.on()+'" data-sky="1">'+I('<path d="M17 18a5 5 0 0 0-10 0"/><path d="M12 9V2M4.2 10.2l1.4 1.4M1 18h2M21 18h2M18.4 11.6l1.4-1.4M23 22H1M16 5l-4 4-4-4"/>')+'하늘 시간 변화'+I('<path d="M5 12.5l4.5 4.5L19 7.5"/>',"ck")+'</button>':"")}
   function shut(){p.hidden=true;b.setAttribute("aria-expanded","false")}
   b.addEventListener("click",function(){if(!p.hidden){shut();return}p.hidden=false;b.setAttribute("aria-expanded","true");p.querySelector("[aria-checked=true]").focus()});
-  p.addEventListener("click",function(e){var x=e.target.closest("[data-th]");if(!x)return;BoardTheme.set(x.dataset.th);draw();shut();b.focus()});
-  p.addEventListener("keydown",function(e){var l=[].slice.call(p.children),i=l.indexOf(document.activeElement);if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();l[(i+(e.key==="ArrowDown"?1:2))%3].focus()}});
+  p.addEventListener("click",function(e){var s=e.target.closest("[data-sky]");if(s){BoardSky.set(!BoardSky.on());draw();p.querySelector("[data-sky]").focus();return}var x=e.target.closest("[data-th]");if(!x)return;BoardTheme.set(x.dataset.th);draw();shut();b.focus()});
+  p.addEventListener("keydown",function(e){var l=[].slice.call(p.querySelectorAll("button")),i=l.indexOf(document.activeElement);if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();l[(i+(e.key==="ArrowDown"?1:l.length-1))%l.length].focus()}});
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!p.hidden){shut();b.focus()}});
   document.addEventListener("click",function(e){if(!p.hidden&&!document.getElementById("thw").contains(e.target))shut()});
   addEventListener("blur",function(){if(!p.hidden)shut()}); // a press inside the office frame

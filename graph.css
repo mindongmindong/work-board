@@ -163,7 +163,8 @@ svg.deps.top path{stroke:var(--dep-hot);stroke-width:1.75}
 .gwrap .task .dep-mark{position:absolute;bottom:8px;right:8px}
 
 /* ---------- the ground is Antarctica on every view (office, kanban, graph): art/antarctica/light.svg by day, dark.svg by
-   night. It fills the view and stays put while the drawing moves over it. The text that has no card under it takes the
+   night. With 「하늘 시간 변화」 on (sky.js, opt-in) the sky follows the time of day: sky.js sets --board-ground to one picture of
+   sky, sun, moon, stars and the land without its fixed sky (light-land.svg · dark-land.svg), redrawn each minute. It fills the view and stays put while the drawing moves over it. The text that has no card under it takes the
    stronger grey, as it lies on snow or sky. */
 :root{--board-ground:url("art/antarctica/light.svg")}
 html[data-theme="dark"]{--board-ground:url("art/antarctica/dark.svg")}
@@ -171,3 +172,6 @@ html[data-theme="dark"]{--board-ground:url("art/antarctica/dark.svg")}
 .cvw .colh,#cols-w :is(.colh,.ch){color:var(--ds-color-text-base)}
 /* the graph's steps, times and lines have no cards of their own: they lie on a pane the ground only shines through */
 .cvw .zs:has(>.gwrap){background:color-mix(in srgb,var(--ds-color-bg-base) 84%,transparent);border-radius:var(--ds-shape-radius-150);padding-bottom:32px}
+
+/* sky.js at night under the light theme: the kanban heads, their 없음 and the graph legend sit straight on a dark sky, so they get a plate */
+html[data-sky-night] .colh,html[data-sky-night] .col>.empty,html[data-sky-night] .glegend{background:color-mix(in srgb,var(--ds-color-surface-overlay) 88%,transparent);border-radius:var(--ds-shape-radius-075);padding-left:8px;padding-right:8px}

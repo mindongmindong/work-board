@@ -405,7 +405,7 @@ function fxRun(w,kind){if(HIT||!w)return;var seat=w.querySelector(".seat"),svg=s
   function end(){all.forEach(function(a){a.cancel()});svg.classList.remove("hit-cry","hit-joy","hit-on");img.removeAttribute("clip-path");img.setAttribute("href",gif);bub.remove();HIT=0;if(HITRE){HITRE=0;render()}}
   (kind==="hit"?hit():joy()).then(end,end)}
 
-function render(){if(HIT){HITRE=1;return}var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
+function render(){if(HIT){HITRE=1;return}var FL=floorNow();drawFloors(FL);document.body.classList.toggle("ofl",!!FL);if(FL){renderFloor(FL);return}$("shelf").innerHTML="";var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
   $("sum").innerHTML='<span><i class="lg work"></i>하는 중 <b>'+c.work+'</b></span><span><i class="lg rest"></i>기다림 <b>'+c.rest+'</b></span><span class="'+(c.hand?"red":"")+'"><i class="lg hand"></i>정할 것 <b>'+c.hand+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+c.empty+'</b></span>';
   var lm=leadMail(),um=leadMail(/^사용자 → 팀장/),busy=c.work+c.hand>0,now=Date.now();
   // the user's word newer than the lead's last answer: the bubble says it is being answered, not the old answer
@@ -414,7 +414,7 @@ function render(){if(HIT){HITRE=1;return}var ds=desks(),my=mine(),c={work:0,rest
   var lb=wait?roomOpen(0)||roomOpen(um.no)?"":bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc((/[가-힣]/.test(liveNow()||"")?liveNow():"")||"사장 말을 읽고 답을 쓰는 중")+'</span>',cls:"typing",keep:true}):
     lm&&now-Date.parse(lm.m.at)<BUB_GONE&&!wasRead(lm.no,lm.m.at)&&lm.m.at>chatLS("chatSeenAll","")?bubble({who:"팀장",at:lm.m.at,no:lm.no,html:esc(clean(lm.m.subject))}):"";
   $("leadzone").innerHTML='<div class="dwrap">'+lb+'<button type="button" class="desk seat lead'+(leadSel()?" sel":"")+'" data-lead="1"'+(leadSel()?' aria-current="true"':'')+' aria-label="팀장 자리">'+
-    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button>'+(ART&&ART.lead?FXBTN:"")+'<div class="chalk" id="chalk" aria-label="팀장 계획판"></div></div>';drawChalk();
+    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button>'+(ART&&ART.lead?FXBTN:"")+'</div>';
   // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
   var live=seats(ds.filter(function(d){return !d.over})),over=ds.filter(function(d){return d.over}).map(function(d){return {one:d}});
   var L=layers(live),h="",mid=Math.max(0,Math.floor((over.length-L.cols)/2)); // many finished desks widen the grid: the working ones stay under the lead
@@ -439,6 +439,39 @@ function render(){if(HIT){HITRE=1;return}var ds=desks(),my=mine(),c={work:0,rest
   // the desk the lead last spoke to gets a short outline
   if(lm&&lm.m.id!==LASTSAID){var w=deskEl(lm.no);if(w&&LASTSAID!==null){w.classList.add("said");setTimeout(function(){w.classList.remove("said")},2000)}LASTSAID=lm.m.id}
   if(PANEL)fillPanel();drawTree();drawDeps();if(OC)OC.paint()}
+
+/* ---------- floors: every Orca worktree is a floor (server.py collect_floors, user 12-23 4A) ----------
+   Tabs above the canvas; the lead's worktree is the default floor and draws as before. Another floor shows its 관리 세션
+   at the lead seat (or an empty dashed seat), its Claude sessions as seats and its other terminals (stacks, apps, servers)
+   on a shelf. The pick is kept in the URL (?floor=<name>, the board's URL when the office sits inside it) and in
+   localStorage "boardFloor"; the board's chat sends on the picked floor (chat.js floorT). */
+var FLKEY="boardFloor";
+function floorPick(){var q=location.search;try{if(parent!==window)q=parent.location.search}catch(e){}var m=/[?&]floor=([^&]*)/.exec(q);if(m)return decodeURIComponent(m[1]);try{return localStorage.getItem(FLKEY)||""}catch(e){return ""}}
+var FLOORN=floorPick();
+function floors(){return (LV&&LV.floors)||[]}
+function floorNow(){var f=floors().filter(function(x){return x.name===FLOORN})[0];return f&&!f.def?f:null}
+function drawFloors(cur){var el=$("ftabs"),fs=floors();if(fs.length<2){el.hidden=true;return}el.hidden=false;
+  var home=fs.filter(function(f){return f.def})[0]||{},on=cur||home;
+  var h=fs.map(function(f){var n=f.seats.length+(f.lead?1:0),rp=f.repo&&f.repo!==home.repo?f.repo+" · ":"";
+    return '<button type="button" class="ftab'+(f===on?' on':'')+'" data-floor="'+esc(f.name)+'" aria-pressed="'+(f===on)+'" title="'+esc(rp+f.branch)+'"><span class="fdot '+esc(f.dot||"")+'" aria-hidden="true"></span><span class="fn">'+(f.lead&&!f.lead.opened?'🧭 ':'')+esc(f.name)+'</span><small>'+esc(rp+f.branch)+' · 세션 '+n+' · 터미널 '+f.shelf.length+'</small></button>'}).join("");
+  if(el.dataset.sig!==h){el.innerHTML=h;el.dataset.sig=h}}
+function setFloor(name){if(name===FLOORN&&floorNow())return;FLOORN=name;try{localStorage.setItem(FLKEY,name)}catch(e){}
+  if(parent!==window){try{parent.postMessage({board:"floor",name:name},location.origin)}catch(e){}}
+  else{try{var u=new URL(location.href);u.searchParams.set("floor",name);history.replaceState(null,"",u)}catch(e){}}
+  render();if(OC)OC.fit()}
+$("ftabs").addEventListener("click",function(e){var b=e.target.closest("[data-floor]");if(b)setFloor(b.dataset.floor)});
+function floorKind(st){return st==="working"?"work":st==="waiting"||st==="blocked"?"hand":"rest"}
+function renderFloor(F){var n=F.seats.length+(F.lead?1:0);
+  $("sum").innerHTML='<span>'+esc(F.name)+' 층 · 세션 <b>'+n+'</b> · 터미널 <b>'+F.shelf.length+'</b></span>';
+  $("entry").innerHTML="";$("cabzone").innerHTML="";
+  $("leadzone").innerHTML='<div class="dwrap">'+(F.lead?'<div class="desk seat lead fseat">'+leadSvg(F.lead.state==="working")+'<span class="role">'+(F.lead.opened?"현황판이 연 세션":"팀장")+'</span><span class="tl">'+esc(F.lead.word||"쉼")+'</span></div>'
+    :'<div class="desk seat lead fseat empty"><span class="role">팀장 자리 비어 있음</span><span class="tl">이 워크트리에는 관리 세션이 없습니다</span><span class="tl">보낸 말은 새 세션을 열어 시작합니다</span></div>')+'</div>';
+  var h="";F.seats.forEach(function(s,i){var o={kind:floorKind(s.state),who:s.title,no:i+1,step:s.word||"쉼"};
+    h+='<div class="dwrap" style="grid-row:'+(Math.floor(i/4)+1)+';grid-column:'+(i%4+1)+'"><div class="desk seat fseat">'+deskSvg(o)+'<span class="name"><span class="t">'+esc(s.title)+'</span></span><span class="line">'+esc(s.word||"쉼")+'</span></div></div>'});
+  $("team").innerHTML=h;$("team").style.setProperty("--cols",Math.max(1,Math.min(4,F.seats.length)));
+  $("shelf").innerHTML=F.shelf.length?'<span class="sh-h">선반</span>'+F.shelf.map(function(t){return '<span class="sh-i'+(t.live?"":" off")+'" title="'+(t.live?"켜 있음":"꺼짐")+'">'+esc(t.title)+'</span>'}).join(""):"";
+  drawTree();if(OC)OC.paint()}
+if(window.BoardSky)BoardSky.chip($("skychip"));
 
 /* ---------- speech bubbles ----------
    A bubble's head names who spoke (팀장 · 사장 · the member), then the time and, for a card's talk, the card chip;
@@ -662,16 +695,6 @@ RM.addEventListener&&RM.addEventListener("change",render);
 var OC=BoardCanvas({cv:$("ocv"),zs:$("ozs"),bar:document.querySelector(".ocvw .zb"),mm:$("omm"),key:"officeView",parts:".seat",skip:"input,textarea,select",home:"#leadzone .seat"});
 
 
-/* ---------- the lead's plan (jy-mods plan board) as a chalkboard left of the 사장 desk ---------- */
-var LPLAN=null,LPSIG="";
-function drawChalk(){var c=$("chalk");if(!c)return;var p=(LPLAN||[]).filter(function(x){return x&&x.text});
-  var ic={completed:"✓",in_progress:"▶",pending:"·"},open=p.filter(function(x){return x.status!=="completed"}).length;
-  // open steps first and whole; finished ones after, one faded line each; the board scrolls inside when it is still too long
-  var li=function(x){var st=ic[x.status]?x.status:"pending";return '<li class="'+st+'" title="'+esc(x.text)+'"><i>'+ic[st]+'</i><span>'+esc(x.text)+'</span></li>'};
-  var rows=p.filter(function(x){return x.status!=="completed"}).map(li).join("")+p.filter(function(x){return x.status==="completed"}).map(li).join("");
-  c.innerHTML='<div class="ch-h">팀장 계획 <em>'+(p.length?(p.length-open)+" / "+p.length+" 끝남":"")+'</em></div>'+(p.length?'<ol class="ch-list">'+rows+'</ol>':'<div class="ch-none">적힌 계획 없음</div>')+'<div class="ch-tray"><b></b><b class="y"></b></div>'}
-function pollPlan(){if(DEMO||document.hidden)return;getJSON("lead-live").then(function(j){var p=(j&&j.plan)||null,s=JSON.stringify(p);if(s!==LPSIG){LPSIG=s;LPLAN=p;drawChalk()}})}
-setInterval(pollPlan,8000);setTimeout(pollPlan,300);
 /* ---------- data ---------- */
 // what the lead is doing right now (server GET /lead-live); empty when the transcript is not set or not readable
 var LIVE=null;
