@@ -333,11 +333,12 @@ function pctText(p){return '<span class="pv'+(p>=80?" hot":"")+'">'+p+'%</span>'
 function unseenList(){var r=[];(last?last.items.concat(AWAY):[]).forEach(function(it){BoardOpened.left(it).forEach(function(l){r.push({it:it,l:l,past:!held(it),at:l.at||""})})});
   return r.sort(function(a,b){return (b.past-a.past)||(a.at<b.at?1:a.at>b.at?-1:b.it.no-a.it.no)})}
 function drawUnseen(){var U=unseenList(),w=document.getElementById("unw"),b=document.getElementById("un"),p=document.getElementById("unpop"),past=U.filter(function(u){return u.past}).length;
-  w.hidden=!U.length;if(!U.length){p.hidden=true;b.setAttribute("aria-expanded","false");return}
-  b.innerHTML='<span class="ul">안 본 것</span><span class="bd sm '+(past?"danger":"warning")+'">'+U.length+'</span>';b.title=past?"안 보고 넘어간 것 "+past+"개":"아직 안 열어 본 것 "+U.length+"개";
+  w.hidden=false; // always there, also at 0: a button that hides cannot be found (user 12-23)
+  b.innerHTML='<span class="ul">안 본 것</span><span class="bd sm '+(past?"danger":U.length?"warning":"")+'">'+U.length+'</span>';b.title=past?"안 보고 넘어간 것 "+past+"개":U.length?"아직 안 열어 본 것 "+U.length+"개":"다 열어 보셨습니다";
   var row=function(u){return '<a class="unl" href="'+esc(BoardKinds.link(u.l.href))+'" data-raw="'+esc(u.l.href)+'" data-no="'+u.it.no+'" target="_blank" rel="noopener" title="'+esc(clean(u.it.title)+" · "+(u.l.label||""))+'"><span class="no">'+u.it.no+'</span><span class="ux"><span class="u1">'+esc(clean(u.it.title))+'</span><span class="u2">'+esc(u.l.label||"보기")+(u.at?" · "+esc(hm(u.at)):"")+(u.past?" · 지금 "+esc(stepOf(u.it)):"")+'</span></span></a>'},
     sec=function(t,l){return l.length?'<h3>'+t+'</h3>'+l.map(row).join(""):""};
   var h='<div class="uh"><h2>안 본 것 '+U.length+'개</h2><button type="button" class="b ghost sm" data-allseen>모두 본 것으로</button></div>'+sec("안 보고 넘어감",U.filter(function(u){return u.past}))+sec("정하기 전에 볼 것",U.filter(function(u){return !u.past}));
+  if(!U.length)h='<div class="uh"><h2>안 본 것 없음</h2></div><p>새 시안이나 만든 화면이 오면 여기에 모입니다.</p>';
   if(p.dataset.h!==h){p.dataset.h=h;p.innerHTML=h}}
 function drawUse(){var U=(LIVE&&LIVE.usage)||[],w=document.getElementById("usew");if(!U.length){w.hidden=true;return}w.hidden=false;
   var acc={},order=[];U.forEach(function(u){var k=u.tool+"|"+u.acct;if(!acc[k]){acc[k]={tool:u.tool,acct:u.acct,w:{}};order.push(k)}acc[k].w[u.win]=u});
