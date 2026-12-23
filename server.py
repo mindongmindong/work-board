@@ -952,6 +952,35 @@ def collector():
 # the lead, not through this server, so a watcher compares each card with what it saw before.
 TOUCHED = os.path.join(HERE, "touched.json")
 STAGES = os.path.join(HERE, "stages.json")
+# Per card, how long it has been in 「하는 중」: {"sec": time of the finished stretches, "on": start of the running one}.
+# Waiting for the person or a merge does not count. Written only when a card starts or stops running.
+WORKTIME = os.path.join(HERE, "worktime.json")
+
+
+def note_worktime(items, stages, now):
+    try:
+        wt = json.load(open(WORKTIME))
+    except Exception:
+        wt = {}
+    first = not wt
+    changed = False
+    for it in items:
+        k, w = str(it.get("no")), wt.get(str(it.get("no")))
+        run = it.get("state") == "run"
+        if run and not (w and w.get("on")):
+            # cards already running when this file is first made: count from their first step
+            begun = sorted(v for s, v in (stages.get(k) or {}).items() if s != "접수") if first else []
+            wt[k] = {"sec": (w or {}).get("sec", 0), "on": begun[0] if begun else now}
+            changed = True
+        elif not run and w and w.get("on"):
+            try:
+                gone = (datetime.datetime.fromisoformat(now[:19]) - datetime.datetime.fromisoformat(w["on"][:19])).total_seconds()
+            except ValueError:
+                gone = 0
+            wt[k] = {"sec": int(w.get("sec", 0) + max(0, gone)), "on": None}
+            changed = True
+    if changed or first:
+        write_json(WORKTIME, wt, None)
 
 # The kinds of work and their steps live in kinds.json beside this file; the pages read the same file (kinds.js).
 # A card without "kind" is "code".
@@ -1091,6 +1120,7 @@ def toucher():
                         sch = True
                 if sch:
                     write_json(STAGES, stages, None)
+                note_worktime(items, stages, now)
                 if changed:
                     write_json(TOUCHED, seen, None)
                 note_outputs(items, now)

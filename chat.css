@@ -452,3 +452,7 @@ html[data-theme="dark"] .chat-filt .cc[aria-pressed=true]:hover{background:var(-
 html[data-theme="dark"] .dzc.rec .dzt img{outline:2px solid var(--ds-color-neutral-950);outline-offset:-2px}
 html[data-theme="dark"] :is(.dzc:not(.rec) .dzb:not(:hover),.dzi input:not(:focus)){border-color:var(--ds-color-border-base)}
 html[data-theme="dark"] .chat .rb.send:disabled{background:var(--ds-color-neutral-700);color:var(--ds-color-text-subtlest)}
+
+/* how long the card has been worked on (kinds.js worked) */
+#chCard .wkt{flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+#chCard .wkt:empty{display:none}

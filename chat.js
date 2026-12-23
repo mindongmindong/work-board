@@ -210,7 +210,7 @@ function drawCard(){var c=$("chCard"),it=MODE==="conv"&&CONV&&!topicNo(CONV)?ite
   var xs=linkList((it.links||[]).filter(forUser)),top=xs[0],st=stepOf(it),ow=owner(it),away=!!it.hidden,prs=it.pr||[],other=busyElse(it,ow),pg=progHtml(it,L),wt=window.BoardDeps?BoardDeps.live(it,items()):[],
     depBtn=function(n,full){var x=item(n);return '<button type="button" class="lnk" data-goto="'+n+'"'+(full?'':' aria-label="'+e(n+"번 "+clean(x?x.title:""))+'"')+'>'+(full?'<i aria-hidden="true" style="background-image:url('+e(pengUrl(n))+')"></i>'+n+' '+e(clean(x?x.title:"")):n)+'</button>'};
   // the state itself is beside the title above (drawHead)
-  var h='<div class="ci">'+(away?'<span class="bdg">치운 카드</span>':st?'<span class="st">'+e(st)+'</span>':'')+
+  var h='<div class="ci">'+(away?'<span class="bdg">치운 카드</span>':st?'<span class="st">'+e(st)+'</span>':'')+(window.BoardKinds&&BoardKinds.workedHtml?BoardKinds.workedHtml(it.no):'')+
     (ow?'<span class="o">'+(window.BoardKinds&&BoardKinds.face?BoardKinds.face(ow):"")+'<span>'+e(ow)+'</span></span>':'')+
         // the cards this one waits for (status.json "after", deps.js): only their numbers here, the titles in 자세히
     (wt.length?'<span class="cdep">기다림 '+wt.map(function(n){return depBtn(n)}).join(", ")+'</span>':'')+

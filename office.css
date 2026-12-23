@@ -386,6 +386,8 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 .job .n{flex:none;font-variant-numeric:tabular-nums}
 .job .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .job .s{flex:none;font-size:12px;line-height:16px}
+.job .wkt{flex:none;margin-left:auto;font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);font-variant-numeric:tabular-nums}
+.job .wkt:empty{display:none}
 .job .s.warn{color:var(--ds-color-text-warning)}
 .job .s.danger{color:var(--ds-color-text-danger)}
 .job.on{background:var(--board-on-card);color:var(--ds-color-text-base)}

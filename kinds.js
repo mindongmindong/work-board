@@ -83,7 +83,16 @@ function link(h){h=String(h||"");var m=/^file:\/\/(?:localhost)?(\/.*)$/i.exec(h
 function safeDec(x){try{return decodeURIComponent(x)}catch(e){return x}}
 // a topic card (kinds.json "topic"): a long-lived chat room only, never on the kanban · office · graph
 function topic(it){return !!(it&&it.kind&&K[it.kind]&&K[it.kind].topic)}
-return {choices:choices,progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
+// how long a card has been worked on (worktime.json, kept by the server): the time in 「하는 중」 only, not the waits.
+// worked(no) → 「작업 43분」, or "" when nothing was counted; workedHtml keeps itself current without a redraw.
+var WT={};
+function worked(no){var w=WT[no];if(!w)return "";var m=Math.floor(((w.sec||0)+(w.on?Math.max(0,(Date.now()-Date.parse(w.on))/1000):0))/60),h=Math.floor(m/60);
+  return "작업 "+(h?h+"시간"+(m%60?" "+m%60+"분":""):m?m+"분":"1분 미만")}
+function workedHtml(no){return '<span class="wkt" data-wkt="'+(+no)+'" title="팀원이 일한 시간입니다. 답이나 병합을 기다린 시간은 빼고 셉니다.">'+worked(no)+'</span>'}
+function wktDraw(){[].forEach.call(document.querySelectorAll("[data-wkt]"),function(x){var v=worked(x.getAttribute("data-wkt"));if(x.textContent!==v)x.textContent=v})}
+function wktLoad(){if(!document.hidden)fetch("worktime.json?"+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(j){if(j){WT=j;wktDraw()}}).catch(function(){})}
+if(typeof document!=="undefined"){wktLoad();setInterval(wktLoad,15000)}
+return {worked:worked,workedHtml:workedHtml,choices:choices,progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
 // any link on a board page that names a file on this Mac (cards, the 서류함, links inside the talk) is pointed at the
 // board's /file/ before the click goes on, and opens in a new tab (the browser refuses file:// from an http page
 // without a word); the page's own click handling (read marks) still runs
