@@ -762,8 +762,10 @@ def sync_cards(live):
                 head = f"{dest.split('/')[0]} 합침(#{n}) · {e['name']} 전" if e and e.get("waits") else f"{dest} 합침(#{n})"
                 it["short"] = head + " · " + (it.get("short") or "")
                 # a kind without 합침 (tool: developer-only, nothing to deploy) is finished once its PR merges
-                it["state"] = "run" if "합침" in kind_of(it, ks)["steps"] else "done"
-                it["since"] = stamp
+                # a merge into a branch no environment follows (a feature's own work branch) is not 합침: the state stays
+                state = "done" if "합침" not in kind_of(it, ks)["steps"] else "run" if SHIPPED.search(head) else it["state"]
+                if state != it["state"]:
+                    it["state"], it["since"] = state, stamp
                 moved = True
         if moved:
             data["updated"] = stamp
