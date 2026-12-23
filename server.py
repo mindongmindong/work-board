@@ -1028,6 +1028,37 @@ TITLE_TAG = re.compile(rb"<title>(.*?)</title>", re.S | re.I)
 ANS_DONE = set()
 
 
+def decide_text(d):
+    """The question line of a card's "decide"; a card written as {q, compare} (not the AGENTS.md §1 form) gives its q,
+    the same line kinds.js tidy shows, so feed answers match it on both sides."""
+    if isinstance(d, dict):
+        return str(d.get("q") or d.get("question") or d.get("text") or "정해 주세요")
+    return d or ""
+
+
+def decided_page(it):
+    """(mtime) of the card's decision page when decision-retag.py has tagged it 「decided」 (the user answered it in the
+    lead window), else None. Only the card's compare page counts, not its other links (an older answered page)."""
+    d = it.get("decide")
+    h = it.get("compare") or (d.get("compare") if isinstance(d, dict) else "") or ""
+    p = urllib.parse.unquote(str(h).split("#")[0].split("?")[0])
+    if p.startswith("file://"):
+        p = p[7:]
+    elif p.startswith("/file/"):
+        p = p[5:]
+    real = file_ok(p) if p.lower().endswith((".html", ".htm")) else None
+    if not real:
+        return None
+    try:
+        with open(real, "rb") as fh:
+            head = fh.read(8192)
+        if re.search(rb'name=["\']jy-kind["\']\s+content=["\']decided', head):
+            return os.path.getmtime(real)
+    except Exception:
+        pass
+    return None
+
+
 def page_title(h):
     p = urllib.parse.unquote(str(h).split("#")[0].split("?")[0])
     if p.startswith("file://"):
@@ -1074,6 +1105,7 @@ def window_answers():
 
 
 def sync_window_answers():
+    sync_decided_pages()
     answers = window_answers()
     if not answers:
         return
@@ -1091,7 +1123,7 @@ def sync_window_answers():
         for uid, at, title, answer in answers:
             ANS_DONE.add(uid)
             for it in open_cards:
-                if any(x.get("decide") == it["decide"] and not x.get("fail") for x in feed.get(str(it["no"])) or []):
+                if any(x.get("decide") == decide_text(it["decide"]) and not x.get("fail") for x in feed.get(str(it["no"])) or []):
                     continue  # already answered from the board
                 if at < str((touched.get(str(it["no"])) or {}).get("at") or ""):
                     continue  # the question was written again after this answer
@@ -1099,7 +1131,37 @@ def sync_window_answers():
                 if title != " ".join(str(it.get("title") or "").split()) and title not in {page_title(h) for h in hrefs if h}:
                     continue
                 add_feed(it["no"], {"id": "win-" + str(uid), "at": at, "dir": "사용자 → 팀장", "kind": "결정",
-                                    "subject": (answer or "답함")[:160] + " (팀장 창에서 답함)", "decide": it["decide"]})
+                                    "subject": (answer or "답함")[:160] + " (팀장 창에서 답함)", "decide": decide_text(it["decide"])})
+
+
+def sync_decided_pages():
+    """A card whose decision page is tagged 「decided」 is answered (user 12-24: the board still showed a question the user
+    had answered in the lead window, because the lead never cleared the card's decide). Marks it answered in the feed,
+    like an answer from the board, so every view puts it away; a question written again after the answer stays."""
+    with LOCK:
+        data = json.load(open(STATUS))
+        try:
+            feed = json.load(open(FEED))
+        except Exception:
+            feed = {}
+        try:
+            touched = json.load(open(TOUCHED))
+        except Exception:
+            touched = {}
+        for it in data["items"]:
+            if not it.get("decide"):
+                continue
+            q = decide_text(it["decide"])
+            if any(x.get("decide") == q and not x.get("fail") for x in feed.get(str(it["no"])) or []):
+                continue
+            mt = decided_page(it)
+            if mt is None:
+                continue
+            at = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(mt))
+            if at < str((touched.get(str(it["no"])) or {}).get("at") or ""):
+                continue  # the question was written again after the page was answered
+            add_feed(it["no"], {"id": "page-" + str(it["no"]) + "-" + str(int(mt)), "at": at, "dir": "사용자 → 팀장", "kind": "결정",
+                                "subject": "결정 페이지에서 답함 (팀장 창)", "decide": q})
 
 
 def collector():

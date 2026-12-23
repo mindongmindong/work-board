@@ -15,11 +15,12 @@ var LISTS=["pr","dispatch","workers","after","links"];
 // a card written without "state" (AGENTS.md §1 wants one) would drop out of every view: a question waits on the
 // person, a card with a worker is in progress, else not started (user 12-24: a working worker had no desk)
 function tidy(it){if(it.decide&&typeof it.decide==="object"){var dq=it.decide;if(!it.compare&&dq.compare)it.compare=dq.compare;it.decide=String(dq.q||dq.question||dq.text||"정해 주세요")}
-  if(!it.state)it.state=it.decide?"wait":(it.dispatch&&String(it.dispatch).length)?"run":"todo";LISTS.forEach(function(k){var v=it[k];if(v==null||Array.isArray(v))return;
+  if(!it.state){it.state=it.decide?"wait":(it.dispatch&&String(it.dispatch).length)?"run":"todo";it._auto=1}LISTS.forEach(function(k){var v=it[k];if(v==null||Array.isArray(v))return;
   it[k]=k==="pr"||k==="after"?(String(v).match(/\d+/g)||[]).map(Number):typeof v==="object"?[v]:[v]})}
 function settle(items,feed){(items||[]).forEach(function(it){if(it&&typeof it==="object")tidy(it)});(items||[]).forEach(function(it){if(!it.decide)return;
   var a=((feed||{})[String(it.no)]||[]).filter(function(x){return x.decide===it.decide&&!x.fail}).pop();
-  if(!a)return;it.decided=it.decide;it.answer=a.act||a.subject||"";it.answerAt=a.at;if(a.pick)it.pick=a.pick;delete it.decide;it.answered=true})}
+  if(!a)return;it.decided=it.decide;it.answer=a.act||a.subject||"";it.answerAt=a.at;if(a.pick)it.pick=a.pick;delete it.decide;it.answered=true;
+  if(it._auto)it.state=(it.dispatch&&String(it.dispatch).length)?"run":"todo"})}
 // the choices of a card's question: status.json "options" ([{v, label, href, rec}]) when the lead wrote them, else
 // read from the decide text when it lists them like 「안 A(…) / 안 B(…)? 추천: B」 or 「제목: A …(추천) / B …」;
 // null when it does not (the board then shows the text as it is). {title, opts:[{v,label,href,img,rec}], more, own}
