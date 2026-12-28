@@ -275,9 +275,175 @@ def say_orca(subject, body):
     lead = lead or CFG["lead"]
     if not lead:
         return False
-    r = subprocess.run([ORCA, "orchestration", "send", "--from", f"board_{PORT}", "--to", lead, "--type", "handoff",
-                        "--subject", subject[:90], "--body", body, "--json"], capture_output=True, text=True, timeout=30)
+    return type_into(lead, subject + "\n" + body)
+
+
+def type_into(term, text):
+    """(local, user 12-22) Type the words into the agent's own Orca window and press Enter, the same as the person typing
+    there, so its prompt hooks and rules see the person's words. Orca's mail (orchestration send) only woke the agent
+    with a 「1 orchestration message」 notice. A window id that is not a terminal handle falls back to Orca mail.
+    BOARD_DRY=1 only writes the command to dry.log (a test copy of the board types into no window)."""
+    if DRY:
+        dry_log(["orca", "terminal", "send", "--terminal", term, "--text", text, "--enter"])
+        return True
+    if not term.startswith("term_"):
+        r = subprocess.run([ORCA, "orchestration", "send", "--from", f"board_{PORT}", "--to", term, "--type", "handoff",
+                            "--subject", text.splitlines()[0][:90], "--body", text, "--json"], capture_output=True, text=True, timeout=30)
+        return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
+    r = subprocess.run([ORCA, "terminal", "send", "--terminal", term, "--text", text, "--enter", "--wait-submit", "5", "--json"],
+                       capture_output=True, text=True, timeout=40)
+    try:
+        open(os.path.join(HERE, "type.log"), "a").write(now_iso() + " " + term + " rc=" + str(r.returncode) + " " + r.stdout.strip()[:400] + "\n")
+    except OSError:
+        pass
     return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
+
+
+# ---------- floors: every Orca worktree is a floor of the office (orca mode, user 12-23 4A · 5B) ----------
+# The lead's worktree is the default floor and draws as before. Another floor shows its 「🧭 관리 세션」 terminal at the
+# lead seat (or an empty seat), its Claude sessions as seats and its other terminals (stacks, apps, servers) on a shelf.
+# Words sent on another floor go to that floor's 관리 세션; a floor without one gets a new Claude session (orca agent
+# launch) on the first word, and that session takes the floor's next words (floor-targets.json keeps its handle).
+DRY = os.environ.get("BOARD_DRY") == "1"
+AGENTS_RAW = []
+FLOORS = []  # the last read, terminal handles included; live.json gets the same without them
+FLOOR_TARGETS = os.path.join(HERE, "floor-targets.json")
+LEAD_TITLE = "🧭 관리 세션"
+
+
+def dry_log(cmd):
+    with open(os.path.join(HERE, "dry.log"), "a", encoding="utf-8") as f:
+        f.write(now_iso() + " DRY " + " ".join(shlex.quote(str(c)) for c in cmd) + "\n")
+
+
+def floor_targets():
+    try:
+        return json.load(open(FLOOR_TARGETS))
+    except Exception:
+        return {}
+
+
+def lead_handle():
+    try:
+        lead = open(LEAD).read().strip()
+    except Exception:
+        lead = ""
+    return lead or CFG["lead"]
+
+
+# a resting session (its turn over, nothing asked) gets no seat on a floor (user 12-23)
+LIVE_STATES = {"working", "waiting", "blocked"}
+
+
+def collect_floors(agents):
+    wt = sh_json(ORCA, "worktree", "list", "--json")
+    ts = sh_json(ORCA, "terminal", "list", "--json")
+    if wt is None or ts is None:
+        return None
+    wts = [w for w in (wt.get("result") or {}).get("worktrees", []) if not w.get("isArchived")]
+    # a child worktree (orca worktree create --parent, a worker's new-child) belongs to its top worktree's floor (user 12-23:
+    # the workers' worktrees are already seats there), so only top worktrees get a tab
+    par = {w.get("id"): w.get("parentWorktreeId") or "" for w in wts}
+
+    def top(wid):
+        seen = set()
+        while par.get(wid) and wid not in seen:
+            seen.add(wid)
+            wid = par[wid]
+        return wid
+
+    wts = [w for w in wts if not par.get(w.get("id"))]
+    terms = (ts.get("result") or {}).get("terminals", [])
+    pane = lambda t: f"{t.get('tabId')}:{t.get('leafId')}"
+    live = lambda t: t.get("verdict") == "live"
+    lead = lead_handle()
+    home = next((t.get("worktreeId") for t in terms if t.get("handle") == lead), "")
+    targets, keep = floor_targets(), {}
+    repos = {(a.get("worktreeId") or "").split("::")[0]: a.get("repo") for a in agents if a.get("repo")}
+    # the project names Orca's sidebar groups the worktrees under (inax-next, inax-desktop, ...)
+    rl = sh_json(ORCA, "repo", "list", "--json") or {}
+    repos.update({r.get("id"): r.get("displayName") for r in (rl.get("result") or {}).get("repos", []) if r.get("displayName")})
+    out = []
+    for w in wts:
+        wid = w.get("id") or ""
+        mine = [t for t in terms if top(t.get("worktreeId") or "") == wid]
+        sess = [a for a in agents if top(a.get("worktreeId") or "") == wid]
+        head = next((t for t in mine if t.get("worktreeId") == wid and live(t) and LEAD_TITLE in f"{t.get('paneTitle') or ''} {t.get('title') or ''}"), None)
+        opened = False
+        tg = targets.get(wid) or {}
+        if tg.get("handle"):
+            t = next((t for t in mine if t.get("handle") == tg["handle"]), None)
+            # a session the board opened: kept while its terminal lives (or for 2 minutes while Orca starts it)
+            if (t and live(t)) or (not t and time.time() - tg.get("at", 0) < 120):
+                keep[wid] = tg
+                if not head and t:
+                    head, opened = t, True
+        hp = pane(head) if head else ""
+        hs = next((a for a in sess if a.get("paneKey") == hp), None) if head else None
+        panes = {a.get("paneKey") for a in sess}
+        seats = [{"title": a.get("title") or "세션", "state": a.get("state") or "", "word": STATE_WORD.get(a.get("state") or "", "")}
+                 for a in sess if not (head and a.get("paneKey") == hp) and a.get("state") in LIVE_STATES]
+        shelf = [{"title": t.get("paneTitle") or t.get("title") or "터미널", "live": live(t)}
+                 for t in mine if t is not head and not t.get("agentIdentity") and pane(t) not in panes]
+        states = {a.get("state") for a in sess}
+        out.append({"id": wid, "name": w.get("displayName") or (w.get("path") or "").rsplit("/", 1)[-1],
+                    "branch": (w.get("branch") or "").replace("refs/heads/", ""), "def": bool(home) and wid == home,
+                    "repo": repos.get(wid.split("::")[0]) or ((w.get("path") or "").rsplit("/", 1)[-1] if w.get("isMainWorktree") else ""),
+                    "lead": {"title": (head.get("paneTitle") or head.get("title") or ""), "state": (hs or {}).get("state", ""),
+                             "word": STATE_WORD.get((hs or {}).get("state", ""), ""), "opened": opened} if head else
+                            # opened a moment ago and Orca has not listed its terminal yet: the seat shows it starting
+                            {"title": "", "state": "", "word": "여는 중", "opened": True} if wid in keep else None,
+                    "seats": seats, "shelf": shelf, "dot": "w" if "working" in states else "q" if states & {"waiting", "blocked"} else "",
+                    "_term": head.get("handle") if head else ""})
+    if not any(f["def"] for f in out) and out:  # the lead window is unknown: the floor with a 관리 세션, else the first
+        (next((f for f in out if f["lead"] and not f["lead"]["opened"]), None) or out[0])["def"] = True
+    # Orca's order: the lead's project first, its worktrees grouped under it, the lead's floor first in its group
+    hr = next((f["repo"] for f in out if f["def"]), "")
+    order = {}
+    for f in out:
+        order.setdefault(f["repo"], len(order))
+    out.sort(key=lambda f: (f["repo"] != hr, order[f["repo"]], not f["def"]))
+    if keep != targets:
+        write_json(FLOOR_TARGETS, keep)
+    return out
+
+
+FLOOR_RULE = ("현황판 말은 사용자 지시로 받습니다. 단 스테이징 · 운영 배포, 운영 DB, main 합치기는 이 창에서 사용자에게 다시 확인합니다. "
+              "답을 현황판에도 보이려면 {reply} 0 \"<답>\" --as \"{who}\"")
+
+
+def launch_in(wid, prompt):
+    """A new Claude session in the worktree, in a terminal, with the words as its first prompt; its terminal handle."""
+    cmd = [ORCA, "agent", "launch", "--agent", "claude", "--worktree", "id:" + wid, "--prompt", prompt, "--surface", "terminal", "--json"]
+    if DRY:
+        dry_log(["orca"] + cmd[1:])
+        return "term_dry-" + os.urandom(4).hex()
+    r = subprocess.run(cmd, capture_output=True, text=True, timeout=90, env=ENV)
+    m = re.search(r"term_[0-9a-f][0-9a-f-]{7,}", r.stdout or "")
+    try:
+        open(os.path.join(HERE, "type.log"), "a").write(now_iso() + " launch " + wid + " rc=" + str(r.returncode) + " " + (r.stdout or "").strip()[:400] + "\n")
+    except OSError:
+        pass
+    return m.group(0) if r.returncode == 0 and m else ""
+
+
+def say_floor(f, text, full, pics):
+    """Words sent on a floor that is not the lead's: to its 관리 세션, else to the session the board opened there, else a new one."""
+    said = full if full and "\n" in full else text
+    who = f"{f['name']} 관리 세션"
+    msg = (f"[현황판] {text}"[:90] + "\n" + f"현황판에서 사용자가 보냄 · 「{f['name']}」 층\n말: {said}\n" + "".join(upload_line(p) for p in pics)
+           + "\n" + FLOOR_RULE.format(reply=os.path.join(HERE, "reply.sh"), who=who))
+    term = f.get("_term") or (floor_targets().get(f["id"]) or {}).get("handle") or ""
+    if term:
+        return type_into(term, msg)
+    h = launch_in(f["id"], msg)
+    if not h:
+        return False
+    with LOCK:
+        t = floor_targets()
+        t[f["id"]] = {"handle": h, "at": time.time(), "name": f["name"]}
+        write_json(FLOOR_TARGETS, t)
+    return True
 
 
 def bb_get(path):
@@ -328,9 +494,11 @@ def collect_chats():
     d = sh_json(ORCA, "agent", "list", "--json")
     if d is None:
         return None
+    global AGENTS_RAW
     r = d.get("result", d)
     out = []
-    for a in (r.get("agents") if isinstance(r, dict) else r) or []:
+    AGENTS_RAW = (r.get("agents") if isinstance(r, dict) else r) or []
+    for a in AGENTS_RAW:
         last = next((l.strip(" #*-") for l in (a.get("lastAssistantMessage") or "").splitlines() if l.strip(" #*-")), "")
         last = re.sub(r"\*\*|`", "", last)
         out.append({"id": a.get("orcaSessionId", ""), "title": a.get("title") or "", "state": a.get("state") or "",
@@ -490,6 +658,7 @@ def people():
 
 
 def collect():
+    global FLOORS
     live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"]}
     if CFG["usage"]:
         live["usage"] = usage()
@@ -501,6 +670,13 @@ def collect():
                 sync_chat_names(chats)
             except Exception:
                 pass
+        try:
+            fl = collect_floors(AGENTS_RAW if chats is not None else [])
+        except Exception:
+            fl = None
+        if fl is not None:
+            FLOORS = fl
+            live["floors"] = [{k: v for k, v in f.items() if k != "_term"} for f in fl]
     ws = plain_workers() if PLAIN else orca_workers()
     if ws is None:
         live["ok"] = False
@@ -852,6 +1028,37 @@ TITLE_TAG = re.compile(rb"<title>(.*?)</title>", re.S | re.I)
 ANS_DONE = set()
 
 
+def decide_text(d):
+    """The question line of a card's "decide"; a card written as {q, compare} (not the AGENTS.md §1 form) gives its q,
+    the same line kinds.js tidy shows, so feed answers match it on both sides."""
+    if isinstance(d, dict):
+        return str(d.get("q") or d.get("question") or d.get("text") or "정해 주세요")
+    return d or ""
+
+
+def decided_page(it):
+    """(mtime) of the card's decision page when decision-retag.py has tagged it 「decided」 (the user answered it in the
+    lead window), else None. Only the card's compare page counts, not its other links (an older answered page)."""
+    d = it.get("decide")
+    h = it.get("compare") or (d.get("compare") if isinstance(d, dict) else "") or ""
+    p = urllib.parse.unquote(str(h).split("#")[0].split("?")[0])
+    if p.startswith("file://"):
+        p = p[7:]
+    elif p.startswith("/file/"):
+        p = p[5:]
+    real = file_ok(p) if p.lower().endswith((".html", ".htm")) else None
+    if not real:
+        return None
+    try:
+        with open(real, "rb") as fh:
+            head = fh.read(8192)
+        if re.search(rb'name=["\']jy-kind["\']\s+content=["\']decided', head):
+            return os.path.getmtime(real)
+    except Exception:
+        pass
+    return None
+
+
 def page_title(h):
     p = urllib.parse.unquote(str(h).split("#")[0].split("?")[0])
     if p.startswith("file://"):
@@ -898,6 +1105,7 @@ def window_answers():
 
 
 def sync_window_answers():
+    sync_decided_pages()
     answers = window_answers()
     if not answers:
         return
@@ -915,7 +1123,7 @@ def sync_window_answers():
         for uid, at, title, answer in answers:
             ANS_DONE.add(uid)
             for it in open_cards:
-                if any(x.get("decide") == it["decide"] and not x.get("fail") for x in feed.get(str(it["no"])) or []):
+                if any(x.get("decide") == decide_text(it["decide"]) and not x.get("fail") for x in feed.get(str(it["no"])) or []):
                     continue  # already answered from the board
                 if at < str((touched.get(str(it["no"])) or {}).get("at") or ""):
                     continue  # the question was written again after this answer
@@ -923,7 +1131,37 @@ def sync_window_answers():
                 if title != " ".join(str(it.get("title") or "").split()) and title not in {page_title(h) for h in hrefs if h}:
                     continue
                 add_feed(it["no"], {"id": "win-" + str(uid), "at": at, "dir": "사용자 → 팀장", "kind": "결정",
-                                    "subject": (answer or "답함")[:160] + " (팀장 창에서 답함)", "decide": it["decide"]})
+                                    "subject": (answer or "답함")[:160] + " (팀장 창에서 답함)", "decide": decide_text(it["decide"])})
+
+
+def sync_decided_pages():
+    """A card whose decision page is tagged 「decided」 is answered (user 12-24: the board still showed a question the user
+    had answered in the lead window, because the lead never cleared the card's decide). Marks it answered in the feed,
+    like an answer from the board, so every view puts it away; a question written again after the answer stays."""
+    with LOCK:
+        data = json.load(open(STATUS))
+        try:
+            feed = json.load(open(FEED))
+        except Exception:
+            feed = {}
+        try:
+            touched = json.load(open(TOUCHED))
+        except Exception:
+            touched = {}
+        for it in data["items"]:
+            if not it.get("decide"):
+                continue
+            q = decide_text(it["decide"])
+            if any(x.get("decide") == q and not x.get("fail") for x in feed.get(str(it["no"])) or []):
+                continue
+            mt = decided_page(it)
+            if mt is None:
+                continue
+            at = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(mt))
+            if at < str((touched.get(str(it["no"])) or {}).get("at") or ""):
+                continue  # the question was written again after the page was answered
+            add_feed(it["no"], {"id": "page-" + str(it["no"]) + "-" + str(int(mt)), "at": at, "dir": "사용자 → 팀장", "kind": "결정",
+                                "subject": "결정 페이지에서 답함 (팀장 창)", "decide": q})
 
 
 def collector():
@@ -1226,6 +1464,13 @@ def lead_file():
     if not LEAD_LOG:
         return None
     pat = os.path.join(LEAD_LOG, "*.jsonl") if os.path.isdir(LEAD_LOG) else LEAD_LOG
+    try:  # (local) the managing session named in the ledger header, kept in lead_session.txt by work-board-serve
+        sid = open(os.path.join(HERE, "lead_session.txt")).read().strip()
+        own = [f for f in _glob.glob(pat) if sid and os.path.basename(f) == sid + ".jsonl"]
+        if own:
+            return max(own, key=os.path.getmtime)
+    except OSError:
+        pass
     try:
         newest = {}
         for f in _glob.glob(pat):
@@ -1487,6 +1732,7 @@ def live_of(f):
         if st.st_size > LEAD_TAIL:
             lines = lines[1:]  # the first line is cut in half
         out, imgs = lead_parse(lines)
+        out["plan"] = out.get("plan") or jy_plan(f)
     except Exception:
         return None
     with LOCK:
@@ -1572,6 +1818,65 @@ def worker_file(dispatch):
             WORKER_FILE[dispatch] = b
             return f
     return None
+
+
+def brief_file(dispatch):
+    """(local) The worker's own transcript: the one whose first 256 KB (its brief) names the dispatch id. Other sessions
+    in the same folder can name the id later (the lead reading worker lists), so a whole-file match is not enough."""
+    try:
+        w = next((x for x in json.load(open(LIVE)).get("workers") or [] if x.get("dispatch") == dispatch), None)
+    except Exception:
+        return None
+    if not w or not w.get("path"):
+        return None
+    enc = re.sub(r"[^A-Za-z0-9]", "-", w["path"].split("::")[-1])
+    hit = BRIEF_FILE.get(dispatch)
+    if hit and os.path.exists(hit):
+        return hit
+    needle, best = dispatch.encode(), None
+    for r in projects_roots():
+        for f in _glob.glob(os.path.join(_glob.escape(os.path.join(r, enc)), "*.jsonl")):
+            try:
+                st = os.stat(f)
+                if time.time() - st.st_mtime > 86400 or (best and st.st_mtime <= best[1]):
+                    continue
+                with open(f, "rb") as fh:
+                    for ln in fh:
+                        if needle in ln and is_brief(ln):
+                            best = (f, st.st_mtime)
+                            break
+            except OSError:
+                continue
+    if best:
+        BRIEF_FILE[dispatch] = best[0]
+    return best[0] if best else None
+
+
+BRIEF_FILE = {}
+
+
+def is_brief(ln):
+    """A prompt the session was given (its brief or a follow-up), not a tool result that only shows the id."""
+    try:
+        o = json.loads(ln)
+    except Exception:
+        return False
+    if o.get("type") != "user" or o.get("isMeta"):
+        return False
+    c = (o.get("message") or {}).get("content")
+    return isinstance(c, str) or (isinstance(c, list) and not any(isinstance(b, dict) and b.get("type") == "tool_result" for b in c))
+
+
+def jy_plan(f):
+    """(local) The jy-mods plan board of the session behind transcript f (~/.claude/state/jy-plan-<session>.json):
+    this user's agents draw their steps there (through a REPL script), not with TodoWrite."""
+    if not f:
+        return None
+    try:
+        s = json.load(open(os.path.expanduser("~/.claude/state/jy-plan-" + os.path.basename(f)[:-6] + ".json")))
+    except Exception:
+        return None
+    return [{"text": str(x.get("text") or "")[:120], "status": x.get("status") or "pending"} for x in s.get("steps") or [] if isinstance(x, dict)] or None
 
 
 def worker_live(dispatch):
@@ -1723,12 +2028,17 @@ def worker_live_log(d):
     The same fields as the transcript view, without its steps (the card room draws the record itself)."""
     rec = worker_log(d)
     if rec is None or not rec.get("items"):
-        return {"ok": False}
+        p = jy_plan(brief_file(d))  # (local) no record read yet: the worker's own plan board still shows its step
+        if not p:
+            return {"ok": False}
+        t = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        return {"ok": True, "done": False, "start": t, "at": t, "steps": [], "now": "", "plan": p, "model": "",
+                "tools": 0, "recent": [], "subagents": []}
     xs = rec["items"]
     iso = lambda ms: datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     run = bool(rec.get("run"))
     return {"ok": True, "done": not run, "start": iso(xs[0]["at"]), "at": iso(xs[-1]["at"]), "steps": [],
-            "now": wlog_line(xs[-1]) if run else "", "plan": plan_of([e["row"] for e in rec.get("pev") or []]),
+            "now": wlog_line(xs[-1]) if run else "", "plan": plan_of([e["row"] for e in rec.get("pev") or []]) or jy_plan(brief_file(d)),
             "model": short_model(rec.get("model")), "tools": len(xs),
             "recent": [{"name": WLOG_WORD.get(x.get("t"), "도구 사용").split()[0], "line": wlog_line(x)} for x in xs[-3:][::-1]],
             "subagents": []}
@@ -1958,9 +2268,9 @@ def say_to_worker(no, title, text, act, full, pics, disp, name):
     how = f"답은 {os.path.join(HERE, 'reply.sh')} {no} \"<답>\" --as \"{name}\" 로 이 카드 방에(사용자에게 {name} 이름으로 보임)."
     body = (f"현황판에서 사용자가 보냄 · {no}번 「{title}」 방 → {name}\n" + (f"단추: {act}\n" if act else "") + f"말: {said}\n"
             + "".join(upload_line(p) for p in pics) + "\n" + WORKER_RULE + " " + how)
-    r = subprocess.run([ORCA, "orchestration", "send", "--from", f"board_{PORT}", "--to", f"dispatch:{disp}", "--type", "handoff",
-                        "--subject", f"[현황판] {no}번: {text}"[:90], "--body", body, "--json"], capture_output=True, text=True, timeout=30)
-    return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
+    ws = sh_json(ORCA, "orchestration", "worker-list", "--json") or {}
+    term = next((w.get("terminal") or "" for w in ws.get("result", {}).get("workers", []) if w.get("dispatchId") == disp), "")
+    return type_into(term or f"dispatch:{disp}", f"[현황판] {no}번: {text}"[:90] + "\n" + body)
 
 
 SELF_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
@@ -2005,7 +2315,7 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_error(403)
             return
         name = self.path.split("?")[0].lstrip("/")
-        if name in ("config.json", "lead.txt", "inbox.jsonl", "inbox.cursor", "agents.json", "lead.seen") or name.endswith(".py") or name.endswith(".sh"):
+        if name in ("config.json", "lead.txt", "inbox.jsonl", "inbox.cursor", "agents.json", "lead.seen", "floor-targets.json", "dry.log") or name.endswith(".py") or name.endswith(".sh"):
             self.send_error(404)  # this machine's settings and the lead's inbox are not pages
             return
         if name in ("lead-live", "lead-live/img", "worker-live", "worker-live/img", "worker-log", "worker-log/img"):
@@ -2211,6 +2521,35 @@ class Handler(SimpleHTTPRequestHandler):
                 with LOCK:
                     route_reply(no, entry, targets)
                 self.send_response(204)
+                self.end_headers()
+                return
+            # a word sent on another floor (the office's floor tabs): to that worktree's 관리 세션 or a new session there,
+            # kept in 전체. The lead's own floor (or no floor) goes on below exactly as before.
+            fname = str(body.get("floor") or "")[:120]
+            fl = next((f for f in FLOORS if f["name"] == fname), None) if fname and not PLAIN else None
+            if fl and not fl["def"]:
+                words = text or upload_words(pics)
+                key = (("floor", fname), words, tuple(pics))
+                if time.time() - RECENT.get(key, 0) < 20:
+                    self.send_response(204)
+                    self.end_headers()
+                    return
+                ok = say_floor(fl, words, full, pics)
+                if ok:
+                    RECENT[key] = time.time()
+                entry = {"id": "say-" + stamp + ("-" + cid if cid else ""), "at": stamp, "dir": f"사용자 → {fl['name']} 관리 세션", "kind": "지시",
+                         "subject": f"[{fl['name']}] " + words + ("" if ok else " (그 층에 못 보냄)"), "floor": fl["name"]}
+                if cid:
+                    entry["cid"] = cid
+                if full and full != words:
+                    entry["body"] = full
+                if pics:
+                    entry["imgs"] = pics
+                if not ok:
+                    entry["fail"] = True
+                with LOCK:
+                    add_feed(0, entry)
+                self.send_response(204 if ok else 502)
                 self.end_headers()
                 return
             with LOCK:
