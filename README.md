@@ -258,7 +258,7 @@ BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로�
 일이 전해지고 · 시작되고 · 팀원이 끝내고 · 끝나고 · 정할 것이 생기고 · 멈출 때 현황판이 짧은 소리를 냅니다. 처음에는 꺼져 있습니다.
 
 1. 현황판 위쪽 스피커 단추를 누르고 「소리 켜기」를 고릅니다. 종류마다 들어 보고 끌 수 있습니다.
-2. 말소리로 바꾸려면 둘 가운데 하나를 실행합니다. 몇 초 뒤부터 그 소리가 납니다.
+2. 기본 소리(`art/sounds/`)는 누구나 써도 되는 것(CC0)입니다. 다른 소리로 바꾸려면 둘 가운데 하나를 실행합니다. 몇 초 뒤부터 그 소리가 납니다.
 
 ```sh
 ~/work-board/sounds.sh voice               # 이 맥의 목소리로 만들기
@@ -267,7 +267,7 @@ BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로�
 
 `import` 가 아는 파일 이름: RogerThat · Affirmative(전해짐), RightAwaySir · OrdersReceived(시작), GoodToGoSir(팀원 끝냄), JobsFinished · WorkComplete(끝남), OrdersCapn · YesSir(정할 것), SomethingsInTheWay(멈춤). 다른 파일은 `sounds/` 에 `done.mp3` 처럼 종류 이름으로 두면 됩니다.
 
-소리 파일은 `sounds/` 에만 있고 저장소에 올라가지 않습니다. 이 저장소는 공개이고, 게임 음성 같은 소리는 권리가 다른 곳에 있기 때문입니다. 올리지 마세요.
+바꾼 소리는 `sounds/` 에만 있고 저장소에 올라가지 않습니다. 기본 소리로 돌아가려면 `sounds/` 의 파일을 지웁니다. 이 저장소는 공개이고, 게임 음성 같은 소리는 권리가 다른 곳에 있기 때문입니다. 올리지 마세요.
 
 ## 설정(`config.json`)
 
