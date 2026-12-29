@@ -54,7 +54,7 @@ var ICON={back:IC('<path d="M15 6l-6 6 6 6"/>'),x:IC('<path d="M6 6l12 12M18 6L6
 var root=document.createElement("aside");root.className="chat";root.setAttribute("aria-label","팀장과 대화");
 root.innerHTML='<button type="button" class="chat-tab" id="chTab" aria-controls="chPanel" aria-expanded="false">대화<span class="cnt" id="chTabN" hidden></span></button>'+
  '<div class="chat-panel" id="chPanel">'+
-  '<div class="chat-head"><button type="button" class="cb ghost back" id="chBack">'+ICON.back+'<span id="chBackT">전체</span></button>'+
+  '<div class="chat-head" id="chHead"><button type="button" class="cb ghost back" id="chBack">'+ICON.back+'<span id="chBackT">전체</span></button>'+
    '<div class="ttl" id="chTitle"></div>'+
    '<button type="button" class="cb ghost" id="chListBtn" title="카드마다 나눈 대화 목록">대화 목록<span class="c" id="chBackN" hidden></span></button>'+
    '<button type="button" class="ib" id="chSide"></button>'+
@@ -472,14 +472,18 @@ function pollLive(){if(DEMO||document.hidden)return;
   WKS.forEach(function(w){getLive(wkSrc(w)).then(function(j){var b=wkSig();w.data=j;if(wkSig()!==b)drawConv(true);else drawLive();drawCard()})})}
 setInterval(pollLive,2000);setInterval(tick,1000);
 function drawHead(tot){var no=CONV,list=MODE==="list",mn=MODE==="mine",it=item(no);
-  $("chTitle").innerHTML=list?"대화 목록":mn?"결정함":no&&topicNo(no)?'<span class="tp">주제</span><span class="nm">'+e(title(no))+'</span>':no?'<span class="n">'+no+'</span><span class="nm">'+e(title(no))+'</span>'+(it?'<span class="bdg'+(held(it)?" warn":"")+'">'+(held(it)?heldWord(it):it.answered?"답함":STATE[it.state]||"")+'</span>':''):"전체 대화";
+  // whom this room talks to comes first (the lead or the card's worker), then which room it is
+  var tw=roomWorker(no),at=!(list||mn);
+  $("chHead").classList.toggle("wk",at&&!!tw);$("chHead").classList.toggle("two",at);
+  $("chTitle").innerHTML=list?"대화 목록":mn?"결정함":avatar("lead","",tw?no:0)+'<span class="tw"><span class="with">'+(tw?e(tw.name):"팀장")+'과 대화</span><span class="rm">'+
+    (no&&topicNo(no)?'<span class="tp">주제</span><span class="nm">'+e(title(no))+'</span>':no?'<span class="n">'+no+'</span><span class="nm">'+e(title(no))+'</span>'+(it?'<span class="bdg'+(held(it)?" warn":"")+'">'+(held(it)?heldWord(it):it.answered?"답함":STATE[it.state]||"")+'</span>':''):"전체")+'</span></span>';
   $("chBack").hidden=!(list||mn||no);$("chBackT").textContent=list||mn?"돌아가기":"전체";$("chBack").setAttribute("aria-label",list||mn?"대화로 돌아가기":"전체 대화로");
   $("chListBtn").hidden=list||mn;var other=tot-(list?0:unread(no));$("chBackN").hidden=!other;$("chBackN").textContent=other;$("chListBtn").setAttribute("aria-label","대화 목록"+(other?", 안 읽은 말 "+other+"개":""));
   $("chTabN").hidden=!tot;$("chTabN").textContent=tot;
   var rw=roomWorker(no),fl=floorT();
   if(fl&&!TA.dataset.alt){$("chTo").innerHTML='받는 곳: <b>'+e(fl.name)+'</b> '+(fl.lead?(fl.lead.opened?"에 현황판이 연 세션":"의 관리 세션"):"에 새 세션을 엶");
     TA.setAttribute("aria-label",fl.name+" 층에 보낼 말");TA.placeholder=fl.lead?fl.name+" 층 관리 세션에 보낼 말을 쓰세요":fl.name+" 층에 새 Claude 세션을 열고 첫 말로 보냅니다";return}
-  $("chTo").innerHTML='보낼 곳 '+(rw?'<span class="to-wk"><i style="background-image:url('+e(pengUrl(no))+')"></i><b>'+e(rw.name)+'</b></span>':no?'<span class="to-wk"><b>팀장</b></span>':'')+(no?chip(no)+'<button type="button" class="x" id="chToX" aria-label="카드 빼고 전체로 보내기" title="카드 빼고 전체로 보내기">×</button>':'<b>전체</b>');
+  $("chTo").innerHTML='받는 사람 <span class="to-wk">'+(rw?'<i style="background-image:url('+e(pengUrl(no))+')"></i>':avatar("lead"))+'<b>'+(rw?e(rw.name):"팀장")+'</b></span>'+(no?chip(no)+'<button type="button" class="x" id="chToX" aria-label="카드 빼고 전체로 보내기" title="카드 빼고 전체로 보내기">×</button>':"");
   TA.setAttribute("aria-label",(rw?rw.name:"팀장")+"에게 보낼 말");
   if(!TA.dataset.alt)TA.placeholder=rw?rw.name+"에게 보낼 말을 쓰세요 · 팀장은 깨우지 않습니다":no&&topicNo(no)?title(no)+" 이야기로 팀장에게 보낼 말을 쓰세요":no?no+"번 카드 이야기로 팀장에게 보낼 말을 쓰세요":"팀장에게 보낼 말을 쓰세요"}
 function draw(force){var tot=drawList();drawMine();drawCard();drawFilt();if(MODE==="conv")drawConv(force);drawHead(tot);canSend()}
