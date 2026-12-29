@@ -50,7 +50,7 @@ function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttr
    shoulders. feet: lx ly lr rx ry rr. hold: paper · mug · lens. */
 var REST={x:0,y:0,r:0,sx:1,sy:1,hx:0,hy:0,hr:0,hs:1,fx:0,fy:0,fr:0,lid:0,px:0,py:0,brow:0,bt:0,tear:0,wr:0,wx:0,wy:0,ws:1,dent:0,bel:0,peek:0,bx:0,by:0,pool:0,drop:0,
   L:[-74,238,-31,221,0],R:[76,236,33,234,0],lx:0,ly:0,lr:0,rx:0,ry:0,rr:0,paper:0,pdx:-20,mug:0,lens:0,tearo:1,dim:0};
-var POSE={work:{},rest:{lid:1,mug:1,L:[-74,238,-26,227,0],R:[74,238,28,227,0]},check:{lens:1,L:[-90,250,-42,192,0],R:[80,226,62,254,0]},hand:{L:[-72,160,-67,112,0],R:[80,226,62,254,0]},stand:{L:[-80,226,-74,250,0],R:[80,226,74,250,0]}};
+var POSE={work:{},rest:{lid:1,mug:1,L:[-74,238,-26,227,0],R:[74,238,28,227,0]},check:{lens:1,L:[-90,250,-42,192,0],R:[80,226,62,254,0]},hand:{L:[-80,226,-62,254,0],R:[72,160,67,112,0]},stand:{L:[-80,226,-74,250,0],R:[80,226,74,250,0]}};
 function lookOf(k){return typeof k==="string"?LOOKS[k]||{}:k||{}}
 function wearSvg(look,on){return Object.keys(look).map(function(k){var w=WEAR[k];return w&&w.on===on?w.svg(TONE[look[k]]||look[k]):""}).join("")}
 
@@ -59,7 +59,7 @@ function build(p,look){look=lookOf(look);var id="pg"+(++UID),g=el("g",{"class":"
   P.t=el("g",{},g);P.t.innerHTML='<path d="'+D.torso+'" fill="'+BLACK+'"/><path d="'+D.belly+'" fill="'+WHITE+'"/>';P.b=P.t.lastChild; // slides down out of sight when the head bows over it
   P.lf=el("path",{d:FEET,fill:"#ffb20f"},g);P.rf=el("path",{d:FEET,fill:"#ffb20f"},g);
   P.paper=el("g",{"class":"pg-paper"},g);P.paper.innerHTML='<rect x="-19" y="-23" width="38" height="46" rx="2.5" fill="#fff" stroke="#c9ced6" stroke-width="1.6"/><path d="M-11 -11H11M-11 -1H11M-11 9H5" stroke="#9aa1ac" stroke-width="3.2" stroke-linecap="round"/>';
-  P.mug=el("g",{},g);P.mug.innerHTML='<path d="M17 -8 q11 0 11 8 q0 8 -11 8" fill="none" stroke="#d8cfc4" stroke-width="4"/><path d="M-17 -15 H17 V11 Q17 17 11 17 H-11 Q-17 17 -17 11 Z" fill="#ece4da"/><ellipse cx="0" cy="-15" rx="17" ry="3.4" fill="#8a6a50"/><path class="steam" d="M0 -23 q-6 -7 0 -14 q6 -7 0 -14" fill="none" stroke="#b9bcc2" stroke-width="3" stroke-linecap="round"/>';
+  P.mug=el("g",{},g);P.mug.innerHTML='<path d="M17 -8 q11 0 11 8 q0 8 -11 8" fill="none" stroke="#d8cfc4" stroke-width="4"/><path d="M-17 -15 H17 V11 Q17 17 11 17 H-11 Q-17 17 -17 11 Z" fill="#ece4da"/><ellipse cx="0" cy="-15" rx="17" ry="3.4" fill="#8a6a50"/><g class="steam"><path d="M0 -23 q-6 -7 0 -14 q6 -7 0 -14" fill="none" stroke="#b9bcc2" stroke-width="3" stroke-linecap="round"/></g>';
   P.L0=el("path",{"class":"pg-w l",fill:BLACK},g);P.R0=el("path",{"class":"pg-w r",fill:BLACK},g);
   P.n=el("g",{},g);P.n.innerHTML=wearSvg(look,"neck");
   P.h=el("g",{},g);P.hs=el("path",{d:D.head,fill:BLACK},P.h);P.w=el("g",{},P.h);P.w.innerHTML=wearSvg(look,"head");
@@ -108,13 +108,19 @@ function mix(a,b,q){var o={};for(var k in REST){var u=a[k]!=null?a[k]:REST[k],v=
 // hats sit a little lower in the chair, so the cap stays in the picture
 function sink(look){return lookOf(look).hat?13:0}
 function seated(look,state){return Object.assign({y:sink(look)},POSE[state]||{})}
-// the seated picture as markup (a seat is drawn as a string), in the desk's own units, cut inside the desk plate
-function svg(look,state){var d=document.createElementNS(NS,"g"),id="pc"+(++UID);build(d,look).set(seated(look,state));
-  return '<clipPath id="'+id+'"><rect x="0" y="-60" width="220" height="170"/></clipPath><g clip-path="url(#'+id+')"><g class="pg-'+state+'" transform="'+SEAT+'">'+d.innerHTML+'</g></g>'}
+// pictures as markup (a seat is drawn as a string), made once each: the same picture is the same text, so an unchanged seat stays as it is
+var MADE={};
+function once(k,make){return MADE[k]||(MADE[k]=make())}
+// seated, in the desk's own units, cut inside the desk plate
+function svg(look,state){return once(look+"|"+state,function(){var d=document.createElementNS(NS,"g"),id="pc"+(++UID);build(d,look).set(seated(look,state));
+  return '<clipPath id="'+id+'"><rect x="0" y="-60" width="220" height="170"/></clipPath><g clip-path="url(#'+id+')"><g class="pg-'+state+'" transform="'+SEAT+'">'+d.innerHTML+'</g></g>'})}
+// on its feet, whole, x -120..120 · y 68..308: a helper; out = on its way to the door on the right
+function figure(look,out){return once(look+(out?"|out":"|stand"),function(){var d=document.createElementNS(NS,"g");build(d,look).set(out?Object.assign({},POSE.stand,{fx:5,px:.8}):POSE.stand);
+  return '<g class="pg-fig">'+d.innerHTML+'</g>'})}
 /* one moment of the walk: ph = where in the two steps (0..1), dir 1 right, -1 left. The same front body waddles; the face
    only slides a little to the side it walks to. */
 function walk(ph,dir,paper){var q=Math.sin(ph*6.283),q2=Math.sin(ph*6.283-.7),up=Math.max(0,q),dn=Math.max(0,-q);
   return {x:q*3,y:-3*Math.abs(q),r:q*4.5,hr:-q*2.6,wr:-q2*1.6,fx:5*dir,px:.8*dir,ly:-13*up,lr:9*up*dir,ry:-13*dn,rr:9*dn*dir,
     L:[-82,226-q*5,-76,247-q*3,0],R:paper?[78,236,20,226,0]:[82,226+q*5,76,247+q*3,0],paper:paper?1:0}}
 var SEAT="translate(110 20) scale(.36667)";
-return {EYE:EYE,BEAK:BEAK,LOOKS:LOOKS,WEAR:WEAR,TONE:TONE,POSE:POSE,REST:REST,FOOT:FOOT,SEAT:SEAT,K:.36667,build:build,mix:mix,svg:svg,sink:sink,seated:seated,walk:walk}})();
+return {EYE:EYE,BEAK:BEAK,LOOKS:LOOKS,WEAR:WEAR,TONE:TONE,POSE:POSE,REST:REST,FOOT:FOOT,SEAT:SEAT,K:.36667,build:build,mix:mix,svg:svg,figure:figure,sink:sink,seated:seated,walk:walk}})();

@@ -88,6 +88,7 @@ html[data-theme="dark"] .uc :is(.dot,.hd){fill:var(--ds-color-brand-500)}
 .thpop [aria-checked=true] .ck{visibility:visible}
 .thpop button:disabled{color:var(--ds-color-text-disabled,var(--ds-color-text-subtle));cursor:default;background:none}
 .snr{display:flex}.thpop .snp{width:32px;flex:none;justify-content:center;padding:0}.thpop .snr .ck{margin-left:auto}
+.snv{display:flex;align-items:center;gap:8px;height:32px;padding:0 8px;font-size:13px;line-height:18px;color:var(--ds-color-text-base);white-space:nowrap}.snv input{flex:1;min-width:0;width:96px;accent-color:var(--ds-color-text-strong)}
 .thpop .sep{display:block;height:1px;margin:4px 0;background:var(--ds-color-border-subtle)}
 .tabrow{height:40px;flex:none;display:flex;align-items:stretch;gap:16px;padding:0 20px;border-bottom:1px solid var(--ds-color-border-subtle)}
 .tabrow button{border:0;background:none;padding:0;font-size:13px;color:var(--ds-color-text-subtle);cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
@@ -414,12 +415,15 @@ BoardSound.mount(document.getElementById("snd"),document.getElementById("sndpop"
   addEventListener("blur",function(){if(!p.hidden)shut()}); // a press inside the office frame
   addEventListener("storage",draw);draw()})();
 // tabs: 사무실 (first) · 칸반 · 그래프; the last one picked is remembered. 내 차례 lives in the chat panel (chat.js)
-var SUB={office:"할 일마다 책상 하나 · 책상을 누르면 대화가 그 일로 바뀝니다",graph:"할 일마다 한 줄 · 병합 대기에서 같은 PR · 가지 · 배포 환경으로 모임",kanban:"왼쪽에서 오른쪽으로 진행 · 카드를 끌어 다른 칸으로 옮길 수 있습니다"};
+var SUB={office:"",graph:"할 일마다 한 줄 · 병합 대기에서 같은 PR · 가지 · 배포 환경으로 모임",kanban:"왼쪽에서 오른쪽으로 진행 · 카드를 끌어 다른 칸으로 옮길 수 있습니다"}
 function showView(){[].forEach.call(document.querySelectorAll(".view"),function(v){v.hidden=v.dataset.v!==VIEW});
   [].forEach.call(document.querySelectorAll(".tabrow [data-view]"),function(b){b.setAttribute("aria-selected",b.dataset.view===VIEW)});
   document.getElementById("teamsub").textContent=SUB[VIEW];if(last)drawTodo();
-  var ob=document.getElementById("obox");if(VIEW==="office"&&!ob.src){ob.addEventListener("load",function(){if(window.boardSelect)window.boardSelect(SEL)});ob.src="office.html?embed=1"}
+  var ob=document.getElementById("obox");if(VIEW==="office"&&!ob.src){ob.addEventListener("load",function(){if(window.boardSelect)window.boardSelect(SEL);officeShown()});ob.src="office.html?embed=1"}
+  officeShown();
   if(VIEW==="graph")paintGraph();if(VIEW==="kanban")kanbanDeps()}
+// the office stops drawing and moving while another tab (칸반 · 그래프) is on screen
+function officeShown(){var ob=document.getElementById("obox");try{if(ob.src&&ob.contentWindow)ob.contentWindow.postMessage({board:"shown",on:VIEW==="office"},location.origin)}catch(e){}}
 document.querySelector(".tabrow").addEventListener("click",function(e){var b=e.target.closest("[data-view]");if(!b)return;VIEW=b.dataset.view;localStorage.setItem("boardTab",VIEW);showView()});
 document.querySelector(".tabrow").addEventListener("keydown",function(e){if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;var i=TABS.indexOf(VIEW)+(e.key==="ArrowRight"?1:-1);VIEW=TABS[(i+TABS.length)%TABS.length];localStorage.setItem("boardTab",VIEW);showView();document.querySelector('.tabrow [data-view="'+VIEW+'"]').focus()});
 /* 그래프 on the canvas (canvas.js): drawn at 100%, then scaled; the zoom bar, the minimap and dragging move the view */

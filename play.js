@@ -1,8 +1,9 @@
 /* 때리기 · 칭찬하기 (office.js fxRun). The penguin is penguin.js's own: a play only names poses for it, so the face never
    changes. play-fist.webp: the fist coming down, the fist pressed. play-props.webp: hands apart, hands together, heart, dust.
    One clock drives everything: draw(t) sets the whole scene for a moment t, so a play can run slow or stop anywhere.
-   Units are the desk picture's own; the penguin stays above the desk plate (y 100) and between x 55 and 165, the fist
-   comes in over the card's top edge. */
+   Units are the room picture's own, with x 0 moved so the penguin's middle is 110; it stays above the desk plate (y 100).
+   The fist and the mittens lie in a second picture on top of the room (.fxtop), over its name plate and marks, cut at the
+   card's edge: the fist comes in over that edge. */
 (function(){
 var NS="http://www.w3.org/2000/svg",XL=110,GROUND=112,UID=0,G=window.BoardPenguin;
 var EASE={io:function(x){return x*x*(3-2*x)},in:function(x){return x*x*x},out:function(x){return 1-Math.pow(1-x,3)},lin:function(x){return x},
@@ -34,7 +35,7 @@ function hitPoses(S,look){
     rub=P(press,{sy:.95,hy:18,fy:6,py:1,lid:.5,bt:20,bx:1,by:0,r:2.5,hr:5,drop:10,L:[-72,238,-12,209,0]}),
     tired=P(W,{sy:.96,hy:8,fy:2,py:.6,lid:.36,brow:1,bt:17,r:1.5,hr:3,drop:10}),part=P(tired,{R:[100,216,82,204,0]}),feel=P(tired,{lid:.55,by:2,bt:12,hr:5,R:[98,152,42,112,1]}),A=hat?-9:-6;
   return {end:5000,still:3250,
-    say:[[0,""],[3020,"죄송합니다…",146],[3900,""]],
+    say:[[0,""],[3020,"죄송합니다…",124],[3900,""]],
     pose:[[0,S],[170,S],[270,stiff,"out"],[BLOW-6,stiff],[BLOW,down,"lin"],[LIFT,down],[FREE,pull,"io"],[FREE+45,hurt,"out"],[1420,hurt],[1590,gulp,"out"],[1640,gulp],[1760,sunk,"in"],[1790,sunk],
       [1900,hold,"in"],[1925,hold],[1975,jerk,"out"],[2070,jerk],[2290,press],[2760,press],[2880,let_,"in"],[3040,rub,"out"],[3800,rub],[3940,part],[4100,tired],[4340,tired],[4420,part,"in"],[4510,feel,"out"],[4600,feel],[4690,part],[5000,S]],
     peek:[[2380,0],[2470,.42,"out"],[2580,.42],[2640,0,"in"]],
@@ -50,21 +51,34 @@ function joyPoses(S){var W={y:S.y},up=P(W,{py:-1,hy:-3,L:[-80,230,-50,232,0],R:[
     crouch=P(W,{sx:1.06,sy:.83,hs:.95,hy:2,L:[-94,214,-88,244,0],R:[94,214,88,244,0]}),fly=P(W,{sx:.97,sy:1.05,L:[-90,172,-95,122,0],R:[90,172,95,122,0],ly:4,ry:4,lr:-16,rr:16}),
     flap=P(fly,{L:[-88,176,-110,184,0],R:[88,176,110,184,0]}),land=P(W,{sx:1.08,sy:.84,hs:.95,L:[-98,190,-112,206,0],R:[98,190,112,206,0]}),
     A=P(W,{r:-5,hr:-4,wr:2,x:-3,L:[-90,176,-98,136,0],R:[90,206,100,196,0],ry:-9}),B=P(W,{r:5,hr:4,wr:-2,x:3,L:[-90,206,-100,196,0],R:[90,176,98,136,0],ly:-9}),bow=P(W,{hy:15,fy:4,lid:.4,py:.5,L:[-74,238,-14,216,0],R:[74,238,14,218,0]});
-  return {end:3000,still:1900,say:[[0,""],[900,"신난다!",114],[1700,"고맙습니다!",132],[2800,""]],
+  return {end:3000,still:1900,say:[[0,""],[900,"신난다!",92],[1700,"고맙습니다!",110],[2800,""]],
     pose:[[0,S],[150,up],[240,up],[265,dip,"lin"],[360,up],[460,up],[485,dip,"lin"],[580,up],[680,up],[705,dip,"lin"],[760,up],[880,crouch],[930,fly,"out"],[1030,flap],[1120,fly],[1220,flap],[1320,fly],[1350,land,"lin"],[1450,crouch],[1510,fly,"out"],[1610,flap],[1700,fly],[1735,land,"lin"],[1840,A],[2000,B],[2160,A],[2320,B],[2480,bow],[2660,bow],[2860,S]],
     lift:[[890,0],[1120,-108,"out"],[1335,0,"in"],[1470,0],[1605,-60,"out"],[1720,0,"in"]]}}
 var CLAPS=[250,470,690];
 
-function scene(svg,base,stem,state,kind){
+function scene(o){
+  var svg=o.svg,base=o.base,stem=o.look,state=o.state,kind=o.kind,seat=svg.closest(".seat"),top=document.createElement("span"),over=el("svg",{viewBox:svg.getAttribute("viewBox"),"aria-hidden":"true"},top);
   var look=G.LOOKS[stem],hit=kind==="hit",S=(hit?hitPoses:joyPoses)(G.seated(stem,state),look),END=S.end,body=svg.querySelector(".hbody"),desk=svg.querySelector(".hdesk"),mon=svg.querySelector(".hmon"),
+      m=body.parentNode.transform.baseVal,dx=m&&m.numberOfItems?m.getItem(0).matrix.e:0,mb=mon.getBBox(),mx=mb.x+mb.width/2, // where the penguin sits in this room, the middle of the monitor, the desk's ends
+      dr=desk.querySelector("rect"),d0=+dr.getAttribute("x")-dx,dw=+dr.getAttribute("width"),
       id="fx"+(++UID),i,pic=base+"play-props.webp",C=function(p,w){return cell(p,pic,4,w,w)};
-  // behind the desk plate and cut inside it, so the body never hangs in the air
-  var back=el("g",{"class":"fxb","clip-path":"url(#"+id+")"});svg.insertBefore(back,desk);el("rect",{x:-4,y:-40,width:228,height:GROUND+40},el("clipPath",{id:id},back));
-  var hold=el("g",{transform:G.SEAT},back),peng=G.build(hold,stem),front=el("g",{"class":"fxf"},svg),
-      shade=hit&&el("ellipse",{cx:XL,cy:103,ry:3.2,fill:"#000",opacity:0},front),bits=[],lines=hit&&el("path",{stroke:"var(--ds-color-text-subtle)","stroke-width":2,"stroke-linecap":"round",fill:"none",opacity:0},front);
-  for(i=0;i<(hit?2:4);i++)bits.push(C(front,16));
+  // the second picture lies exactly on the first (the page may be zoomed)
+  top.className="fxtop";seat.appendChild(top);
+  (function(){var a=seat.getBoundingClientRect(),b=svg.getBoundingClientRect(),k=a.width/seat.offsetWidth||1;
+    over.style.cssText="overflow:visible;width:"+b.width/k+"px;height:"+b.height/k+"px;left:"+((b.left-a.left)/k-seat.clientLeft)+"px;top:"+((b.top-a.top)/k-seat.clientTop)+"px"})();
+  // the penguin sits behind the desk plate and is cut inside it, so the body never hangs in the air; past the desk's ends nothing shows below its top
+  var back=el("g",{"class":"fxb","clip-path":"url(#"+id+")",transform:"translate("+dx+" 0)"}),cut=el("clipPath",{id:id},back);svg.insertBefore(back,desk);
+  el("rect",{x:-4,y:-40,width:228,height:140},cut);el("rect",{x:d0+2,y:99,width:dw-4,height:GROUND-99},cut);
+  var hold=el("g",{transform:G.SEAT},back),peng=G.build(hold,stem),front=el("g",{"class":"fxf",transform:"translate("+dx+" 0)"},over),
+      near=el("g",{"class":"fxf",transform:"translate("+dx+" 0)"}), // on the desk, behind a helper that stands before it
+      shade=hit&&el("ellipse",{cx:XL,cy:103,ry:3.2,fill:"#000",opacity:0},el("g",{"clip-path":"url(#"+id+"s)"},near)),bits=[],lines=hit&&el("path",{stroke:"var(--ds-color-text-subtle)","stroke-width":2,"stroke-linecap":"round",fill:"none",opacity:0},near);
+  svg.insertBefore(near,mon.nextSibling);
+  for(i=0;i<(hit?2:4);i++)bits.push(C(hit?near:front,16));
   var tool=hit?cell(front,base+"play-fist.webp",2,79,105.1,.92):C(front,53.7);if(hit)tool.g.setAttribute("class","fxh");
   var ghost=hit&&cell(front,base+"play-fist.webp",2,79,105.1,.92),topY=hit&&crownY(at(S.pose,BLOW),look)+2;if(hit){front.insertBefore(ghost.g,tool.g);el("rect",{x:-18.2,y:-150,width:35.8,height:55,fill:"#071b40"},tool.g)} // the sleeve goes on up, out of the card
+  if(hit)el("rect",{x:d0,y:100,width:dw,height:20,rx:6},el("clipPath",{id:id+"s"},near)); // the shadow lies on the desk alone
+  // a leap reaches the name plate: the top of the head is drawn once more over it
+  var crown=null;if(!hit){el("rect",{x:-4,y:-40,width:228,height:67},el("clipPath",{id:id+"c"},front));crown=G.build(el("g",{transform:G.SEAT},el("g",{"clip-path":"url(#"+id+"c)"},front)),stem)}
   body.style.opacity=0;
   function draw(t){var a=Object.assign({},at(S.pose,t)),jy=0,jolt=0,hop=0,tilt=0,d;
     if(hit){
@@ -87,18 +101,18 @@ function scene(svg,base,stem,state,kind){
       if(t>=BLOW){var o=34+8*EASE.out(d);lines.setAttribute("d",[-1,1].map(function(s){return [[0,-3,8,-6],[2,8,10,8]].map(function(q){return "M"+(XL+s*(o+q[0]))+" "+(topY+q[1])+"L"+(XL+s*(o+q[2]))+" "+(topY+q[3])}).join("")}).join(""))}
       for(i=0;i<2;i++){var side=i?1:-1,q=Math.max(0,Math.min(1,(t-LIFT)/420)),e=EASE.out(q);bits[i].pick(3);bits[i].put(q<=0||q>=1?OFF:{x:XL+side*(40+e*8),y:95-e*4,sx:side*(.7+e*.4),sy:.7+e*.4,a:.8*(1-q*q)})}
       // desk and monitor jump once, the whole picture drops 3.5 px; all of it stands still while the fist rests
-      if(t>=BLOW){d=Math.max(0,t-LIFT);jy=3.5*Math.exp(-d/70)*Math.cos(d/75*1.571);jolt=5*Math.exp(-d/110)*Math.cos(d/140*6.283);d+=55;hop=-Math.abs(12*Math.exp(-d/150)*Math.sin(d/230*3.1416));tilt=-6.5*Math.exp(-d/170)*Math.sin(d/230*6.283)}
+      if(t>=BLOW){d=Math.max(0,t-LIFT);jy=3.5*Math.exp(-d/70)*Math.cos(d/75*1.571);jolt=Math.min(3.5,5*Math.exp(-d/110)*Math.cos(d/140*6.283));d+=55;hop=-Math.abs(12*Math.exp(-d/150)*Math.sin(d/230*3.1416));tilt=-6.5*Math.exp(-d/170)*Math.sin(d/230*6.283)}
     }else{
-      a.y+=at(S.lift,t);peng.set(a);
+      a.y+=at(S.lift,t);peng.set(a);crown.set(a);
       var shut=CLAPS.some(function(c){return t>=c-10&&t<c+95});
-      tool.pick(shut?1:0);tool.put({x:XL,y:27+at([[40,8],[170,0,"back"],[730,0],[860,-8]],t),sx:shut?.94:at([[40,.7],[170,1,"back"]],t),sy:shut?1.05:at([[40,.7],[170,1,"back"]],t),a:at([[40,0],[120,1],[740,1],[850,0]],t)});
+      tool.pick(shut?1:0);tool.put({x:XL,y:(look.hat?32:35)+at([[40,8],[170,0,"back"],[730,0],[860,-8]],t),sx:shut?.94:at([[40,.7],[170,1,"back"]],t),sy:shut?1.05:at([[40,.7],[170,1,"back"]],t),a:at([[40,0],[120,1],[740,1],[850,0]],t)});
       for(i=0;i<4;i++){var s3=i%2?1:-1,v=Math.max(0,Math.min(1,(t-[960,1030,1780,1880][i])/820));bits[i].pick(2);
         bits[i].put(v<=0||v>=1?OFF:{x:XL+s3*(39+i%3)+Math.sin(v*7+i)*2,y:78-EASE.out(v)*(s3<0?25:42),s:[.8,.65,.8,.7][i]*Math.min(1,EASE.back(Math.min(1,v*5))),r:s3*8,a:v>.65?(1-v)/.35:1})}
       d=t-1335;if(d>0){jolt=1.6*Math.exp(-d/110)*Math.cos(d/180*6.283);hop=-Math.abs(2*Math.exp(-d/110)*Math.sin(d/220*6.283))}}
-    svg.style.transform=Math.abs(jy)>.05?"translateY("+jy.toFixed(2)+"px)":"";
-    desk.setAttribute("transform","translate(0 "+jolt.toFixed(2)+")");mon.setAttribute("transform","translate(0 "+(jolt+hop).toFixed(2)+") rotate("+tilt.toFixed(2)+" 40 100)");
+    svg.style.transform=over.style.transform=Math.abs(jy)>.05?"translateY("+jy.toFixed(2)+"px)":"";
+    desk.setAttribute("transform","translate(0 "+jolt.toFixed(2)+")");mon.setAttribute("transform","translate(0 "+(jolt+hop).toFixed(2)+") rotate("+tilt.toFixed(2)+" "+mx+" 100)");
     return t>=END?["",""]:said(S.say,t)}
-  function end(){back.remove();front.remove();body.style.opacity="";svg.style.transform="";desk.removeAttribute("transform");mon.removeAttribute("transform")}
+  function end(){back.remove();near.remove();top.remove();body.style.opacity="";svg.style.transform="";desk.removeAttribute("transform");mon.removeAttribute("transform")}
   return {draw:draw,end:end,len:END,still:S.still}}
 
 var ready={};
@@ -107,7 +121,7 @@ window.BoardPlay={rate:1,
   load:function(base){return Promise.all([load(base+"play-props.webp"),load(base+"play-fist.webp")])},
   // wrap: the seat's .dwrap (the words go there). still: no motion, one picture. hold: draw this moment and stay (for checks)
   run:function(o){var me=this;return me.load(o.base).then(function(){
-    var sc=scene(o.svg,o.base,o.look,o.state,o.kind),say=document.createElement("span"),word="",t0=0,t=0;say.className="fxsay";say.setAttribute("aria-hidden","true");o.wrap.appendChild(say);
+    var sc=scene(o),say=document.createElement("span"),word="",t0=0,t=0;say.className="fxsay";say.setAttribute("aria-hidden","true");o.wrap.appendChild(say);
     function show(x){var v=sc.draw(x),w=v[0];if(w!==word){word=w;if(w){say.textContent=w;say.style.right="calc(100% - "+v[1]+"px)"}say.classList.toggle("on",!!w)}}
     function done(){sc.end();say.remove()}
     if(o.hold!=null){show(o.hold);return {at:show,done:done,len:sc.len}}

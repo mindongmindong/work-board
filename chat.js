@@ -54,7 +54,7 @@ var ICON={back:IC('<path d="M15 6l-6 6 6 6"/>'),x:IC('<path d="M6 6l12 12M18 6L6
 var root=document.createElement("aside");root.className="chat";root.setAttribute("aria-label","팀장과 대화");
 root.innerHTML='<button type="button" class="chat-tab" id="chTab" aria-controls="chPanel" aria-expanded="false">대화<span class="cnt" id="chTabN" hidden></span></button>'+
  '<div class="chat-panel" id="chPanel">'+
-  '<div class="chat-head"><button type="button" class="cb ghost back" id="chBack">'+ICON.back+'<span id="chBackT">전체</span></button>'+
+  '<div class="chat-head" id="chHead"><button type="button" class="cb ghost back" id="chBack">'+ICON.back+'<span id="chBackT">전체</span></button>'+
    '<div class="ttl" id="chTitle"></div>'+
    '<button type="button" class="cb ghost" id="chListBtn" title="카드마다 나눈 대화 목록">대화 목록<span class="c" id="chBackN" hidden></span></button>'+
    '<button type="button" class="ib" id="chSide"></button>'+
@@ -325,7 +325,7 @@ function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false
       if(x.state==="sending"){cls=" sending";stt='<div class="st">보내는 중</div>'}
       else if(x.state==="failed"||x.fail){cls=" failed";stt='<div class="st bad">보내지 못했습니다<button type="button" class="cb ghost sm" data-retry="'+e(id)+'" data-no="'+no+'">다시 보내기</button></div>'}
       else if(i===lu&&!list.slice(i+1).some(function(y){return who(y)==="lead"})&&x.dir==="사용자 → 팀원")stt='<div class="st">'+e((x.who||"팀원")+"에게 감")+'</div>'; // its progress shows in the worker's row below
-      // words sent on another floor (office floor tabs): that floor's 관리 세션 answers in its own window, not the lead
+      // words sent to another worktree's 관리 세션 (the office's old floor tabs, still in the history): answered in that window
       else if(i===lu&&/ 관리 세션$/.test(x.dir||""))stt='<div class="st">'+e(String(x.dir).split(" → ")[1]+"에게 감")+'</div>';
       else if(i===lu&&!list.slice(i+1).some(function(y){return who(y)==="lead"})){stt='<div class="st">팀장에게 감</div>';
         // until the 팀장's answer lands, one line says the word is being worked on
@@ -336,7 +336,7 @@ function msgHtml(list){var h="",prev=null,lu=lastUser(list),all=!CONV,open=false
         (pics.length?'<div class="pics">'+pics.map(function(p){return isHtml(p)?hvHtml(p,"보낸 HTML"):'<a href="'+e(p)+'" target="_blank" rel="noopener" data-view><img src="'+e(p)+'" alt="보낸 그림"></a>'}).join("")+"</div>":"")+
         (text?'<div class="bub"><div class="bt'+(EXP[id]?"":" clip")+'">'+(x.act&&text.indexOf(x.act)<0?'<span class="act">'+e(x.act)+"</span>":"")+e(text)+'</div><button type="button" class="fold msgf" tabindex="-1" data-fold="'+e(id)+'" aria-expanded="'+!!EXP[id]+'" hidden>'+(EXP[id]?"내 말 접기":"내 말 펼치기")+"</button></div>":"")+stt+"</div>";return}
     var src0=x.body||x.subject||"",n=decisions(src0),k=n?src0.search(/^.*정할 것/m):-1,src=k>0?src0.slice(0,k).replace(/\s+$/,""):k===0?"":src0,dec=k>=0?src0.slice(k):"",op=!!EXP[id];
-    var answered=list.slice(i+1).some(function(y){var v=who(y);return v!=="mail"&&v!=="sys"})||Object.keys(feed()).some(function(kk){return (feed()[kk]||[]).some(function(y){return /^사용자 →/.test(y.dir||"")&&!/ 관리 세션$/.test(y.dir||"")&&(y.at||"")>(x.at||"")})}); // any later word from the user to this floor, in any thread, answers it
+    var answered=list.slice(i+1).some(function(y){var v=who(y);return v!=="mail"&&v!=="sys"})||Object.keys(feed()).some(function(kk){return (feed()[kk]||[]).some(function(y){return /^사용자 →/.test(y.dir||"")&&!/ 관리 세션$/.test(y.dir||"")&&(y.at||"")>(x.at||"")})}); // any later word from the user to the lead, in any thread, answers it
     // in a card room whose question is open at the head, the head's choices answer it: no second set of buttons here
     var headAsk=no>0&&(item(no)||{}).decide;
     var chips=n&&!answered&&!DONE[id]&&!headAsk?'<div class="acts" role="group" aria-label="정할 것 빠른 답"><button type="button" class="cb ghost sm msgf" tabindex="-1" data-chip="보류" data-for="'+e(id)+'" data-no="'+no+'" data-n="'+n+'">보류</button><button type="button" class="cb ghost sm msgf" tabindex="-1" data-chip="" data-for="'+e(id)+'" data-no="'+no+'">다르게 말하기</button><button type="button" class="cb pri sm msgf" tabindex="-1" data-chip="추천대로 해" data-for="'+e(id)+'" data-no="'+no+'" data-n="'+n+'" data-at="'+e(hhmm(x.at))+'" data-by="'+(byWorker(x)?"w":"lead")+'">'+(n>1?"이 답의 "+n+"개 모두 추천대로":"추천대로 해")+'</button></div>':"";
@@ -430,7 +430,11 @@ function tick(){[].forEach.call(LOG.querySelectorAll(".lv-time[data-tid]"),funct
 function cardWorkers(){var it=CONV&&MODE==="conv"&&!DEMO?item(CONV):null;if(!it||!window.BoardKinds)return [];var ids=BoardKinds.workersOf(it);
   return ((window.LIVE&&window.LIVE.workers)||[]).filter(function(w){return w.dispatch&&ids.indexOf(w.dispatch)>=0})}
 // a working member at the bottom of its card room, in the same group look as the talk (avatar · name · body)
-function wkHtml(){if(logDisps().length)return logRun()?'<div class="grp"><div class="lv" role="status" aria-label="팀원이 작업 중"><div class="lv-now"><span class="spin" aria-hidden="true"></span><span>작업 중…</span></div></div></div>':"";
+function wkHtml(){if(logDisps().length){if(!logRun())return "";
+    // what the worker does right now, in words: its newest described step (a step without a description says nothing)
+    var ds=logDisps().filter(function(d){return WLOG[d]&&WLOG[d].run}),d=ds[ds.length-1],x=wkSaid(WLOG[d].items||[]).pop(),w=WKS.filter(function(k){return k.d===d})[0],L=w&&w.data;
+    return '<div class="grp"><div class="src">'+avatar("wk","",CONV)+'<span class="who">'+CONV+'번 팀원</span>'+(on(L)?'<span class="lv-time" data-tid="chWkBody'+WKS.indexOf(w)+'">'+e(took(L))+'</span>':"")+'</div>'+
+      '<div class="lv" role="status" aria-label="팀원이 지금 하는 일"><div class="lv-now"><span class="spin" aria-hidden="true"></span><span>'+e(x?wkLine(x):"작업 중…")+'</span></div></div></div>'}
   return WKS.map(function(w,i){return on(w.data)?'<div class="grp"><div class="src">'+avatar("wk",w.name,CONV)+'<span class="who">'+e(w.name)+'</span></div><div class="lv" id="chWkBody'+i+'" role="status" aria-label="'+e("팀원 "+w.name+"이 하는 일")+'"></div></div>':""}).join("")}
 function wkSig(){return WKS.map(function(w){return w.d+(on(w.data)?"1":"0")}).join(",")+(logRun()?"R":"")}
 /* 팀원 작업 기록: 일하는 팀원이 있는 카드 방에서, 그 팀원이 실제로 한 도구 호출을 메일 · 답 사이에 시간 순으로 (GET /worker-log?d=<dispatch>,
@@ -451,15 +455,18 @@ function withLog(list){var end={};list.forEach(function(x){if(who(x)==="mail"&&x
   all.sort(function(a,b){var p=a[0].at||"",q=b[0].at||"";return p<q?-1:p>q?1:a[1]-b[1]||a[2]-b[2]});
   var out=[],g=null;all.forEach(function(r){var x=r[0];if(!x._w){g=null;out.push(x);return}var img=x._w.t==="img";
     if(!g||g._img!==img||g._d!==x._d){g={_g:[],_img:img,_d:x._d,at:x.at,id:"wk-"+x._w.id};out.push(g)}g._g.push(x._w);g.body=wkLabel(g)});return out}
+function wkSaid(l){return l.filter(function(x){return x.t!=="img"&&x.x})}
+function wkLine(x){return x.t==="cmd"?x.x:(WKW[x.t]||WKW.tool)[2]+" · "+x.x}
 function wkLabel(g){if(g._img)return "그림 "+g._g.length+"장 봄";var n={},order=[];g._g.forEach(function(x){if(!n[x.t]){n[x.t]=0;order.push(x.t)}n[x.t]++});
   return order.map(function(t){var w=WKW[t]||WKW.tool;return w[0]+" "+n[t]+w[1]}).join(" · ")}
 function wkGroupHtml(g,last){var run=last&&logRun();
   if(g._img)return '<div class="grp wkg"><div class="lv"><div class="lv-imgs" aria-label="'+e(g.body)+'">'+g._g.map(function(x){var u="worker-log/img?d="+encodeURIComponent(g._d)+"&i="+encodeURIComponent(x.id);
     return '<a href="'+e(u)+'" target="_blank" rel="noopener" data-view title="'+e(x.x||"그림")+'"><img src="'+e(u)+'" alt="'+e(x.x||"팀원이 본 그림")+'" loading="lazy" data-try="0"><span class="nf">'+e(x.x||"그림")+'</span></a>'}).join("")+'</div></div></div>';
-  var o=!!WLX[g.id];
+  // folded, the run still going shows its last three described steps, so the room says what the worker does without a press
+  var o=!!WLX[g.id],l=o?g._g:run?wkSaid(g._g).slice(-4,-1):[];
   return '<div class="grp wkg"><div class="lv"><div class="lv-group'+(run?" run":"")+'"><button type="button" class="lv-tools msgf" tabindex="-1" data-wlx="'+e(g.id)+'" aria-expanded="'+o+'">'+IC.tools+'<span class="l">'+e(g.body)+'</span>'+
     (run?'':'<span class="ok" aria-hidden="true">✓</span>')+'<span class="c" aria-hidden="true">'+(o?"▾":"▸")+'</span><time>'+e(hhmm(g.at))+'</time></button>'+
-    (o?'<ul class="lv-items">'+g._g.map(function(x){var w=WKW[x.t]||WKW.tool;return "<li>"+e(x.x?(x.t==="cmd"?x.x:w[2]+" · "+x.x):w[2])+"</li>"}).join("")+'</ul>':"")+'</div></div></div>'}
+    (l.length?'<ul class="lv-items">'+l.map(function(x){return "<li>"+e(x.x?wkLine(x):(WKW[x.t]||WKW.tool)[2])+"</li>"}).join("")+'</ul>':"")+'</div></div></div>'}
 function pollLog(){if(document.hidden)return;logDisps().forEach(function(d){getLive("worker-log?d="+encodeURIComponent(d)).then(function(j){if(!j||!j.ok)return;
   var sig=function(v){var n=v&&v.items||[];return v?v.run+"/"+n.length+"/"+(n.length?n[n.length-1].id:""):""},was=sig(WLOG[d]);WLOG[d]=j;if(sig(j)!==was)drawConv(true)})})}
 setInterval(pollLog,3000);
@@ -472,14 +479,16 @@ function pollLive(){if(DEMO||document.hidden)return;
   WKS.forEach(function(w){getLive(wkSrc(w)).then(function(j){var b=wkSig();w.data=j;if(wkSig()!==b)drawConv(true);else drawLive();drawCard()})})}
 setInterval(pollLive,2000);setInterval(tick,1000);
 function drawHead(tot){var no=CONV,list=MODE==="list",mn=MODE==="mine",it=item(no);
-  $("chTitle").innerHTML=list?"대화 목록":mn?"결정함":no&&topicNo(no)?'<span class="tp">주제</span><span class="nm">'+e(title(no))+'</span>':no?'<span class="n">'+no+'</span><span class="nm">'+e(title(no))+'</span>'+(it?'<span class="bdg'+(held(it)?" warn":"")+'">'+(held(it)?heldWord(it):it.answered?"답함":STATE[it.state]||"")+'</span>':''):"전체 대화";
+  // whom this room talks to comes first (the lead or the card's worker), then which room it is
+  var tw=roomWorker(no),at=!(list||mn);
+  $("chHead").classList.toggle("wk",at&&!!tw);$("chHead").classList.toggle("two",at);
+  $("chTitle").innerHTML=list?"대화 목록":mn?"결정함":avatar("lead","",tw?no:0)+'<span class="tw"><span class="with">'+(tw?e(tw.name):"팀장")+'과 대화</span><span class="rm">'+
+    (no&&topicNo(no)?'<span class="tp">주제</span><span class="nm">'+e(title(no))+'</span>':no?'<span class="n">'+no+'</span><span class="nm">'+e(title(no))+'</span>'+(it?'<span class="bdg'+(held(it)?" warn":"")+'">'+(held(it)?heldWord(it):it.answered?"답함":STATE[it.state]||"")+'</span>':''):"전체")+'</span></span>';
   $("chBack").hidden=!(list||mn||no);$("chBackT").textContent=list||mn?"돌아가기":"전체";$("chBack").setAttribute("aria-label",list||mn?"대화로 돌아가기":"전체 대화로");
   $("chListBtn").hidden=list||mn;var other=tot-(list?0:unread(no));$("chBackN").hidden=!other;$("chBackN").textContent=other;$("chListBtn").setAttribute("aria-label","대화 목록"+(other?", 안 읽은 말 "+other+"개":""));
   $("chTabN").hidden=!tot;$("chTabN").textContent=tot;
-  var rw=roomWorker(no),fl=floorT();
-  if(fl&&!TA.dataset.alt){$("chTo").innerHTML='받는 곳: <b>'+e(fl.name)+'</b> '+(fl.lead?(fl.lead.opened?"에 현황판이 연 세션":"의 관리 세션"):"에 새 세션을 엶");
-    TA.setAttribute("aria-label",fl.name+" 층에 보낼 말");TA.placeholder=fl.lead?fl.name+" 층 관리 세션에 보낼 말을 쓰세요":fl.name+" 층에 새 Claude 세션을 열고 첫 말로 보냅니다";return}
-  $("chTo").innerHTML='보낼 곳 '+(rw?'<span class="to-wk"><i style="background-image:url('+e(pengUrl(no))+')"></i><b>'+e(rw.name)+'</b></span>':no?'<span class="to-wk"><b>팀장</b></span>':'')+(no?chip(no)+'<button type="button" class="x" id="chToX" aria-label="카드 빼고 전체로 보내기" title="카드 빼고 전체로 보내기">×</button>':'<b>전체</b>');
+  var rw=roomWorker(no);
+  $("chTo").innerHTML='받는 사람 <span class="to-wk">'+(rw?'<i style="background-image:url('+e(pengUrl(no))+')"></i>':avatar("lead"))+'<b>'+(rw?e(rw.name):"팀장")+'</b></span>'+(no?chip(no)+'<button type="button" class="x" id="chToX" aria-label="카드 빼고 전체로 보내기" title="카드 빼고 전체로 보내기">×</button>':"");
   TA.setAttribute("aria-label",(rw?rw.name:"팀장")+"에게 보낼 말");
   if(!TA.dataset.alt)TA.placeholder=rw?rw.name+"에게 보낼 말을 쓰세요 · 팀장은 깨우지 않습니다":no&&topicNo(no)?title(no)+" 이야기로 팀장에게 보낼 말을 쓰세요":no?no+"번 카드 이야기로 팀장에게 보낼 말을 쓰세요":"팀장에게 보낼 말을 쓰세요"}
 function draw(force){var tot=drawList();drawMine();drawCard();drawFilt();if(MODE==="conv")drawConv(force);drawHead(tot);canSend()}
@@ -491,19 +500,14 @@ function markSeen(){if(!OPEN||MODE!=="conv"||document.hidden)return;
 
 /* 보내기 */
 function cid(){return "c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
-// the office's floor tabs (office.js setFloor): on a floor other than the lead's, words go to that worktree's 관리 세션,
-// or open a new session there (server.py say_floor); kept in 전체. ?floor=<name> and localStorage boardFloor keep the pick.
-var FLOORN=(function(){var m=/[?&]floor=([^&]*)/.exec(location.search);if(m){try{localStorage.setItem("boardFloor",decodeURIComponent(m[1]))}catch(x){}return decodeURIComponent(m[1])}try{return localStorage.getItem("boardFloor")||""}catch(x){return ""}})();
-function floorT(){var fs=!DEMO&&window.LIVE&&window.LIVE.floors;if(!fs||!FLOORN)return null;var f=fs.filter(function(x){return x.name===FLOORN})[0];return f&&!f.def?f:null}
-addEventListener("message",function(ev){var d=ev.data;if(ev.origin!==location.origin||!d||d.board!=="floor"||typeof d.name!=="string")return;FLOORN=d.name;
-  try{var u=new URL(location.href);u.searchParams.set("floor",d.name);history.replaceState(null,"",u)}catch(x){}draw()});
 function post(p){if(DEMO)return new Promise(function(r){setTimeout(function(){var l=demoFeed[String(p.no)]=demoFeed[String(p.no)]||[];l.push({id:"say-"+p.cid,cid:p.cid,at:localIso(),dir:"사용자 → 팀장",kind:p.act?"결정":"지시",subject:p.text||p.act||"그림",body:p.text,act:p.act,imgs:p.imgs});r(true)},400)});
-  return fetch("say",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({no:p.no,text:p.text,act:p.act||"",cid:p.cid,imgs:p.imgs,answer:!!p.answer,to:p.to||"",pick:p.pick||null,floor:p.floor||""})}).then(function(r){return r.ok}).catch(function(){return false})}
-function send(p){var rw=p.to==="lead"||p.floor?null:roomWorker(p.no);p.state="sending";p.at=p.at||localIso();p.dir=p.floor?"사용자 → "+p.floor+" 관리 세션":rw?"사용자 → 팀원":"사용자 → 팀장";if(rw)p.who=rw.name;p.kind=p.act?"결정":"지시";p.subject=p.text||p.act;p.body=p.text;
+  return fetch("say",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({no:p.no,text:p.text,act:p.act||"",cid:p.cid,imgs:p.imgs,answer:!!p.answer,to:p.to||"",pick:p.pick||null})}).then(function(r){return r.ok}).catch(function(){return false})}
+function send(p){var rw=p.to==="lead"?null:roomWorker(p.no);p.state="sending";p.at=p.at||localIso();p.dir=rw?"사용자 → 팀원":"사용자 → 팀장";if(rw)p.who=rw.name;p.kind=p.act?"결정":"지시";p.subject=p.text||p.act;p.body=p.text;
   if(PEND.indexOf(p)<0)PEND.push(p);if(p.no===CONV)toBottom(true);draw();
   return post(p).then(function(ok){p.state=ok?"sent":"failed";draw();if(p.no===CONV&&ok)toBottom();if(DEMO&&ok){PEND=PEND.filter(function(q){return q!==p});draw()}return ok})}
 function sendNow(){var v=TA.value.replace(/\s+$/,"").replace(/^\s*\n/,"");if(PICS.some(function(x){return !x.url}))return;if(!v.trim()&&!PICS.length)return;
-  var p={cid:cid(),no:CONV,text:v.trim(),imgs:PICS.map(function(x){return x.url})},fl=floorT();if(fl&&!TA.dataset.alt){p.no=0;p.floor=fl.name}if(TA.dataset.alt)p.answer=true; // 다르게 말하기 answers the card's questionif(!CONV&&FILT)setFilt(""); // a word said in 전체 has no tag yet: back to 모두 so it is seen
+  var p={cid:cid(),no:CONV,text:v.trim(),imgs:PICS.map(function(x){return x.url})};if(TA.dataset.alt)p.answer=true; // 다르게 말하기 answers the card's question
+  if(!CONV&&FILT)setFilt(""); // a word said in 전체 has no tag yet: back to 모두 so it is seen
   TA.value="";delete TA.dataset.alt;DRAFT[CONV]="";PICS=[];drawPics();grow();send(p);TA.focus()}
 // a button answer (보류 · 추천대로 해) answers the card's question, which the 팀장 wrote: it goes to the 팀장 from any room
 window.say=function(no,text,act){return send({cid:cid(),no:+no||0,text:text||"",act:act||"",to:act?"lead":"",imgs:[]})};
@@ -592,7 +596,7 @@ document.addEventListener("click",function(ev){var t=ev.target.closest("[data-ta
   if(root.contains(ev.target))return;
   if(ev.target.closest("[data-act],a,button,[data-fold]"))return;var c=ev.target.closest(".page [data-no]");if(c){pick(+c.dataset.no,false);return}
   var g=ev.target.closest(".task[data-id^='c:']");if(g)pick(+g.dataset.id.slice(2),false)},true);
-addEventListener("message",function(ev){if(ev.origin===location.origin&&ev.data&&ev.data.board==="pick")pick(ev.data.no,false)});
+addEventListener("message",function(ev){if(ev.origin===location.origin&&ev.data&&ev.data.board==="pick"){pick(ev.data.no,false);if(!OPEN)setOpen(true)}}); // a press in the office (확인할 것, a desk) opens the folded chat too
 document.addEventListener("visibilitychange",markSeen);
 // 현황판이 다시 그릴 때(events) 함께 다시 그림
 var orig=window.render;window.render=function(d){orig(d);if(!SEEN){SEEN={};convs().forEach(function(no){var x=entries(no);if(x.length)SEEN[no]=x[x.length-1].at});SV("chatSeen",SEEN)}draw();markSeen()};
