@@ -1,19 +1,18 @@
 #!/bin/bash
 # sounds.sh: put this computer's own sounds on the board (sound.js reads sounds/<kind>-*.mp3).
 #   sounds.sh import [folder]   copy known sound files from a folder (default ~/Downloads) under the board's names
-#   sounds.sh voice             make the six voices with this Mac's own voice
+#   sounds.sh voice             make the voices with this Mac's own voice
 #   sounds.sh list              what each kind plays now
 # The files stay in sounds/ and are never committed: the repository is public and the sounds may belong to others.
 # Sounds that a run replaces move to sounds/before/.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; DIR="${BOARD_SOUNDS:-$HERE/sounds}"; mkdir -p "$DIR"
-KINDS="got start worker done decide error"
-word() { case "$1" in got) echo "말이 전해졌을 때";; start) echo "일을 시작할 때";; worker) echo "팀원이 끝냈을 때";; done) echo "답이 오거나 일이 끝났을 때";; decide) echo "정할 것이나 직접 할 일이 생겼을 때";; error) echo "멈추거나 실패했을 때";; esac; }
+KINDS="got start done decide error"
+word() { case "$1" in got) echo "말이 전해졌을 때";; start) echo "일을 시작할 때";; done) echo "답이 오거나 일이 끝났을 때";; decide) echo "정할 것이나 직접 할 일이 생겼을 때";; error) echo "멈추거나 실패했을 때";; esac; }
 # the kind of a known file name (compared in lower case, letters and digits only; a browser's 「 (1)」 is dropped)
 kind_of() { case "$1" in
   rogerthat|affirmative|scvyes3kr|scvyes5kr) echo got;;
   rightawaysir|ordersreceived|scvyes7kr|scvyes1kr) echo start;;
-  goodtogosir|scvready1kr) echo worker;;
   jobsfinished|jobfinished|workcomplete|jobsdone|scvcomplete1kr) echo done;;
   orderscapn|yessir|scvwhat1kr|scvwhat4kr) echo decide;;
   somethingsintheway|cantbuildthere|scvblockedkr|scvcantdokr) echo error;;
@@ -42,7 +41,6 @@ got-1|Roger that.
 got-2|Affirmative.
 start-1|Right away, sir.
 start-2|On my way.
-worker-1|Ready for inspection.
 done-1|Job's finished.
 decide-1|Awaiting your orders, boss.
 decide-2|Need your call, sir.

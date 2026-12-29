@@ -255,7 +255,7 @@ BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로�
 
 ## 소리
 
-일이 전해지고 · 시작되고 · 팀원이 끝내고 · 끝나고 · 정할 것이 생기고 · 멈출 때 현황판이 짧은 소리를 냅니다. 처음에는 꺼져 있습니다.
+일이 전해지고 · 시작되고 · 끝나고 · 정할 것이 생기고 · 멈출 때 현황판이 짧은 소리를 냅니다. 처음에는 꺼져 있습니다.
 
 1. 현황판 위쪽 스피커 단추를 누르고 「소리 켜기」를 고릅니다. 종류마다 들어 보고 끌 수 있습니다.
 2. 말소리로 바꾸려면 둘 가운데 하나를 실행합니다. 몇 초 뒤부터 그 소리가 납니다.
@@ -265,7 +265,7 @@ BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로�
 ~/work-board/sounds.sh import ~/Downloads  # 직접 받은 소리 파일 넣기
 ```
 
-`import` 가 아는 파일 이름: RogerThat · Affirmative(전해짐), RightAwaySir · OrdersReceived(시작), GoodToGoSir(팀원 끝냄), JobsFinished · WorkComplete(끝남), OrdersCapn · YesSir(정할 것), SomethingsInTheWay(멈춤). 다른 파일은 `sounds/` 에 `done.mp3` 처럼 종류 이름으로 두면 됩니다.
+`import` 가 아는 파일 이름: RogerThat · Affirmative(전해짐), RightAwaySir · OrdersReceived(시작), JobsFinished · WorkComplete(끝남), OrdersCapn · YesSir(정할 것), SomethingsInTheWay(멈춤). 다른 파일은 `sounds/` 에 `done.mp3` 처럼 종류 이름으로 두면 됩니다.
 
 소리 파일은 `sounds/` 에만 있고 저장소에 올라가지 않습니다. 이 저장소는 공개이고, 게임 음성 같은 소리는 권리가 다른 곳에 있기 때문입니다. 올리지 마세요.
 
@@ -282,7 +282,7 @@ BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로�
 | `usage` | Claude 사용량을 읽을 파일. `""`이면 안 보임 | `~/Library/Application Support/orca/orca-usage-readings.json` |
 | `notify` | hook 방식에서 맥 알림을 띄울지 | `true` |
 | `play` | 사무실 책상의 「때리기 · 칭찬하기」 단추를 보일지 | `true` |
-| `sound` | 일이 시작되거나 끝나거나 정할 것이 생기면 소리를 낼지. 화면 위 스피커 단추에서 브라우저마다, 종류마다 바꿈. `sounds/` 에 `got` · `start` · `worker` · `done` · `decide` · `error` 이름의 mp3(m4a · wav · ogg)를 두면 그 소리를 냄. `done-2.mp3` 처럼 여러 개면 그때그때 하나를 고름(저장소에 안 올라감) | `false` |
+| `sound` | 일이 시작되거나 끝나거나 정할 것이 생기면 소리를 낼지. 화면 위 스피커 단추에서 브라우저마다, 종류마다 바꿈. `sounds/` 에 `got` · `start` · `done` · `decide` · `error` 이름의 mp3(m4a · wav · ogg)를 두면 그 소리를 냄. `done-2.mp3` 처럼 여러 개면 그때그때 하나를 고름(저장소에 안 올라감) | `false` |
 | `floors` | 사무실 위의 층(Orca 작업 폴더) 탭을 보일지. `false` 면 말이 늘 팀장에게 감 | `true` |
 | `project` | 팀장 프로젝트 폴더(훅을 넣은 곳). 설치가 씀 | 없음 |
 | `worktrees` | 팀원 워크트리가 있는 git 저장소(또는 저장소들이 있는 폴더) | 없음 |
@@ -334,7 +334,7 @@ bash <이 폴더>/uninstall.sh
 | `canvas.js` | 사무실 · 그래프가 같이 쓰는 캔버스(확대 · 옮기기 · 맞추기 · 미니맵 · 보던 자리 기억) |
 | `theme.js` | 화면 밝기(컴퓨터 설정에 맞춤 · 밝게 · 어둡게). 화면을 그리기 전에 정하고, 열려 있는 다른 화면도 함께 바꿈 |
 | `sounds.sh` | 이 컴퓨터의 소리를 넣거나(`import`) 맥 목소리로 만듦(`voice`) |
-| `sound.js` | 일의 여섯 때에 내는 짧은 소리(현황판 첫 화면)와 스피커 단추의 고르기 |
+| `sound.js` | 일의 다섯 때에 내는 짧은 소리(현황판 첫 화면)와 스피커 단추의 고르기 |
 | `sky.js` | 하늘 시간 변화(켜는 사람만): 하늘 · 해 · 달 · 별을 그려 바탕(`--board-ground`)에 넣음 |
 | `art/antarctica/` | 바탕 그림. `light.svg` · `dark.svg` 는 꺼짐일 때, 하늘을 뺀 `light-land.svg` · `dark-land.svg` 와 `stars.svg` 는 하늘 시간 변화를 켰을 때 |
 | `lightbox.js` | 그림 크게 보기: 대화 · 서류함 · 사무실의 그림 링크를 새 탭 대신 딤 위에 띄움(Esc · 딤 누르기로 닫기, ← → 로 같은 말의 그림 넘기기, 「새 탭으로 열기」) |

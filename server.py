@@ -614,7 +614,7 @@ def worker_name(it):
     return "" if w in ("", "팀장") else w
 
 
-SOUND_NAME = re.compile(r"(got|start|worker|done|decide|error)(-[^/]*)?\.(mp3|m4a|wav|ogg)$", re.I)
+SOUND_NAME = re.compile(r"(got|start|done|decide|error)(-[^/]*)?\.(mp3|m4a|wav|ogg)$", re.I)
 
 
 def sound_files():
