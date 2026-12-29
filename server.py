@@ -49,6 +49,8 @@ def load_config():
         "notify": c.get("notify", True) is not False,
         # the office's 때리기 · 칭찬하기 buttons; false hides them on this machine's board
         "play": c.get("play", True) is not False,
+        # the board page's chime when work ends (sound.js): the start value, the speaker button changes it per browser
+        "sound": c.get("sound") is True,
         # the office's floor tabs (one per Orca worktree); false draws none, and every word goes to the lead
         "floors": c.get("floors", True) is not False,
         "orca": os.path.expanduser(c.get("orca") or "/Applications/Orca.app/Contents/Resources/bin/orca"),
@@ -665,7 +667,7 @@ def people():
 
 def collect():
     global FLOORS
-    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"]}
+    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"]}
     if CFG["usage"]:
         live["usage"] = usage()
     if not PLAIN:

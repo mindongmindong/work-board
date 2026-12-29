@@ -265,6 +265,7 @@ BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로�
 | `usage` | Claude 사용량을 읽을 파일. `""`이면 안 보임 | `~/Library/Application Support/orca/orca-usage-readings.json` |
 | `notify` | hook 방식에서 맥 알림을 띄울지 | `true` |
 | `play` | 사무실 책상의 「때리기 · 칭찬하기」 단추를 보일지 | `true` |
+| `sound` | 답이 오거나 일이 끝나거나 정할 것이 생기면 소리를 낼지. 화면 위 스피커 단추로 브라우저마다 바꿈 | `false` |
 | `floors` | 사무실 위의 층(Orca 작업 폴더) 탭을 보일지. `false` 면 말이 늘 팀장에게 감 | `true` |
 | `project` | 팀장 프로젝트 폴더(훅을 넣은 곳). 설치가 씀 | 없음 |
 | `worktrees` | 팀원 워크트리가 있는 git 저장소(또는 저장소들이 있는 폴더) | 없음 |
@@ -315,6 +316,7 @@ bash <이 폴더>/uninstall.sh
 | `doc.html` · `md.js` | 마크다운 문서 보기 · 채팅과 같이 쓰는 마크다운 그리기 |
 | `canvas.js` | 사무실 · 그래프가 같이 쓰는 캔버스(확대 · 옮기기 · 맞추기 · 미니맵 · 보던 자리 기억) |
 | `theme.js` | 화면 밝기(컴퓨터 설정에 맞춤 · 밝게 · 어둡게). 화면을 그리기 전에 정하고, 열려 있는 다른 화면도 함께 바꿈 |
+| `sound.js` | 일이 끝나면 짧은 소리(현황판 첫 화면), 스피커 단추 |
 | `sky.js` | 하늘 시간 변화(켜는 사람만): 하늘 · 해 · 달 · 별을 그려 바탕(`--board-ground`)에 넣음 |
 | `art/antarctica/` | 바탕 그림. `light.svg` · `dark.svg` 는 꺼짐일 때, 하늘을 뺀 `light-land.svg` · `dark-land.svg` 와 `stars.svg` 는 하늘 시간 변화를 켰을 때 |
 | `lightbox.js` | 그림 크게 보기: 대화 · 서류함 · 사무실의 그림 링크를 새 탭 대신 딤 위에 띄움(Esc · 딤 누르기로 닫기, ← → 로 같은 말의 그림 넘기기, 「새 탭으로 열기」) |
