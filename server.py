@@ -1332,7 +1332,8 @@ def page_kind(h):
 # Which card links the person has really opened: a press on the board (POST /opened), or the page itself, on screen for
 # two seconds in a browser window of its own (SEEN_JS, put into a /file/ page). The board counts the rest as 「안 본 것」.
 OPENED = os.path.join(HERE, "opened.json")
-SEEN_JS = b"""<script>(function(){var n=0,t=setInterval(function(){if(document.visibilityState==="visible"&&document.hasFocus()&&++n>=4){clearInterval(t);fetch("/opened",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hrefs:[location.pathname+location.search]})})}},500)})()</script>"""
+# Both the address the page was opened with and the one it shows now: a page may rewrite its own ?query.
+SEEN_JS = b"""<script>(function(){var e=performance.getEntriesByType("navigation")[0],u=e?new URL(e.name):location,n=0,t=setInterval(function(){if(document.visibilityState==="visible"&&document.hasFocus()&&++n>=4){clearInterval(t);fetch("/opened",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hrefs:[u.pathname+u.search,location.pathname+location.search]})})}},500)})()</script>"""
 # The board's viewer shows a /file/ page in a sandbox without an origin, where reading document.cookie or localStorage
 # throws and a page built from the product's own code stays blank. There they get a stand-in that lives with the page.
 BOX_JS = b"""<script>(function(){try{void document.cookie}catch(e){var c={};Object.defineProperty(document,"cookie",{configurable:true,get:function(){return Object.keys(c).map(function(k){return k+"="+c[k]}).join("; ")},set:function(v){var p=String(v).split(";")[0],i=p.indexOf("="),k=p.slice(0,i).trim();if(/max-age=(0|-)/i.test(v))delete c[k];else c[k]=p.slice(i+1).trim()}})}
