@@ -628,3 +628,99 @@ html.far .job .jfs{font-size:18px;line-height:24px;color:var(--ds-color-text-bas
 /* nothing moves when motion is reduced, or while the office is out of sight (office.js look) */
 @media (prefers-reduced-motion:reduce){.igm .igm-g,.igm .igm-l{animation:none}}
 html.away *{animation-play-state:paused!important}
+
+/* ---------- big igloos (office.js igDraw, user 12-29): one per Orca top worktree. Closed, only the outside shows and its
+   tunnel is the one thing to press; opened, the same snow wall stands around the room and its seats ---------- */
+:root{--ig-snow2:#E6EEF6;--ig-mouth:#3B4A5C;--ig-floor:#FFF8E8;--ig-smoke:#B3BDC9;--ig-chim:#A3ACB7;--ig-chim-top:#7D8793}
+html[data-theme="dark"]{--ig-snow2:#323C49;--ig-mouth:#0B1118;--ig-floor:#211D16;--ig-smoke:#76828F;--ig-chim:#5A6473;--ig-chim-top:#465060}
+.bigig{position:relative;display:flex;flex-direction:column;align-items:center}
+#iglead{margin-top:40px}
+/* the 사장 · 서류함 row lives inside the open igloo (office.js igBoss); the overview shows only igloos */
+#floor>#bossrow{display:none}
+.igboss{align-self:stretch}.igboss:empty{display:none}
+.igboss .front{margin-bottom:48px}
+/* three columns: the 서류함 at the end of the left one, the 사장 in the middle over the 팀장 */
+.igboss .lrow{display:grid;grid-template-columns:1fr auto 1fr;gap:40px;align-items:end}
+.igboss .entry{grid-column:2;grid-row:1}
+.igboss .cabzone{position:static;grid-column:1;grid-row:1;justify-self:end}
+/* the org lines over the igloo's warm floor (it would paint over them); they only touch the seats' edges */
+.floor.inig #tree{z-index:1}
+.bigig.plain .igboss .front{margin-bottom:56px}
+/* inside one igloo: only that igloo is on the floor (and so in the minimap); 「전체 보기」 brings the rest back */
+.floor.inig .bigig:not(.open),.floor.inig .ighead,.floor.inig .emptyzone,.floor.inig .isles,.floor.inig .igrow:not(:has(.bigig.open)){display:none}
+.floor.inig #iglead{margin-top:0}
+.floor.inig .igrow{margin-top:0}
+.bigig:not(.open) .igin{display:none}
+.bigig.open .igout{display:none}
+.igout{position:relative;width:360px;display:flex;flex-direction:column;align-items:center;text-align:center}
+.igout .plate{top:0;max-width:180px}
+.igdome{display:block;width:360px;height:220px;overflow:visible;cursor:default}
+.igd-snow{fill:var(--ig-snow)}.igd-shade{fill:var(--ig-snow2)}
+.igd-seam{fill:none;stroke:var(--ig-seam);stroke-width:1.3}
+.igd-edge{fill:none;stroke:var(--ig-seam);stroke-width:1.6}
+.igd-foot{fill:none;stroke:var(--ig-foot);stroke-width:3;stroke-linecap:round}
+.igch-b{fill:var(--ig-chim)}.igch-t{fill:var(--ig-chim-top)}.igch-l{fill:none;stroke:var(--ig-chim-top);stroke-width:1}
+/* chimney smoke: three puffs rise in turn while someone works inside; reduced motion keeps one still wisp */
+.smoke circle{fill:var(--ig-smoke);opacity:0;transform-box:fill-box;transform-origin:center;animation:igsmoke 4.5s ease-out infinite}
+.smoke circle:nth-child(2){animation-delay:1.5s}.smoke circle:nth-child(3){animation-delay:3s}
+.smk-still{display:none;fill:none;stroke:var(--ig-smoke);stroke-width:5;stroke-linecap:round;opacity:.75}
+@keyframes igsmoke{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:.8}100%{opacity:0;transform:translate(14px,-56px) scale(2.2)}}
+/* the round window: dark and empty, or warm with the working session's penguin (not a thing to press) */
+.igw-frame{fill:var(--ig-snow);stroke:var(--ig-seam);stroke-width:1.6}
+.igw-in{fill:var(--ig-mouth)}.igw-in.on{fill:var(--ig-in-on);stroke:var(--ig-glow);stroke-width:2}
+.igw-more rect{fill:var(--ds-color-fill-strong)}.igw-more text{fill:var(--ds-color-text-inverse);font-size:12px;font-weight:700}
+html[data-theme="dark"] .igdome image{filter:drop-shadow(0 0 1px var(--ds-color-neutral-300))}
+/* the tunnel in front: a button (Tab · Enter · Space), warm inside while someone works, brighter with 「들어가기」 on hover */
+.igdoor{position:absolute;left:132px;top:150px;width:96px;height:66px;padding:0;border:0;background:none;cursor:pointer;border-radius:44px 44px 6px 6px;z-index:3}
+.igdoor svg{display:block;width:96px;height:66px;overflow:visible}
+.igdoor .tun{fill:var(--ig-snow);stroke:var(--ig-seam);stroke-width:1.4}
+.igdoor .tseam{fill:none;stroke:var(--ig-seam);stroke-width:1.2}
+.igdoor .mouth{fill:var(--ig-mouth)}
+.igdoor .warm{fill:var(--ig-glow);opacity:0;transition:opacity .15s}
+.igdoor.lit .warm{opacity:.45}
+.igdoor:hover .warm,.igdoor:focus-visible .warm{opacity:1}
+.igdoor:hover .tun,.igdoor:focus-visible .tun{stroke:var(--ds-color-focus-ring);stroke-width:2.2}
+.igdoor:focus-visible{outline:3px solid var(--ds-color-focus-ring);outline-offset:3px}
+.igdoor .tip{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);padding:4px 10px;border-radius:6px;background:var(--ds-color-bg-inverse);color:var(--ds-color-text-inverse);font-size:13px;line-height:18px;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
+.igdoor:hover .tip,.igdoor:focus-visible .tip{opacity:1}
+.igdoor.flash{animation:igflash .45s ease-in-out 3}
+@keyframes igflash{50%{box-shadow:0 0 0 6px color-mix(in srgb,var(--ds-color-focus-ring) 45%,transparent);background:color-mix(in srgb,var(--ig-glow) 40%,transparent)}}
+.iglab{display:flex;flex-direction:column;align-items:center;max-width:360px;margin-top:6px}
+.iglab b{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;line-height:22px;color:var(--ds-color-text-strong)}
+.iglab small{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
+.iglab .cnt{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
+.iglab .cnt span{padding:2px 8px;border-radius:10px;background:var(--ds-color-bg-neutral-subtle);font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
+.iglab .cnt span.w{background:var(--ds-color-bg-brand-subtle);color:var(--ds-color-text-brand)}
+.iglab .cnt span.k{background:var(--ds-color-warning-500,#F59E0B);color:#fff;font-weight:700}
+html[data-theme="dark"] .iglab .cnt span.k{color:#1F1300}
+/* opened: the snow wall around a warm floor, its name at the top, the tunnel at the bottom */
+.bigig .igin{position:relative;display:flex;flex-direction:column;align-items:center;min-width:640px;padding:80px 72px 96px;border:14px solid var(--ig-snow);
+  border-radius:320px 320px 24px 24px/240px 240px 24px 24px;background:var(--ig-floor);box-shadow:inset 0 0 0 1.5px var(--ig-seam),0 0 0 1.5px var(--ig-seam)}
+.igdl{position:absolute;top:24px;left:50%;transform:translateX(-50%);max-width:calc(100% - 160px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;line-height:22px;font-weight:700;color:var(--ds-color-text-subtle)}
+.bigig .rdoor{position:absolute;left:50%;bottom:-14px;transform:translateX(-50%);width:110px;height:64px;border-radius:55px 55px 0 0;background:var(--ig-snow);border:1.5px solid var(--ig-seam);border-bottom:0}
+.bigig .rdoor::after{content:"";position:absolute;left:28px;right:28px;bottom:0;height:40px;border-radius:27px 27px 0 0;background:var(--ig-mouth)}
+.bigig.plain .igin{min-width:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.bigig.plain .igdl,.bigig.plain .rdoor{display:none}
+.igrow{display:flex;flex-direction:column;align-items:center;gap:16px;margin-top:72px}
+.ighead{font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-subtle)}
+.ighead:empty,.igtown:empty{display:none}
+.igtown{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:48px 64px}
+.igrow .emptyzone{position:static}
+.igseats{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:96px 24px}
+.igseats .igempty{margin:24px 0 0;font-size:14px;line-height:20px;color:var(--ds-color-text-subtle)}
+.igseats .desk{align-items:center;text-align:center}
+.igseats .bub{left:0;bottom:calc(100% + 12px)}
+.igseats .bub::before{top:100%;left:calc(55% - 8px);border-top-color:var(--ds-color-border-base)}
+.igseats .bub::after{top:calc(100% - 1px);left:calc(55% - 8px);border-top-color:var(--ds-color-surface-overlay)}
+/* inside an igloo: which one, and 「전체 보기」 (Esc does the same) */
+.igbar{position:absolute;top:16px;left:50%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;padding:6px 6px 6px 14px;white-space:nowrap;
+  background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-base);border-radius:10px;box-shadow:var(--ds-effect-shadow-md);font-size:14px;line-height:20px;color:var(--ds-color-text-base)}
+.igbar[hidden]{display:none}
+.igbar button{height:32px;padding:0 12px;border:1px solid var(--ds-color-border-base);border-radius:8px;background:var(--ds-color-surface-overlay);font:inherit;font-size:14px;font-weight:600;color:var(--ds-color-text-strong);cursor:pointer}
+.igbar button:hover{background:var(--ds-color-fill-subtle-hover)}
+.igbar button:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px}
+/* entering: snow blocks over the opened room lift up and fade */
+.igcover{position:absolute;border-radius:320px 320px 24px 24px/240px 240px 24px 24px;background:var(--ig-snow) repeating-linear-gradient(0deg,transparent 0 46px,var(--ig-seam) 46px 48px);transition:opacity .8s ease .25s,transform .8s ease .25s}
+.igcover.gone{opacity:0;transform:translateY(-40px)}
+@media (prefers-reduced-motion:reduce){.smoke circle{display:none}.smk-still{display:inline}.igdoor .warm,.igdoor .tip{transition:none}
+  .igdoor.flash{animation:none;box-shadow:0 0 0 6px color-mix(in srgb,var(--ds-color-focus-ring) 45%,transparent)}.igcover{display:none}}

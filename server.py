@@ -328,6 +328,15 @@ def collect_rooms(agents, workers=()):
     if wt is None or ts is None:
         return None
     wts = [w for w in (wt.get("result") or {}).get("worktrees", []) if not w.get("isArchived")]
+    # a worker's child worktree belongs to its parent's igloo: follow parentWorktreeId up while the parent is still listed
+    par = {w.get("id"): w.get("parentWorktreeId") for w in wts}
+
+    def top_of(wid):
+        seen = set()
+        while par.get(wid) in par and wid not in seen:
+            seen.add(wid)
+            wid = par[wid]
+        return wid
     terms = (ts.get("result") or {}).get("terminals", [])
     pane = lambda t: f"{t.get('tabId')}:{t.get('leafId')}"
     lead = lead_handle()
@@ -357,7 +366,7 @@ def collect_rooms(agents, workers=()):
         own = {id(a) for a in rest[:nw.get(wid, 0)]}
         who = lambda a: "lead" if is_lead(a) else "worker" if id(a) in own else ""
         out.append({"id": wid, "name": w.get("displayName") or folder, "folder": folder,
-                    "branch": (w.get("branch") or "").replace("refs/heads/", ""), "lead": bool(home) and wid == home,
+                    "branch": (w.get("branch") or "").replace("refs/heads/", ""), "lead": bool(home) and wid == home, "top": top_of(wid),
                     "project": repos.get(wid.split("::")[0]) or (folder if w.get("isMainWorktree") else ""),
                     "sessions": [{"title": a.get("title") or "", "state": a.get("state") or "", "who": who(a)} for a in mine],
                     "terms": sum(1 for t in terms if t.get("worktreeId") == wid and t.get("verdict") == "live" and pane(t) not in panes)})
