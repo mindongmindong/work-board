@@ -295,7 +295,7 @@ BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로�
 | `usage` | Claude 사용량을 읽을 파일. `""`이면 안 보임 | `~/Library/Application Support/orca/orca-usage-readings.json` |
 | `notify` | hook 방식에서 맥 알림을 띄울지 | `true` |
 | `play` | 사무실 책상의 「때리기 · 칭찬하기」 단추를 보일지 | `true` |
-| `sound` | 일이 시작되거나 끝나거나 정할 것이 생기면 소리를 낼지. 화면 위 스피커 단추에서 브라우저마다, 종류마다 바꿈. `sounds/` 에 `start` · `done` · `decide` · `error` 이름의 mp3(m4a · wav · ogg)를 두면 그 소리를 냄. `done-2.mp3` 처럼 여러 개면 그때그때 하나를 고름(저장소에 안 올라감) | `false` |
+| `sound` | 일이 시작되거나 끝나거나 정할 것이 생기면 소리를 낼지. 화면 위 스피커 단추에서 브라우저마다, 종류마다 바꿈. `sounds/` 에 `start` · `done` · `decide` · `error` 이름의 mp3(m4a · wav · ogg)를 두면 그 소리를 냄. `done-2.mp3` 처럼 여러 개면 그때그때 하나를 고름(저장소에 안 올라감) | `true` |
 | `project` | 팀장 프로젝트 폴더(훅을 넣은 곳). 설치가 씀 | 없음 |
 | `worktrees` | 팀원 워크트리가 있는 git 저장소(또는 저장소들이 있는 폴더) | 없음 |
 | `repo` · `me` · `twg` | Bitbucket 저장소 · 내 이름 · twg 위치 | 비면 PR 안 봄 |

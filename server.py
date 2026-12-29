@@ -50,7 +50,7 @@ def load_config():
         # the office's 때리기 · 칭찬하기 buttons; false hides them on this machine's board
         "play": c.get("play", True) is not False,
         # the board page's chime when work ends (sound.js): the start value, the speaker button changes it per browser
-        "sound": c.get("sound") is True,
+        "sound": c.get("sound", True) is not False,
         "orca": os.path.expanduser(c.get("orca") or "/Applications/Orca.app/Contents/Resources/bin/orca"),
         "twg": os.path.expanduser(c.get("twg") or "~/.local/bin/twg"),
         # Bitbucket is read with this token file (user:token, never printed); twg only when the file is missing
