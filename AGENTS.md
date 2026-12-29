@@ -95,9 +95,10 @@ redraws within a second. Shape:
   보류 and 추천대로 해 (an old card without `options`) come as before (「단추: 보류」). An answered question leaves the
   board until you write a new `decide`; clear `decide` (and `options` · `why` · `compare`) once you have acted.
 - `workers` (plain): the names of the workers on this card. A worker's first `board.sh` report adds its name by itself.
-- `dispatch` (orca): the Orca dispatch ids of the workers on this card. Put them in when you start a worker.
+- `dispatch` (orca): the Orca dispatch ids of the workers on this card. Put them in when you start a worker. The office
+  seats the worker in the room of its Orca worktree; any other session in that worktree stands in the room as a guest.
 - `pr`: PR numbers (only when `config.json` names a Bitbucket `repo`). The server writes a merge at the front of `short`
-  (「develop 합침(#N)」) and finds a worker's PR from its worktree's branch.
+  (「develop 합침(#N)」) and finds a worker's PR from its worktree's branch. The office says it as 「수정 N건 반영됨」.
 - `after` (optional, always a list): numbers of the cards this card waits for — it moves only after they end. The kanban,
   graph and office draw a line from this card to each of them (`deps.js`), and its chat room head line says 「기다림 93」 (the titles under 자세히).
   A number not on the board, or whose card is `done` or hidden, draws nothing; one the view does not show gets a small
