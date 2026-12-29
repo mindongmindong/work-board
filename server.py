@@ -632,6 +632,16 @@ def sound_files():
     return out
 
 
+def music_files():
+    """This computer's own background music (sound.js), music/*.mp3 ... in name order. music/ is never committed."""
+    try:
+        return [f"music/{urllib.parse.quote(n)}?v={int(os.path.getmtime(os.path.join(HERE, 'music', n)))}"
+                for n in sorted(os.listdir(os.path.join(HERE, "music")))
+                if n.lower().endswith((".mp3", ".m4a", ".wav", ".ogg", ".flac")) and not n.startswith(".")]
+    except OSError:
+        return []
+
+
 def look_count():
     for d in ("art/local", "art/penguin"):
         try:
@@ -685,7 +695,7 @@ def people():
 
 def collect():
     global FLOORS
-    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"], "sound_files": sound_files()}
+    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"], "sound_files": sound_files(), "music_files": music_files()}
     if CFG["usage"]:
         live["usage"] = usage()
     if not PLAIN:

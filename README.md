@@ -269,6 +269,16 @@ BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로�
 
 소리 파일은 `sounds/` 에만 있고 저장소에 올라가지 않습니다. 이 저장소는 공개이고, 게임 음성 같은 소리는 권리가 다른 곳에 있기 때문입니다. 올리지 마세요.
 
+### 배경음악
+
+가진 음악 파일을 넣으면 스피커 단추 메뉴에 「배경음악」이 생깁니다. 켜고 끄고, 다음 곡으로 넘기고, 크기를 바꿀 수 있습니다. 처음에는 꺼져 있습니다.
+
+```sh
+~/work-board/sounds.sh music ~/Downloads/음악   # 파일이나 폴더
+```
+
+파일은 `music/` 에 놓이고 이름 순서로 되풀이해 나옵니다. `music/` 은 저장소에 올라가지 않습니다.
+
 ## 설정(`config.json`)
 
 `config.example.json` 이 보기입니다. 설치 대본이 묻지 않는 값은 직접 고친 뒤 서버를 다시 켜세요.
