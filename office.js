@@ -416,7 +416,7 @@ function render(){if(HIT){HITRE=1;return}document.body.classList.toggle("noplay"
   var lb=wait?roomOpen(0)||roomOpen(um.no)?"":bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc((/[가-힣]/.test(liveNow()||"")?liveNow():"")||"사장 말을 읽고 답을 쓰는 중")+'</span>',cls:"typing",keep:true}):
     lm&&now-Date.parse(lm.m.at)<BUB_GONE&&!wasRead(lm.no,lm.m.at)&&lm.m.at>chatLS("chatSeenAll","")?bubble({who:"팀장",at:lm.m.at,no:lm.no,html:esc(clean(lm.m.subject))}):"";
   $("leadzone").innerHTML='<div class="dwrap">'+lb+'<button type="button" class="desk seat lead'+(leadSel()?" sel":"")+'" data-lead="1"'+(leadSel()?' aria-current="true"':'')+' aria-label="팀장 자리">'+
-    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span>'+hp.slice(0,3).map(function(t){return '<span class="hp'+(t.run?" run":"")+'"><b>도우미</b>'+esc(t.t)+'<i>'+(t.run?"하는 중":"끝남")+'</i></span>'}).join("")+(hp.length>3?'<span class="hp">외 '+(hp.length-3)+'</span>':'')+'</button>'+(ART&&ART.lead?FXBTN:"")+'</div>';
+    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span>'+hp.slice(0,3).map(function(t){return '<span class="hp'+(t.run?" run":"")+'">'+helperPic(t)+'<span class="hx"><b>'+esc(t.t)+'</b><i>도우미 · '+(t.run?"하는 중":"끝남")+'</i></span></span>'}).join("")+(hp.length>3?'<span class="hp">외 '+(hp.length-3)+'</span>':'')+'</button>'+(ART&&ART.lead?FXBTN:"")+'</div>';
   // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
   var live=seats(ds.filter(function(d){return !d.over})),over=ds.filter(function(d){return d.over}).map(function(d){return {one:d}});
   var L=layers(live),h="",mid=Math.max(0,Math.floor((over.length-L.cols)/2)); // many finished desks widen the grid: the working ones stay under the lead
@@ -702,6 +702,9 @@ var OC=BoardCanvas({cv:$("ocv"),zs:$("ozs"),bar:document.querySelector(".ocvw .z
 // what the lead is doing right now (server GET /lead-live); empty when the transcript is not set or not readable
 var LIVE=null;
 function liveNow(){return !DEMO&&LIVE&&LIVE.ok&&!LIVE.done?String(LIVE.now||"작업 중").slice(0,80):""}
+// a helper's penguin: a glass in hand while it looks, a cup when it is done; the same task keeps the same penguin
+function helperPic(t){var w=ART&&ART.workers||[];if(!w.length)return "";var n=0;for(var i=0;i<t.t.length;i++)n=(n*31+t.t.charCodeAt(i))>>>0;
+  return '<img src="'+esc((ART.base||"art/penguin/")+w[n%w.length]+(t.run?"-check":"-rest")+(RM.matches?".png":".gif"))+'" alt="" width="72" height="72">'}
 function helpers(){return DEMO||!LIVE||!LIVE.ok?[]:(LIVE.subagents||[]).filter(function(a){return a.run||a.ago<600}).map(function(a){return {t:String(a.desc||a.type||"작업").slice(0,40),run:a.run}})}
 // every 3 seconds while an answer is being written, every 12 otherwise (helpers go on after the lead's answer)
 var LTICK=0;
