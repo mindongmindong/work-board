@@ -614,14 +614,22 @@ def worker_name(it):
     return "" if w in ("", "팀장") else w
 
 
-def sound_file():
-    """This computer's own sound for the board's chime: sounds/done.* (never committed), with its time so a new file is read again."""
-    for ext in ("mp3", "m4a", "wav", "ogg"):
-        try:
-            return f"sounds/done.{ext}?v={int(os.path.getmtime(os.path.join(HERE, 'sounds', 'done.' + ext)))}"
-        except OSError:
-            pass
-    return ""
+SOUND_NAME = re.compile(r"(got|start|worker|done|decide|error)(-[^/]*)?\.(mp3|m4a|wav|ogg)$", re.I)
+
+
+def sound_files():
+    """This computer's own sounds for the board (sound.js), by kind: sounds/<kind>.mp3, <kind>-<name>.mp3 ... (never
+    committed), with their time so a changed file is read again."""
+    out = {}
+    try:
+        for n in sorted(os.listdir(os.path.join(HERE, "sounds"))):
+            m = SOUND_NAME.match(n)
+            if m:
+                out.setdefault(m.group(1).lower(), []).append(
+                    f"sounds/{urllib.parse.quote(n)}?v={int(os.path.getmtime(os.path.join(HERE, 'sounds', n)))}")
+    except OSError:
+        pass
+    return out
 
 
 def look_count():
@@ -677,7 +685,7 @@ def people():
 
 def collect():
     global FLOORS
-    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"], "sound_file": sound_file()}
+    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"], "sound_files": sound_files()}
     if CFG["usage"]:
         live["usage"] = usage()
     if not PLAIN:
