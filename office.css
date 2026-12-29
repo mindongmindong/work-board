@@ -464,6 +464,7 @@ html[data-theme="dark"] .walker{filter:drop-shadow(0 0 1px var(--ds-color-neutra
 
 /* 때리기 · 칭찬하기 (office.js fxRun): two small buttons at a worker seat's top right, always shown, and the play's parts */
 .dwrap .hbtns{position:absolute;top:8px;right:8px;z-index:3;display:flex;gap:4px}
+.noplay .hbtns{display:none!important}
 .dwrap .hbtns button{height:24px;padding:0 8px;border:1px solid var(--ds-color-border-subtle);border-radius:999px;background:var(--ds-color-bg-base);color:var(--ds-color-text-base);font:inherit;font-size:12px;line-height:22px;cursor:pointer}
 .dwrap .hbtns button:hover{border-color:var(--ds-color-border-strong)}
 .dwrap .hbtns button:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}

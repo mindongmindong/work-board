@@ -405,7 +405,7 @@ function fxRun(w,kind){if(HIT||!w)return;var seat=w.querySelector(".seat"),svg=s
   function end(){all.forEach(function(a){a.cancel()});svg.classList.remove("hit-cry","hit-joy","hit-on");img.removeAttribute("clip-path");img.setAttribute("href",gif);bub.remove();HIT=0;if(HITRE){HITRE=0;render()}}
   (kind==="hit"?hit():joy()).then(end,end)}
 
-function render(){if(HIT){HITRE=1;return}var FL=floorNow();drawFloors(FL);document.body.classList.toggle("ofl",!!FL);if(FL){renderFloor(FL);return}$("shelf").innerHTML="";var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
+function render(){if(HIT){HITRE=1;return}document.body.classList.toggle("noplay",!LV||LV.play===false);var FL=floorNow();drawFloors(FL);document.body.classList.toggle("ofl",!!FL);if(FL){renderFloor(FL);return}$("shelf").innerHTML="";var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
   $("sum").innerHTML='<span><i class="lg work"></i>하는 중 <b>'+c.work+'</b></span><span><i class="lg rest"></i>기다림 <b>'+c.rest+'</b></span><span class="'+(c.hand?"red":"")+'"><i class="lg hand"></i>정할 것 <b>'+c.hand+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+c.empty+'</b></span>';
   var lm=leadMail(),um=leadMail(/^사용자 → 팀장/),busy=c.work+c.hand>0,now=Date.now();
   // the user's word newer than the lead's last answer: the bubble says it is being answered, not the old answer

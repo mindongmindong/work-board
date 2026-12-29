@@ -47,6 +47,8 @@ def load_config():
         "tmux_target": c.get("tmux_target") or "lead",
         "quiet_minutes": int(c.get("quiet_minutes") or 15),
         "notify": c.get("notify", True) is not False,
+        # the office's 때리기 · 칭찬하기 buttons; false hides them on this machine's board
+        "play": c.get("play", True) is not False,
         "orca": os.path.expanduser(c.get("orca") or "/Applications/Orca.app/Contents/Resources/bin/orca"),
         "twg": os.path.expanduser(c.get("twg") or "~/.local/bin/twg"),
         # Bitbucket is read with this token file (user:token, never printed); twg only when the file is missing
@@ -661,7 +663,7 @@ def people():
 
 def collect():
     global FLOORS
-    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"]}
+    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"]}
     if CFG["usage"]:
         live["usage"] = usage()
     if not PLAIN:
