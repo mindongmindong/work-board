@@ -9,7 +9,7 @@
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; DIR="${BOARD_SOUNDS:-$HERE/sounds}"; mkdir -p "$DIR"
 KINDS="start done decide error"
-word() { case "$1" in start) echo "일을 시작할 때";; done) echo "답이 오거나 일이 끝났을 때";; decide) echo "정할 것이나 직접 할 일이 생겼을 때";; error) echo "멈추거나 실패했을 때";; esac; }
+word() { case "$1" in start) echo "일을 시작할 때";; done) echo "일이 끝났을 때";; decide) echo "정할 것이나 직접 할 일이 생겼을 때";; error) echo "멈추거나 실패했을 때";; esac; }
 # the kind of a known file name (compared in lower case, letters and digits only; a browser's 「 (1)」 is dropped)
 kind_of() { case "$1" in
   rightawaysir|ordersreceived|scvyes7kr|scvyes1kr) echo start;;

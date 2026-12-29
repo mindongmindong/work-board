@@ -1,6 +1,6 @@
 /* sound.js: short sounds for what happens to the work, on the board page (index.html). One sound per kind:
    start  a card goes to 하는 중, or gets a new worker (the person's own words are silent)
-   done   an answer to the person ends, or a card is done (a worker's own 끝냄 is silent: the lead still checks it)
+   done   a card is done (an answer to the person and a worker's own 끝냄 are silent)
    decide a question to decide, or the person's turn           error  a worker stopped without a report, words not sent,
                                                                       or a PR check failed
    The first read after opening is the baseline, so opening the board never rings. Several kinds in one read play only the
@@ -16,7 +16,7 @@
 (function(){
 var KEY="boardSound",OFF="boardSoundOff",AT="boardSoundAt",GAP=8000,NEAR=2000,ctx=null,files={},bufs={},ids=null,cards=null,fails=null,def=false,btn=null,pop=null;
 var KINDS=[["start","일을 시작할 때",[[523,0,.15],[659,.1,.25]]],
-  ["done","답이 오거나 일이 끝났을 때",[[784,0,.35],[1175,.14,.6]]],["decide","정할 것이나 직접 할 일이 생겼을 때",[[880,0,.2],[880,.2,.2],[1319,.4,.6]]],["error","멈추거나 실패했을 때",[[392,0,.3],[294,.22,.6]]]];
+  ["done","일이 끝났을 때",[[784,0,.35],[1175,.14,.6]]],["decide","정할 것이나 직접 할 일이 생겼을 때",[[880,0,.2],[880,.2,.2],[1319,.4,.6]]],["error","멈추거나 실패했을 때",[[392,0,.3],[294,.22,.6]]]];
 function rank(k){return KINDS.map(function(x){return x[0]}).indexOf(k)}
 function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function put(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -38,7 +38,7 @@ function ring(kind){wake().catch(function(){});setTimeout(function(){if(!ctx||ct
     if(n-(a[kind]||0)<GAP)return;for(var k in a)if(rank(k)>rank(kind)&&n-a[k]<NEAR)return;
     a[kind]=n;put(AT,JSON.stringify(a));play(kind)};
   if(navigator.locks)navigator.locks.request(AT,go);else go()},150)}
-function feedKind(x){var d=x.dir||"";if(x.fail)return "error";if(/^사용자 →/.test(d))return "";if(x.kind==="답"&&/→ 사용자$/.test(d))return "done";
+function feedKind(x){var d=x.dir||"";if(x.fail)return "error";
   if(/^팀원 →/.test(d))return x.kind==="알림"?"error":"";return ""}
 function check(d){ // {feed, items, live}: every read of the board
   var L=d.live;if(L){def=!!L.sound;files=L.sound_files||{};songs=L.music_files||[]}draw();music();var ni={},nc={},nf={},hit=[],k,off=offs();
