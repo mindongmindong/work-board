@@ -207,18 +207,19 @@ function saveRead(m){try{localStorage.setItem(RK,JSON.stringify(m))}catch(e){}}
 function READ(){if(!DEMO){var o={};outs().forEach(function(x){if(BoardOpened.is(x.href))o[x.href]=1});return o}var m=readMap();if(!m){m={};outs().forEach(function(o){m[o.href]=1});if(D&&!DEMO)saveRead(m)}return m}
 function markRead(h){if(!DEMO){BoardOpened.mark([h]);return}var m=readMap()||{};m[h]=1;saveRead(m)}
 
+// under the card: one line, a badge and a few words; the question itself is the bubble's
+function seatLine(d,who){var it=d.it||{};return d.kind==="hand"?(it.decide?'':esc(clean(it.short||""))):
+      d.held?'<span class="bd warning">직접 할 일</span>'+esc(clean(it.short||"")):
+      d.bad?'<span class="bd danger">검사 실패</span>팀원이 고치는 중':
+      d.over?'<span class="bd">끝남</span>'+esc((d.prs.length?"PR "+d.prs.map(function(p){return p.n}).join(" · ")+" · ":"")+(clean(it.short||"")||"결과물은 서류함에")):
+      d.kind==="empty"?esc(d.why||"시작 전"):
+      d.calm?esc(d.why):esc((who&&d.no?who+" · ":"")+(d.step?d.step+" ":"")+KINDWORD[d.kind])}
 // a seat for one card (no worker yet, a cardless worker, or a desk finished today)
 function cardSeat(d){var id=d.no||d.key,it=d.it||{};
   var memo=d.over?"":d.prs.map(function(p){return '<span class="memo '+p.s+'"><b>PR '+p.n+'</b>'+PRWORD[p.s]+'</span>'}).join("");
   var label=(d.no?d.no+"번 ":"")+d.title+" · "+({work:d.step+" 하는 중",rest:d.over?"오늘 끝남":d.calm?d.step+" · 할 일 없음":d.held?"직접 할 일 기다림":(d.step||"")+" 기다림",hand:"정할 것 있음",empty:"시작 전"}[d.kind]);
   var who=(d.no&&memberOf(it))||(d.no?"":clean(d.title)),
-    // under the card: one line, a badge and a few words; the question itself is the bubble's
-    line=d.kind==="hand"?(it.decide?'':esc(clean(it.short||""))):
-      d.held?'<span class="bd warning">직접 할 일</span>'+esc(clean(it.short||"")):
-      d.bad?'<span class="bd danger">검사 실패</span>팀원이 고치는 중':
-      d.over?'<span class="bd">끝남</span>'+esc((d.prs.length?"PR "+d.prs.map(function(p){return p.n}).join(" · ")+" · ":"")+(clean(it.short||"")||"결과물은 서류함에")):
-      d.kind==="empty"?esc(d.why||"시작 전"):
-      d.calm?esc(d.why):esc((who&&d.no?who+" · ":"")+(d.step?d.step+" ":"")+KINDWORD[d.kind]);
+    line=seatLine(d,who);
   var on=d.no&&d.no===SELNO;
   return seatBubble([d],d,who)+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(d.no?' data-dep-from="'+d.no+'"':'')+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,seatLive([d])))+memo+depMarks([d])+plate(roomOf(d.it,d.disp))+
     '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span><span class="line">'+line+'</span></button>'+
@@ -256,7 +257,7 @@ function workerSeat(x){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){return j
   return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(wait?" igwait":"")+(ready?" igready":"")+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" data-dep-cards="'+nos.join(" ")+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+
     deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"}),hs:whs,ms:lv.ms}))+depMarks(x.jobs)+plate(room)+igTags(whs,lv.ms)+(wait?'<span class="igbadge">확인할 것</span>':'')+'</button>'+
     (ART&&ART.rig?'<span class="hbtns"><button type="button" data-fx="hit" aria-label="'+esc(who)+' 때리기" title="때리기">👊</button><button type="button" data-fx="joy" aria-label="'+esc(who)+' 칭찬하기" title="칭찬하기">👏</button></span>':'')+
-    '<div class="jobs'+(many?" many":"")+'" role="group" aria-label="'+esc(who)+'이 맡은 카드"><span class="who">'+esc(igOwner(who,room))+'</span>'+rows+'</div>'}
+    '<div class="jobs'+(many?" many":"")+'" role="group" aria-label="'+esc(who+ga(who))+' 맡은 카드"><span class="who">'+esc(igOwner(who,room))+'</span>'+rows+'</div>'}
 // 확인할 것, fixed at the top left of the ground (user 12-23): BoardTodo (kinds.js), one row per card. A press opens the
 // result not opened yet, if there is one, and the card's talk. Always there, one quiet line at 0.
 function drawTodo(){var el=$("todo"),T=BoardTodo((D&&D.items)||[]),un=T.some(function(x){return x.left.length});
@@ -382,7 +383,7 @@ function fly(fromEl,toEl,icon){if(!fromEl||!toEl||RM.matches)return;var a=center
 // a new output: one sheet flies from the member's desk (or the lead, when the card has no desk) into the 서류함
 function checkOutputs(){var cur={};outs().forEach(function(o){cur[o.href]=o.no});
   if(KNOWN){var C=document.querySelector("[data-cab]"),n=0;Object.keys(cur).forEach(function(h){if(KNOWN[h]||n>=3)return;var f=deskEl(cur[h])||document.querySelector("[data-lead]");
-    setTimeout(function(){fly(f,C,sheet())},n++*350)})}
+    setTimeout(function(){if(window.Office3D&&Office3D.on())Office3D.sheet(cur[h]);else fly(f,C,sheet())},n++*350)})}
   KNOWN=cur}
 function deskEl(no){return document.querySelector('.seat[data-desk="'+no+'"]')||document.querySelector('.seat[data-cards~="'+no+'"]')}
 /* ---------- a report is carried on foot (user 12-23) ----------
@@ -436,7 +437,7 @@ function checkMail(){var ids={};Object.keys(FD).forEach(function(no){(FD[no]||[]
   SEEN=ids}
 
 /* ---------- panel ---------- */
-function markPressed(){document.querySelectorAll(".desk[aria-pressed]").forEach(function(e){e.removeAttribute("aria-pressed")});
+function markPressed(){if(window.Office3D)Office3D.mark();document.querySelectorAll(".desk[aria-pressed]").forEach(function(e){e.removeAttribute("aria-pressed")});
   if(!PANEL)return;var sel=PANEL.t==="lead"?"[data-lead]":PANEL.t==="cab"?"[data-cab]":"[data-tray]";var e=PANEL.t==="desk"?deskEl(PANEL.id):document.querySelector(sel);if(e)e.setAttribute("aria-pressed","true")}
 function talkHtml(list){return list.length?'<div class="talk">'+list.map(function(x){return '<div><span>'+esc(hm(Date.parse(x.at)))+' · '+esc(x.dir)+'</span>'+esc(clean(x.subject))+'</div>'}).join("")+'</div>':'<div class="muted">주고받은 말 없음</div>'}
 var KINDWORD={work:"하는 중",rest:"기다림",hand:"정할 것 있음",empty:"시작 전"};
@@ -512,7 +513,7 @@ function closePanel(){PANEL=null;document.body.classList.remove("popen");var el=
 function opened(e){var a=e.target.closest("[data-out]");if(!a||(e.type==="auxclick"&&e.button!==1))return;markRead(a.dataset.out);setTimeout(render,0)}
 document.addEventListener("auxclick",opened);
 // pointing at an output (mouse or keyboard) outlines the desk it came from, like the lead's 「said」 outline
-var LIT=null;function lite(no){if(LIT){LIT.classList.remove("lit");LIT=null}var w=no&&PANEL&&PANEL.t==="cab"?deskEl(no):null;if(w){w.classList.add("lit");LIT=w}}
+var LIT=null;function lite(no){if(window.Office3D&&Office3D.on())Office3D.lite(PANEL&&PANEL.t==="cab"?no:0);if(LIT){LIT.classList.remove("lit");LIT=null}var w=no&&PANEL&&PANEL.t==="cab"?deskEl(no):null;if(w){w.classList.add("lit");LIT=w}}
 ["mouseover","focusin"].forEach(function(ev){$("pbody").addEventListener(ev,function(e){var g=e.target.closest("[data-no]");lite(g?g.dataset.no:0)})});
 $("pbody").addEventListener("mouseleave",function(){lite(0)});$("pbody").addEventListener("focusout",function(e){if(!$("pbody").contains(e.relatedTarget))lite(0)});
 document.addEventListener("click",function(e){if(e.target.closest("[data-allseen]")){BoardTodo((D&&D.items)||[]).forEach(function(x){x.left.forEach(function(l){markRead(l.href)})});setTimeout(render,0);return}if(e.target.closest("[data-out]")){var both=e.target.closest("[data-todo]");if(both)openPanel({t:"desk",id:both.dataset.todo},both);return opened(e)}var tb=e.target.closest("[data-cabtab]");if(tb){CABTAB=+tb.dataset.cabtab;fillPanel();var f=document.querySelector('[data-cabtab="'+CABTAB+'"]');if(f)f.focus();return}var c=e.target.closest("[data-cab]");if(c)return openPanel({t:"cab",id:0},c);
@@ -561,7 +562,7 @@ function roomOf(it,disp){var R=rooms(),n=it?memberOf(it).replace(/^\((.*)\)$/,"$
   var ids=it?BoardKinds.workersOf(it):[],w=((LV&&LV.workers)||[]).filter(function(x){return x.path&&(x.dispatch===disp||ids.indexOf(x.dispatch)>=0||(it&&cardOfWorker(x)===it))}).pop(),
     hit=w&&R.filter(function(r){return r.id===w.path})[0];
   return hit||(n&&R.filter(function(r){return r.folder===n||r.name===n})[0])||null}
-function roomOfSeat(x){var r=null;[x.rep].concat(x.jobs).some(function(j){r=j&&roomOf(j.it,j.disp);return !!r});return r}
+function roomOfSeat(x){var r=null;[x.rep||x.one].concat(x.jobs||[]).some(function(j){r=j&&roomOf(j.it,j.disp);return !!r});return r}
 // the lead's project: its room's, else the project of a worker's room, else the first room's
 function homeProject(){var l=leadRoom(),R=rooms();if(l&&l.project)return l.project;
   var w=((LV&&LV.workers)||[]).map(function(x){return R.filter(function(r){return r.id===x.path})[0]}).filter(Boolean)[0];return w?w.project:R.length?R[0].project:""}
@@ -621,6 +622,8 @@ function igSpots(hs){hs=hs||[];var gs=hs.filter(function(h){return h.guest}),hp=
 function standing(stem,out,cx,cls,z){z=z||HS;return '<svg class="'+cls+'" x="'+(cx-z/2)+'" y="'+(FLR-z+2)+'" width="'+z+'" height="'+z+'" viewBox="'+(ART.rig?"-120 68":"0 0")+' 240 240">'+
   (ART.rig&&BoardPenguin.LOOKS[stem]?BoardPenguin.figure(stem,out):'<image href="'+esc(ART.base+stem+"-work.png")+'" width="240" height="240"/>')+'</svg>'}
 // a penguin for someone without a worker's name (a window of another project): the same name keeps the same look
+// 이 or 가 after a name, by how its last letter is read
+function ga(t){var c=String(t).trim().slice(-1),n=c.charCodeAt(0)-0xAC00;return (n>=0&&n<11172?n%28:/[013678lmnr]/i.test(c))?"이":"가"}
 function stemOf(t){var w=ART&&ART.workers||[];if(!w.length)return "";var n=0;for(var i=0;i<t.length;i++)n=(n*31+t.charCodeAt(i))>>>0;return w[n%w.length]}
 /* o: lit, stem (the owner's picture, "" for none), state (work · rest · hand · check), mon [text, mode], hand, kind, lead,
    hs (helpers {t, run}), ms (machines). 때리기 · 칭찬하기 (fxRun) move the penguin (hbody), the desk (hdesk), the monitor (hmon). */
@@ -645,8 +648,10 @@ function igTags(hs,ms,top){var S=igSpots(hs),left=22;top=top==null?10:top;ms=ms|
       return '<span class="igtag'+(p.out?" out":"")+(p.h.guest?" guest"+(S.sp.length<2?" wide":""):"")+'" style="left:'+(left+(p.h.guest?256:p.cx+(p.out?30:0)))+'px;top:'+(top+FLR-8)+'px" title="'+esc(p.h.guest?"같은 방의 다른 세션 · "+p.h.word:p.h.t+(p.out?" · 다 하고 나가는 중":" · 하는 중"))+'">'+esc(t)+'</span>'}).join("")+
     (more?'<span class="igtag more" style="left:'+(left+200)+'px;top:'+(top+40)+'px">'+more+'</span>':'')+
     (ms.length?'<span class="igmh" style="left:'+(left+6)+'px;top:'+(top+FLR-32)+'px" title="'+esc(ms.map(function(m){return "켜 둔 기계 · "+m}).join("\n"))+'"></span><span class="igml" style="left:'+(left+1)+'px;top:'+(top+FLR-4)+'px">켜 둔 기계 '+ms.length+'</span>':'')}
+// the session a room is named after: the one at work, else the last
+function sessionOf(r){return (r.sessions||[]).filter(function(x){return LIVEST[x.state]}).pop()||(r.sessions||[]).slice(-1)[0]||{}}
 // a room with a window open and no card (another project's, or one of this project the board has no card for)
-function roomCard(r){var lit=roomLit(r),ss=(r.sessions||[]).filter(function(x){return LIVEST[x.state]}).pop()||(r.sessions||[]).slice(-1)[0]||{},
+function roomCard(r){var lit=roomLit(r),ss=sessionOf(r),
     st=!lit?"쉬는 중":ss.state==="working"?"일하는 중":"답 기다림",t=clean(ss.title||""),gs=guestsOf(r,ss);
   return '<div class="desk seat iroom'+(lit?" on":"")+'" role="group" aria-label="'+esc(roomLabel(r)+" · 사장이 연 세션 · "+(t?t+" · ":"")+st)+'">'+roomScene({lit:lit,stem:stemOf(r.name),state:lit?"work":"rest",mon:["",lit?"on":"off"],kind:lit?"work":"rest",hs:gs})+plate(r)+igTags(gs,[])+
     '<span class="iw">사장이 연 세션</span>'+(t?'<span class="it">'+esc(t)+'</span>':'')+'<span class="is">'+st+'</span></div>'}
@@ -770,7 +775,12 @@ if(DEMO)Promise.all([BoardKinds.load(),ARTP]).then(function(){demo(DEMO)});
 else{setInterval(load,30000);load();try{new EventSource("events").onmessage=load}catch(e){}}
 // for the 3D view (3d/office3d.js): the same data and the same ways to open a talk
 window.BoardOffice={ready:function(){return !!D},desks:desks,seats:seats,seatLive:seatLive,memberOf:memberOf,clean:clean,rooms:rooms,homeRooms:homeRooms,homeProject:homeProject,roomLabel:roomLabel,mine:mine,outs:outs,READ:READ,
-  helpers:function(){return helpers()},machines:function(){return machines()},live:function(){return LV||{}},lead:function(){return LEADS},leadSel:leadSel,away:away,openPanel:openPanel,repaint:function(){if(D)render()}};
+  helpers:function(){return helpers()},machines:function(){return machines()},live:function(){return LV||{}},lead:function(){return LEADS},leadSel:leadSel,away:away,openPanel:openPanel,
+  // the seat of one person as the 2D office draws it: the 3D hover card is made of its words and buttons
+  seatHtml:function(t,x){var z={lead:"leadzone",boss:"entry",cab:"cabzone"}[t];return z?$(z)._h||"":x.room?roomCard(x.room):x.jobs?workerSeat(x):cardSeat(x.one)},
+  // what someone is doing now, in the words of the 2D card (its own title when there is nothing to say yet)
+  now:function(d){return wkNow(d)||merged(d.it&&d.it.short?clean(d.it.short):"").text},seatLine:seatLine,hide:function(no){setHidden(no,true)},guests:function(x){return x.room?guestsOf(x.room,sessionOf(x.room)):guestsOf(roomOfSeat(x))},leadGuests:function(){return guestsOf(leadRoom())},stemOf:stemOf,roomTip:roomTip,sessWord:sessWord,
+  waits:function(){return D?BoardDeps.pairs(items(),D.items||[]):[]},opened:function(){return PANEL},base:function(){return ART&&ART.base},repaint:function(){if(D)render()}};
 })();
 
 // inside the full board (index.html 「사무실」 보기): no own header
