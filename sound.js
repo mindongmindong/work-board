@@ -5,21 +5,27 @@
    The first read after opening is the baseline, so opening the board never rings. What comes within 8 seconds rings
    once, across tabs too (localStorage "boardSoundAt" under a lock). The speaker button turns it on and off, kept in
    localStorage "boardSound"; without a pick, config.json "sound" (live.json) decides, off by default.
+   A sound file of this computer, sounds/done.mp3 (m4a · wav · ogg), replaces the notes and is never committed.
    Browsers keep a page silent until the person has pressed or typed on it once after opening. */
 (function(){
-var KEY="boardSound",AT="boardSoundAt",GAP=8000,ctx=null,ids=null,cards=null,def=false,btn=null;
+var KEY="boardSound",AT="boardSoundAt",GAP=8000,ctx=null,file="",buf=null,ids=null,cards=null,def=false,btn=null;
 function on(){var v=null;try{v=localStorage.getItem(KEY)}catch(e){}return v?v==="on":def}
 function wake(){try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();return ctx.state==="running"?Promise.resolve():ctx.resume()}catch(e){return Promise.reject(e)}}
 function note(f,t,len){var o=ctx.createOscillator(),g=ctx.createGain();o.type="sine";o.frequency.value=f;
   g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.22,t+0.015);g.gain.exponentialRampToValueAtTime(0.0001,t+len);
   o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+len+0.05)}
-function chime(){var t=ctx.currentTime+0.02;note(784,t,0.35);note(1175,t+0.14,0.6);window.dispatchEvent(new CustomEvent("board-chime"))}
+// sounds/done.* on this computer (live.json "sound_file") plays instead of the two notes; a file that cannot be read falls back
+function sound(){if(!file)return Promise.resolve(null);if(buf&&buf.f===file)return Promise.resolve(buf.b);var f=file;
+  return fetch(f).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(a){return ctx.decodeAudioData(a)}).then(function(b){buf={f:f,b:b};return b}).catch(function(){return null})}
+function chime(){return sound().then(function(b){var t=ctx.currentTime+0.02;
+  if(b){var s=ctx.createBufferSource();s.buffer=b;s.connect(ctx.destination);s.start(t)}else{note(784,t,0.35);note(1175,t+0.14,0.6)}
+  window.dispatchEvent(new CustomEvent("board-chime",{detail:b?"file":"notes"}))})}
 // a tab that may not play (never pressed) leaves the turn to another tab
 function ring(){wake();setTimeout(function(){if(!ctx||ctx.state!=="running")return;
   var go=function(){var n=Date.now(),l=0;try{l=+localStorage.getItem(AT)||0}catch(e){}if(n-l<GAP)return;try{localStorage.setItem(AT,String(n))}catch(e){}chime()};
   if(navigator.locks)navigator.locks.request(AT,go);else go()},150)}
 function check(d){ // {feed, items, def}: every read of the board
-  def=!!d.def;draw();var ni={},nc={},hit=false,k;
+  def=!!d.def;file=d.file||"";draw();var ni={},nc={},hit=false,k;
   Object.keys(d.feed||{}).forEach(function(no){(d.feed[no]||[]).forEach(function(x){if(x.kind==="답"&&/→ 사용자$/.test(x.dir||"")&&x.id)ni[x.id]=1})});
   (d.items||[]).forEach(function(it){nc[it.no]={s:it.state,q:it.decide?JSON.stringify(it.decide):""}});
   if(ids){for(k in ni)if(!ids[k])hit=true;

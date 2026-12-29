@@ -614,6 +614,16 @@ def worker_name(it):
     return "" if w in ("", "팀장") else w
 
 
+def sound_file():
+    """This computer's own sound for the board's chime: sounds/done.* (never committed), with its time so a new file is read again."""
+    for ext in ("mp3", "m4a", "wav", "ogg"):
+        try:
+            return f"sounds/done.{ext}?v={int(os.path.getmtime(os.path.join(HERE, 'sounds', 'done.' + ext)))}"
+        except OSError:
+            pass
+    return ""
+
+
 def look_count():
     for d in ("art/local", "art/penguin"):
         try:
@@ -667,7 +677,7 @@ def people():
 
 def collect():
     global FLOORS
-    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"]}
+    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"], "sound_file": sound_file()}
     if CFG["usage"]:
         live["usage"] = usage()
     if not PLAIN:

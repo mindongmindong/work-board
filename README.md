@@ -265,7 +265,7 @@ BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로�
 | `usage` | Claude 사용량을 읽을 파일. `""`이면 안 보임 | `~/Library/Application Support/orca/orca-usage-readings.json` |
 | `notify` | hook 방식에서 맥 알림을 띄울지 | `true` |
 | `play` | 사무실 책상의 「때리기 · 칭찬하기」 단추를 보일지 | `true` |
-| `sound` | 답이 오거나 일이 끝나거나 정할 것이 생기면 소리를 낼지. 화면 위 스피커 단추로 브라우저마다 바꿈 | `false` |
+| `sound` | 답이 오거나 일이 끝나거나 정할 것이 생기면 소리를 낼지. 화면 위 스피커 단추로 브라우저마다 바꿈. `sounds/done.mp3`(m4a · wav · ogg)를 두면 그 소리를 냄(저장소에 안 올라감) | `false` |
 | `floors` | 사무실 위의 층(Orca 작업 폴더) 탭을 보일지. `false` 면 말이 늘 팀장에게 감 | `true` |
 | `project` | 팀장 프로젝트 폴더(훅을 넣은 곳). 설치가 씀 | 없음 |
 | `worktrees` | 팀원 워크트리가 있는 git 저장소(또는 저장소들이 있는 폴더) | 없음 |
