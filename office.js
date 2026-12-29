@@ -445,18 +445,18 @@ function render(){if(HIT){HITRE=1;return}document.body.classList.toggle("noplay"
 /* ---------- floors: every Orca worktree is a floor (server.py collect_floors, user 12-23 4A) ----------
    Tabs above the canvas; the lead's worktree is the default floor and draws as before. Another floor shows its 관리 세션
    at the lead seat (or an empty dashed seat), its Claude sessions as seats and its other terminals (stacks, apps, servers)
-   on a shelf. The pick is kept in the URL (?floor=<name>, the board's URL when the office sits inside it) and in
+   on a shelf. The pick is kept in the URL (?floor=<worktree id>, the board's URL when the office sits inside it) and in
    localStorage "boardFloor"; the board's chat sends on the picked floor (chat.js floorT). */
 var FLKEY="boardFloor";
 function floorPick(){var q=location.search;try{if(parent!==window)q=parent.location.search}catch(e){}var m=/[?&]floor=([^&]*)/.exec(q);if(m)return decodeURIComponent(m[1]);try{return localStorage.getItem(FLKEY)||""}catch(e){return ""}}
 var FLOORN=floorPick();
 function floors(){return (LV&&LV.floors)||[]}
-function floorNow(){var f=floors().filter(function(x){return x.name===FLOORN})[0];return f&&!f.def?f:null}
+function floorNow(){var fs=floors(),f=fs.filter(function(x){return x.id===FLOORN})[0]||fs.filter(function(x){return x.name===FLOORN})[0];return f&&!f.def?f:null} // by worktree id: two projects can both have a "main" floor (an old pick by name still works)
 function drawFloors(cur){var el=$("ftabs"),fs=floors();if(fs.length<2){el.hidden=true;return}el.hidden=false;
   var home=fs.filter(function(f){return f.def})[0]||{},on=cur||home;
   var last=null;
   var h=fs.map(function(f){var n=f.seats.length+(f.lead?1:0),rp="",g=f.repo!==last?'<span class="fproj">'+esc(f.repo||"")+'</span>':"";last=f.repo;
-    return g+'<button type="button" class="ftab'+(f===on?' on':'')+'" data-floor="'+esc(f.name)+'" aria-pressed="'+(f===on)+'" title="'+esc(rp+f.branch)+'"><span class="fdot '+esc(f.dot||"")+'" aria-hidden="true"></span><span class="fn">'+(f.lead&&!f.lead.opened?'🧭 ':'')+esc(f.name)+'</span><small>'+esc(rp+f.branch)+' · 일하는 세션 '+n+'</small></button>'}).join("");
+    return g+'<button type="button" class="ftab'+(f===on?' on':'')+'" data-floor="'+esc(f.id)+'" aria-pressed="'+(f===on)+'" title="'+esc(rp+f.branch)+'"><span class="fdot '+esc(f.dot||"")+'" aria-hidden="true"></span><span class="fn">'+(f.lead&&!f.lead.opened?'🧭 ':'')+esc(f.name)+'</span><small>'+esc(rp+f.branch)+' · 일하는 세션 '+n+'</small></button>'}).join("");
   if(el.dataset.sig!==h){el.innerHTML=h;el.dataset.sig=h}}
 function setFloor(name){if(name===FLOORN&&floorNow())return;FLOORN=name;try{localStorage.setItem(FLKEY,name)}catch(e){}
   if(parent!==window){try{parent.postMessage({board:"floor",name:name},location.origin)}catch(e){}}

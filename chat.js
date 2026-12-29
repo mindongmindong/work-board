@@ -492,18 +492,18 @@ function markSeen(){if(!OPEN||MODE!=="conv"||document.hidden)return;
 /* 보내기 */
 function cid(){return "c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 // the office's floor tabs (office.js setFloor): on a floor other than the lead's, words go to that worktree's 관리 세션,
-// or open a new session there (server.py say_floor); kept in 전체. ?floor=<name> and localStorage boardFloor keep the pick.
+// or open a new session there (server.py say_floor); kept in 전체. ?floor=<worktree id> and localStorage boardFloor keep the pick.
 var FLOORN=(function(){var m=/[?&]floor=([^&]*)/.exec(location.search);if(m){try{localStorage.setItem("boardFloor",decodeURIComponent(m[1]))}catch(x){}return decodeURIComponent(m[1])}try{return localStorage.getItem("boardFloor")||""}catch(x){return ""}})();
-function floorT(){var fs=!DEMO&&window.LIVE&&window.LIVE.floors;if(!fs||!FLOORN)return null;var f=fs.filter(function(x){return x.name===FLOORN})[0];return f&&!f.def?f:null}
+function floorT(){var fs=!DEMO&&window.LIVE&&window.LIVE.floors;if(!fs||!FLOORN)return null;var f=fs.filter(function(x){return x.id===FLOORN})[0]||fs.filter(function(x){return x.name===FLOORN})[0];return f&&!f.def?f:null}
 addEventListener("message",function(ev){var d=ev.data;if(ev.origin!==location.origin||!d||d.board!=="floor"||typeof d.name!=="string")return;FLOORN=d.name;
   try{var u=new URL(location.href);u.searchParams.set("floor",d.name);history.replaceState(null,"",u)}catch(x){}draw()});
 function post(p){if(DEMO)return new Promise(function(r){setTimeout(function(){var l=demoFeed[String(p.no)]=demoFeed[String(p.no)]||[];l.push({id:"say-"+p.cid,cid:p.cid,at:localIso(),dir:"사용자 → 팀장",kind:p.act?"결정":"지시",subject:p.text||p.act||"그림",body:p.text,act:p.act,imgs:p.imgs});r(true)},400)});
   return fetch("say",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({no:p.no,text:p.text,act:p.act||"",cid:p.cid,imgs:p.imgs,answer:!!p.answer,to:p.to||"",pick:p.pick||null,floor:p.floor||""})}).then(function(r){return r.ok}).catch(function(){return false})}
-function send(p){var rw=p.to==="lead"||p.floor?null:roomWorker(p.no);p.state="sending";p.at=p.at||localIso();p.dir=p.floor?"사용자 → "+p.floor+" 관리 세션":rw?"사용자 → 팀원":"사용자 → 팀장";if(rw)p.who=rw.name;p.kind=p.act?"결정":"지시";p.subject=p.text||p.act;p.body=p.text;
+function send(p){var rw=p.to==="lead"||p.floor?null:roomWorker(p.no);p.state="sending";p.at=p.at||localIso();p.dir=p.floor?"사용자 → "+(p.floorName||p.floor)+" 관리 세션":rw?"사용자 → 팀원":"사용자 → 팀장";if(rw)p.who=rw.name;p.kind=p.act?"결정":"지시";p.subject=p.text||p.act;p.body=p.text;
   if(PEND.indexOf(p)<0)PEND.push(p);if(p.no===CONV)toBottom(true);draw();
   return post(p).then(function(ok){p.state=ok?"sent":"failed";draw();if(p.no===CONV&&ok)toBottom();if(DEMO&&ok){PEND=PEND.filter(function(q){return q!==p});draw()}return ok})}
 function sendNow(){var v=TA.value.replace(/\s+$/,"").replace(/^\s*\n/,"");if(PICS.some(function(x){return !x.url}))return;if(!v.trim()&&!PICS.length)return;
-  var p={cid:cid(),no:CONV,text:v.trim(),imgs:PICS.map(function(x){return x.url})},fl=floorT();if(fl&&!TA.dataset.alt){p.no=0;p.floor=fl.name}if(TA.dataset.alt)p.answer=true; // 다르게 말하기 answers the card's questionif(!CONV&&FILT)setFilt(""); // a word said in 전체 has no tag yet: back to 모두 so it is seen
+  var p={cid:cid(),no:CONV,text:v.trim(),imgs:PICS.map(function(x){return x.url})},fl=floorT();if(fl&&!TA.dataset.alt){p.no=0;p.floor=fl.id;p.floorName=fl.name}if(TA.dataset.alt)p.answer=true; // 다르게 말하기 answers the card's questionif(!CONV&&FILT)setFilt(""); // a word said in 전체 has no tag yet: back to 모두 so it is seen
   TA.value="";delete TA.dataset.alt;DRAFT[CONV]="";PICS=[];drawPics();grow();send(p);TA.focus()}
 // a button answer (보류 · 추천대로 해) answers the card's question, which the 팀장 wrote: it goes to the 팀장 from any room
 window.say=function(no,text,act){return send({cid:cid(),no:+no||0,text:text||"",act:act||"",to:act?"lead":"",imgs:[]})};

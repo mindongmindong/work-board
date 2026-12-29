@@ -2567,7 +2567,7 @@ class Handler(SimpleHTTPRequestHandler):
             # a word sent on another floor (the office's floor tabs): to that worktree's 관리 세션 or a new session there,
             # kept in 전체. The lead's own floor (or no floor) goes on below exactly as before.
             fname = str(body.get("floor") or "")[:120]
-            fl = next((f for f in FLOORS if f["name"] == fname), None) if fname and not PLAIN else None
+            fl = (next((f for f in FLOORS if f["id"] == fname), None) or next((f for f in FLOORS if f["name"] == fname), None)) if fname and not PLAIN else None  # by worktree id: names repeat across projects (main)
             if fl and not fl["def"]:
                 words = text or upload_words(pics)
                 key = (("floor", fname), words, tuple(pics))
