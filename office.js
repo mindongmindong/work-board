@@ -547,7 +547,7 @@ function toast(text,undo){var T=$("otoast");T.querySelector("span").textContent=
   T.onclick=function(e){if(!undo||!e.target.closest("button"))return;T.hidden=true;clearTimeout(TOASTT);undo()};clearTimeout(TOASTT);TOASTT=setTimeout(function(){T.hidden=true},6000)}
 $("pbody").addEventListener("click",function(e){var h=e.target.closest("[data-ohide]");if(h)setHidden(+h.dataset.ohide,true)});
 ["team","igtown"].forEach(function(id){$(id).addEventListener("click",function(e){var f=e.target.closest("[data-fx]");if(f){e.stopPropagation();fxRun(f.closest(".dwrap"),f.dataset.fx);return}var x=e.target.closest("[data-dx]");if(x){e.stopPropagation();setHidden(+x.dataset.dx,true)}})});
-document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;if(PANEL)closePanel();else if(rooms().length&&OPENIG&&!dim3())igLeave()});
+document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;if(PANEL)closePanel();else if(document.querySelector(".o3l:not([hidden]),.o3c:not([hidden])"))return;else if(rooms().length&&OPENIG)igLeave()});
 function send(){var v=$("ptext").value.trim(),m=$("pmsg"),btn=$("psend");if(!v||!PANEL)return;var no=PANEL.t==="desk"?+PANEL.id:0;
   if(DEMO){m.className="pmsg";m.textContent="시험 화면이라 보내지 않았습니다.";return}
   btn.disabled=true;m.className="pmsg";m.textContent="보내는 중…";
@@ -607,7 +607,7 @@ function igOwner(who,r){var w=String(who||"");if(r){w=w.split(r.folder).join("")
    Inside the lead's igloo are today's seats. The open igloo is kept in localStorage (office.igloo: its key, "" = the
    overview), so a reload starts where the person was; a render never opens, closes or moves anything, only a press does.
    Plain mode has no rooms: the lead's igloo is the whole floor, always open. */
-var IGK="office.igloo",OPENIG=null,IGFIRST=false,IGSEATS={},IGBIG={},ROOMSTEM={},IGNOS={};
+var IGK="office.igloo",OPENIG=null,IGFIRST=false,IGSEATS={},IGBIG={},ROOMSTEM={},IGNOS={},IGLIST=[],ISLIST=[],IGLATER=0;
 try{OPENIG=localStorage.getItem(IGK)}catch(e){}IGFIRST=OPENIG===null;OPENIG=OPENIG||"";
 function igSave(){try{localStorage.setItem(IGK,OPENIG)}catch(e){}}
 function topOf(r){return r?r.top||r.id||"":""}
@@ -647,6 +647,8 @@ function igDraw(my){var R=rooms(),plain=!R.length,G=igGroups(),lt=leadTop(),l=le
   var away={};Object.keys(IGSEATS).forEach(function(t){IGSEATS[t].forEach(function(x){igNos(x).forEach(function(n){away[n]=1})})});
   var lnos=items().filter(function(it){return it.state!=="done"&&!away[it.no]}).map(function(it){return it.no}),lrs=(G[lt]||{rooms:l.id?[l]:[]}).rooms,lst=igStats(lrs,lnos,my);
   setHtml($("igleadout"),plain?"":bigOut("lead",l,lst,winStems(lrs)));
+  // the same igloos for the 3D view (3d/office3d.js draws them on its own ground)
+  IGLIST=plain?[]:[{key:"lead",lead:true,label:"팀장 방",name:l.name||"",project:l.project||"",chips:lst.chips,lit:lst.lit,tip:roomTip(l)}];
   setHtml($("igleaddl"),plain?"":esc("팀장 방 · "+(l.name||"")));
   // the other igloos: the lead's project first, then by name
   var ks=Object.keys(IGBIG).sort(function(a,b){var A=G[a].rooms[0],B=G[b].rooms[0],h=homeProject();return ((B.project===h)-(A.project===h))||String(A.project).localeCompare(B.project)||String(A.name).localeCompare(B.name)});
@@ -656,6 +658,7 @@ function igDraw(my){var R=rooms(),plain=!R.length,G=igGroups(),lt=leadTop(),l=le
       // inside: its seats, then a card for each room with a window open and no seat, else a quiet line
       inner=xs.map(function(x){return x.jobs?'<div class="unit">'+workerSeat(x)+'</div>':'<div class="dwrap">'+cardSeat(x.one)+'</div>'}).join("")+ // as in #team: a worker is a unit (its desk, then its helpers' small cards)
         g.rooms.filter(function(r){return !CLAIMED[r.id]&&(r.sessions||[]).length}).map(function(r){return '<div class="dwrap">'+roomCard(r)+'</div>'}).join("");
+    IGLIST.push({key:t,label:plateT,name:top.name,project:top.project||"",chips:st.chips,lit:st.lit,tip:roomTip(top)});
     if(!inner){var tm=0;g.rooms.forEach(function(r){tm+=r.terms||0});inner='<p class="igempty">'+esc("세션 없음"+(tm?" · 켜 둔 기계 "+tm:""))+'</p>'}
     return '<section class="bigig'+(open?" open":"")+'" data-ig="'+esc(t)+'" aria-label="'+esc(plateT+" 이글루")+'"><div class="igout">'+bigOut(t,top,st,winStems(g.rooms))+'</div>'+
       '<div class="igin"><span class="igdl">'+esc(plateT+" · "+top.name)+'</span><div class="igboss"></div><div class="igseats">'+inner+'</div><span class="rdoor" aria-hidden="true"></span></div></section>'}).join(""));
@@ -672,17 +675,20 @@ var BROW=$("bossrow"); // kept by reference: a rebuilt igloo row takes it out of
 function igBoss(){var row=BROW,k=igOpenKey(),h=k&&igEl(k),slot=h&&h.querySelector(".igin .igboss"),f=$("floor");
   if(slot){if(row.parentNode!==slot)slot.appendChild(row)}else if(row.parentNode!==f)f.insertBefore(row,$("iglead"))}
 function igEl(k){return document.querySelector('.bigig[data-ig="'+CSS.escape(k)+'"]')}
-function igOpenKey(){return dim3()?"":rooms().length?OPENIG:"lead"}
-// the 3D view is one room with everyone in it: no igloo is open there, so nothing is counted for one igloo alone
+// the 2D and the 3D view share the open igloo
+function igOpenKey(){return rooms().length?OPENIG:"lead"}
+// the rooms of the open igloo with a session at work and no seat (the 3D view seats them as the 2D one does)
+function igRooms(){var k=igOpenKey();if(k==="lead")return homeRooms().open;var g=k&&igGroups()[k];return g?g.rooms.filter(function(r){return !CLAIMED[r.id]&&(r.sessions||[]).length}):[]}
 function dim3(){return document.querySelector(".ocvw").classList.contains("on3d")}
 function igApply(){FAR();var k=igOpenKey();[].forEach.call(document.querySelectorAll(".bigig"),function(b){b.classList.toggle("open",b.dataset.ig===k)});
-  var on=!!rooms().length&&!!OPENIG&&!dim3(),b=$("igbar");b.hidden=!on;$("floor").classList.toggle("inig",on);if(on){var e=igEl(OPENIG),p=e&&e.querySelector(".plate");$("igbarn").textContent=(p?p.textContent:"")+" 이글루 안"}}
+  var on=!!rooms().length&&!!OPENIG,b=$("igbar");b.hidden=!on;$("floor").classList.toggle("inig",on);if(on){var e=igEl(OPENIG),p=e&&e.querySelector(".plate");$("igbarn").textContent=(p?p.textContent:"")+" 이글루 안"}}
 // the dome's blocks lift off the room in place (a snow cover over the opened room fades up and away)
 function igCover(box){var p=off(box,$("floor")),c=document.createElement("div");c.className="igcover";c.style.cssText="left:"+p.x+"px;top:"+p.y+"px;width:"+box.offsetWidth+"px;height:"+box.offsetHeight+"px";
   $("sky").appendChild(c);requestAnimationFrame(function(){requestAnimationFrame(function(){c.classList.add("gone")})});setTimeout(function(){c.remove()},1400)}
-function igEnter(k){OPENIG=k;igSave();igApply();render();var el=igEl(k),box=el&&el.querySelector(".igin");if(!box)return;
+// in the 3D view the 2D canvas is moved to the igloo when the 2D view comes back (igFocus)
+function igEnter(k){OPENIG=k;igSave();igApply();render();var el=igEl(k),box=el&&el.querySelector(".igin");if(!box)return;if(dim3()){IGLATER=1;$("igall").focus();return}
   if(!RM.matches)igCover(box);OC.show(box,!RM.matches);$("igall").focus()}
-function igLeave(){var k=OPENIG;if(!k)return;OPENIG="";igSave();igApply();render();OC.fit(true,!RM.matches);var d=document.querySelector('[data-enter="'+CSS.escape(k)+'"]');if(d)d.focus()}
+function igLeave(){var k=OPENIG;if(!k)return;OPENIG="";igSave();igApply();render();if(dim3()){IGLATER=1;if(window.Office3D)Office3D.focusIg(k);return}OC.fit(true,!RM.matches);var d=document.querySelector('[data-enter="'+CSS.escape(k)+'"]');if(d)d.focus()}
 $("igall").addEventListener("click",igLeave);
 // the dome itself does not open: its tunnel blinks three times, so the place to press is plain
 $("floor").addEventListener("click",function(e){var d=e.target.closest("[data-enter]");if(d){igEnter(d.dataset.enter);return}
@@ -789,6 +795,8 @@ function drawIsles(){var el=$("isles"),lt=leadTop(),R=rooms().filter(function(r)
     return '<section class="isle" aria-label="'+esc(name)+'"><div class="ih"><b>'+esc(name)+'</b><span>'+esc(sub)+'</span>'+(busy.length?'':'<button type="button" class="ifold" data-isle="'+esc(p)+'" aria-expanded="true" aria-label="'+esc(name)+' 접기">접기</button>')+'</div><div class="irooms">'+
       occ.map(roomCard).join("")+(em?'<div class="iempty">'+emptyPile(Math.min(em,3))+'<span>빈방 '+em+'</span></div>':'')+'</div></section>'}).join("");
   setHtml(el,ps.length?'<div class="ihead">다른 프로젝트</div>'+html:"");
+  ISLIST=ps.map(function(p){var rs=R.filter(function(r){return r.project===p}),occ=rs.filter(function(r){return (r.sessions||[]).length}),busy=occ.filter(roomLit).length,em=rs.length-occ.length;
+    return {project:p,name:p||"이름 없는 프로젝트",busy:busy,sub:[busy?"일하는 중 "+busy:"",occ.length-busy?"쉬는 중 "+(occ.length-busy):"",em?"빈방 "+em:""].filter(Boolean).join(" · ")}});
   $("floor").classList.toggle("isle-open",anyOpen)}
 $("floor").addEventListener("click",function(e){var b=e.target.closest("[data-epile],[data-isle]");if(!b)return;
   if(b.dataset.epile)EOPEN=!EOPEN;else ISOPEN[b.dataset.isle]=!ISOPEN[b.dataset.isle];
@@ -892,7 +900,8 @@ if(DEMO)Promise.all([BoardKinds.load(),ARTP]).then(function(){demo(DEMO)});
 // inside the board page (embed) that page says when to read, so its sound comes with this picture and not before it
 else{setInterval(load,30000);load();window.boardLoad=load;if(parent===window||!/[?&]embed=1\b/.test(location.search))try{new EventSource("events").onmessage=load}catch(e){}}
 // for the 3D view (3d/office3d.js): the same data and the same ways to open a talk
-window.BoardOffice={ready:function(){return !!D},desks:desks,seats:seats,seatLive:seatLive,memberOf:memberOf,clean:clean,rooms:rooms,homeRooms:function(){return homeRooms(true)},onFor:onFor,homeProject:homeProject,roomLabel:roomLabel,mine:mine,outs:outs,READ:READ,
+window.BoardOffice={ready:function(){return !!D},desks:desks,seats:seats,seatLive:seatLive,memberOf:memberOf,clean:clean,rooms:rooms,homeRooms:function(){return homeRooms()},igRooms:igRooms,igOpen:igOpenKey,inIg:inIg,igloos:function(){return IGLIST},isles:function(){return ISLIST},igEnter:igEnter,igLeave:igLeave,
+  igFocus:function(){if(!IGLATER||!OC)return;IGLATER=0;var e=OPENIG?igEl(OPENIG):null,box=e&&e.querySelector(".igin");if(box)OC.show(box,false);else if(rooms().length)OC.fit(true,false)},onFor:onFor,homeProject:homeProject,roomLabel:roomLabel,mine:mine,outs:outs,READ:READ,
   helpers:function(){return helpers()},machines:function(){return machines()},live:function(){return LV||{}},lead:function(){return LEADS},leadSel:leadSel,away:away,openPanel:openPanel,
   // the seat of one person as the 2D office draws it: the 3D hover card is made of its words and buttons
   seatHtml:function(t,x){var z={lead:"leadzone",boss:"entry",cab:"cabzone"}[t];return z?($(z)._h||"")+(t==="lead"?kids(helpers(),ART&&ART.lead):""):x.room?roomCard(x.room):x.jobs?workerSeat(x):cardSeat(x.one)},

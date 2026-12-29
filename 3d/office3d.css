@@ -146,3 +146,52 @@ button.o3r:hover{background:var(--ds-color-fill-subtle-hover)}
 .o3hide:hover{background:var(--ds-color-fill-subtle-hover)}
 .o3hide:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
 .o3sh{position:absolute;z-index:7;transform:translate(-50%,-50%) scale(var(--g));pointer-events:none}
+
+/* ---------- the igloos seen from afar (office3d.js 「the igloos」) ---------- */
+.o3i{position:absolute;inset:0;overflow:hidden;background:#4685a2;user-select:none;-webkit-user-select:none}
+.o3[data-time="night"] .o3i{background:#003356}
+.o3i[hidden]{display:none}
+.o3v{transform-origin:0 0}
+.o3iw{position:absolute;transform-origin:0 0}
+.o3ig0{position:absolute;inset:0;width:100%;height:100%;-webkit-user-drag:none}
+.o3[data-time="dawn"] .o3iw img{filter:sepia(.18) saturate(1.08) hue-rotate(-8deg) brightness(.98)}
+.o3[data-time="dusk"] .o3iw img{filter:sepia(.3) saturate(1.15) hue-rotate(-14deg) brightness(.86)}
+.o3is,.o3gi{position:absolute}
+.o3is{inset:0}
+.o3gi img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:filter .2s,transform .2s}
+.o3ga{position:absolute;width:0;height:0}
+.o3gd{position:absolute;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.o3gi:hover img,.o3gi:focus-within img{transform:translateY(-1.2%);filter:brightness(1.06) drop-shadow(0 6px 8px rgba(10,40,70,.28))}
+.o3[data-time="night"] .o3gi:hover img,.o3[data-time="night"] .o3gi:focus-within img{filter:brightness(1.18) drop-shadow(0 6px 10px rgba(0,0,0,.4))}
+/* 「들어가기」 over the tunnel while it is pointed at */
+.o3gt{position:absolute;transform:translate(-50%,-100%);padding:2px 8px;border-radius:999px;background:var(--ds-color-surface-overlay);box-shadow:0 0 0 1px var(--ds-color-border-subtle),var(--ds-effect-shadow-sm);font-size:12px;line-height:18px;font-weight:600;color:var(--ds-color-text-strong);white-space:nowrap;opacity:0;transition:opacity .15s;pointer-events:none}
+.o3gi:not(.isle):hover .o3gt,.o3gi:not(.isle):focus-within .o3gt{opacity:1}
+/* the name plate: the 2D igloo's words (plate, worktree, project, counts) on one card */
+.o3gl{position:absolute;transform:translate(-50%,0);display:flex;flex-direction:column;align-items:center;gap:1px;max-width:230px;padding:6px 10px 7px;border:0;border-radius:var(--ds-shape-radius-150,10px);background:var(--ds-color-surface-overlay);box-shadow:0 0 0 1px var(--ds-color-border-subtle),var(--ds-effect-shadow-md);font:inherit;font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);text-align:center;cursor:pointer;white-space:nowrap}
+.o3gl:hover,.o3gi:hover .o3gl{box-shadow:0 0 0 1px var(--ds-color-border-strong),var(--ds-effect-shadow-md)}
+.o3gl:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px}
+.o3gl .pl{display:inline-flex;align-items:center;max-width:100%;height:20px;margin-bottom:3px;padding:0 8px;box-sizing:border-box;border:1px solid var(--ig-plate-line,#C9A66B);border-radius:5px;background:var(--ig-plate,#EBD5A9);color:var(--ig-plate-ink,#4A3415);font-size:11.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
+.o3gl .pl i{flex:none;width:5px;height:5px;margin-right:5px;border-radius:50%;background:var(--ig-plate-line,#C9A66B)}
+.o3gl b{max-width:210px;overflow:hidden;text-overflow:ellipsis;font-size:13.5px;line-height:18px;font-weight:600;color:var(--ds-color-text-strong)}
+.o3gl small{font-size:11.5px;line-height:15px;color:var(--ds-color-text-subtle)}
+.o3gl .cnt{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin-top:4px}
+.o3gl .cnt span{padding:1px 7px;border-radius:9px;background:var(--ds-color-bg-neutral-subtle);font-size:11.5px;line-height:16px;color:var(--ds-color-text-subtle)}
+.o3gl .cnt span.w{background:var(--ds-color-bg-brand-subtle);color:var(--ds-color-text-brand)}
+.o3gl .cnt span.k{background:var(--ds-color-warning-500,#F59E0B);color:#fff;font-weight:700}
+html[data-theme="dark"] .o3gl .cnt span.k{color:#1F1300}
+.o3gi.lead .o3gl{padding:7px 12px 8px}
+.o3gi.lead .o3gl b{font-size:14.5px}
+.o3gi.isle .o3gl{padding:4px 9px 5px;gap:0}
+.o3gi.isle .o3gl b{font-size:12.5px;line-height:16px}
+/* chimney smoke while someone works inside; one still wisp with motion reduced */
+.o3gs{position:absolute;width:0;height:0;display:none}
+.o3gi.lit .o3gs{display:block}
+.o3gs i{position:absolute;left:-9px;top:-12px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 40% 40%,rgba(255,255,255,.95),rgba(236,242,250,.75) 60%,rgba(236,242,250,0) 72%);filter:blur(.6px);opacity:0;animation:o3smk 3.6s ease-out infinite}
+.o3gs i:nth-child(2){animation-delay:1.2s}.o3gs i:nth-child(3){animation-delay:2.4s}
+.o3gi.isle .o3gs i{width:9px;height:9px;left:-4px}
+@keyframes o3smk{0%{transform:translate(0,0) scale(.5);opacity:0}15%{opacity:.95}100%{transform:translate(14px,-58px) scale(1.7);opacity:0}}
+.o3[data-time="night"] .o3gs i{background:radial-gradient(circle at 40% 40%,rgba(215,224,238,.8),rgba(190,200,218,.55) 60%,rgba(190,200,218,0) 72%)}
+@media (prefers-reduced-motion:reduce){.o3gs i{animation:none;opacity:.8;transform:translate(4px,-16px)}.o3gs i+i{display:none}.o3gi img{transition:none}}
+/* while the camera flies no one is pressed, and the bar keeps only 2D · 3D on the island (there is nothing to zoom) */
+.o3.dive{pointer-events:none}
+.o3out .zb>button[data-z],.o3out .zb>i,.o3out .zb .dimseg>i{display:none}
