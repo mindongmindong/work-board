@@ -14,8 +14,11 @@ var LISTS=["pr","dispatch","workers","after","links"];
 // "decide" written as {q, compare} instead of a line plus "compare" (AGENTS.md §1) shows as [object Object]: split it.
 // a card written without "state" (AGENTS.md §1 wants one) would drop out of every view: a question waits on the
 // person, a card with a worker is in progress, else not started (user 12-24: a working worker had no desk)
+// a state the board does not know (the lead wrote "decide" on 12-29) counts as no state: else the office drops the card
+// while the chat still lists its question
+var STATES=["todo","run","ready","wait","user","done"];
 function tidy(it){if(it.decide&&typeof it.decide==="object"){var dq=it.decide;if(!it.compare&&dq.compare)it.compare=dq.compare;it.decide=String(dq.q||dq.question||dq.text||"정해 주세요")}
-  if(!it.state){it.state=it.decide?"wait":(it.dispatch&&String(it.dispatch).length)?"run":"todo";it._auto=1}LISTS.forEach(function(k){var v=it[k];if(v==null||Array.isArray(v))return;
+  if(!it.state||STATES.indexOf(it.state)<0){it.state=it.decide?"wait":(it.dispatch&&String(it.dispatch).length)?"run":"todo";it._auto=1}LISTS.forEach(function(k){var v=it[k];if(v==null||Array.isArray(v))return;
   it[k]=k==="pr"||k==="after"?(String(v).match(/\d+/g)||[]).map(Number):typeof v==="object"?[v]:[v]})}
 function settle(items,feed){(items||[]).forEach(function(it){if(it&&typeof it==="object")tidy(it)});(items||[]).forEach(function(it){if(!it.decide)return;
   var a=((feed||{})[String(it.no)]||[]).filter(function(x){return x.decide===it.decide&&!x.fail}).pop();

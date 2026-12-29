@@ -592,7 +592,7 @@ document.addEventListener("click",function(ev){var t=ev.target.closest("[data-ta
   if(root.contains(ev.target))return;
   if(ev.target.closest("[data-act],a,button,[data-fold]"))return;var c=ev.target.closest(".page [data-no]");if(c){pick(+c.dataset.no,false);return}
   var g=ev.target.closest(".task[data-id^='c:']");if(g)pick(+g.dataset.id.slice(2),false)},true);
-addEventListener("message",function(ev){if(ev.origin===location.origin&&ev.data&&ev.data.board==="pick")pick(ev.data.no,false)});
+addEventListener("message",function(ev){if(ev.origin===location.origin&&ev.data&&ev.data.board==="pick"){pick(ev.data.no,false);if(!OPEN)setOpen(true)}}); // a press in the office (확인할 것, a desk) opens the folded chat too
 document.addEventListener("visibilitychange",markSeen);
 // 현황판이 다시 그릴 때(events) 함께 다시 그림
 var orig=window.render;window.render=function(d){orig(d);if(!SEEN){SEEN={};convs().forEach(function(no){var x=entries(no);if(x.length)SEEN[no]=x[x.length-1].at});SV("chatSeen",SEEN)}draw();markSeen()};
