@@ -47,6 +47,12 @@ def load_config():
         "tmux_target": c.get("tmux_target") or "lead",
         "quiet_minutes": int(c.get("quiet_minutes") or 15),
         "notify": c.get("notify", True) is not False,
+        # the office's 때리기 · 칭찬하기 buttons; false hides them on this machine's board
+        "play": c.get("play", True) is not False,
+        # the board page's chime when work ends (sound.js): the start value, the speaker button changes it per browser
+        "sound": c.get("sound") is True,
+        # the office's floor tabs (one per Orca worktree); false draws none, and every word goes to the lead
+        "floors": c.get("floors", True) is not False,
         "orca": os.path.expanduser(c.get("orca") or "/Applications/Orca.app/Contents/Resources/bin/orca"),
         "twg": os.path.expanduser(c.get("twg") or "~/.local/bin/twg"),
         # Bitbucket is read with this token file (user:token, never printed); twg only when the file is missing
@@ -358,12 +364,11 @@ def collect_floors(agents):
     live = lambda t: t.get("verdict") == "live"
     lead = lead_handle()
     home = next((t.get("worktreeId") for t in terms if t.get("handle") == lead), "")
-    # a lead in an Orca chat has a session id, not a terminal handle: its floor is that session's worktree
-    if not home and lead.startswith("orca_session_id:"):
-        home = top(next((a.get("worktreeId") or "" for a in agents if a.get("orcaSessionId") == lead.split(":", 1)[1]), ""))
+    if not home:  # the lead is a chat session (lead.txt "orca_session_id:<id>"), not a terminal: its session names the worktree
+        home = next((top(a.get("worktreeId") or "") for a in agents if lead and a.get("orcaSessionId") == lead.split(":")[-1]), "")
     targets, keep = floor_targets(), {}
     repos = {(a.get("worktreeId") or "").split("::")[0]: a.get("repo") for a in agents if a.get("repo")}
-    # the project names Orca's sidebar groups the worktrees under (inax-next, inax-desktop, ...)
+    # the project names Orca's sidebar groups the worktrees under
     rl = sh_json(ORCA, "repo", "list", "--json") or {}
     repos.update({r.get("id"): r.get("displayName") for r in (rl.get("result") or {}).get("repos", []) if r.get("displayName")})
     out = []
@@ -609,6 +614,24 @@ def worker_name(it):
     return "" if w in ("", "팀장") else w
 
 
+SOUND_NAME = re.compile(r"(start|done|decide|error)(-[^/]*)?\.(mp3|m4a|wav|ogg)$", re.I)
+
+
+def sound_files():
+    """This computer's own sounds for the board (sound.js), by kind: sounds/<kind>.mp3, <kind>-<name>.mp3 ... (never
+    committed), with their time so a changed file is read again."""
+    out = {}
+    try:
+        for n in sorted(os.listdir(os.path.join(HERE, "sounds"))):
+            m = SOUND_NAME.match(n)
+            if m:
+                out.setdefault(m.group(1).lower(), []).append(
+                    f"sounds/{urllib.parse.quote(n)}?v={int(os.path.getmtime(os.path.join(HERE, 'sounds', n)))}")
+    except OSError:
+        pass
+    return out
+
+
 def look_count():
     for d in ("art/local", "art/penguin"):
         try:
@@ -662,7 +685,7 @@ def people():
 
 def collect():
     global FLOORS
-    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"]}
+    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"], "sound_files": sound_files()}
     if CFG["usage"]:
         live["usage"] = usage()
     if not PLAIN:
@@ -674,7 +697,7 @@ def collect():
             except Exception:
                 pass
         try:
-            fl = collect_floors(AGENTS_RAW if chats is not None else [])
+            fl = collect_floors(AGENTS_RAW if chats is not None else []) if CFG["floors"] else None
         except Exception:
             fl = None
         if fl is not None:
