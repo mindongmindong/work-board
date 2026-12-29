@@ -43,6 +43,17 @@ body.chat-left .chat-panel{right:auto;left:0;border-left:0;border-right:1px soli
 .chat-head .ttl{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong);padding-left:4px}
 .chat-head .ttl .n{color:var(--ds-color-text-subtlest);font-weight:500;font-variant-numeric:tabular-nums;flex:none}
 .chat-head .ttl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+/* a room's head: whom it talks to (face, name) over which room; a worker's room is tinted so it never reads as the lead's */
+.chat-head.two{height:60px}
+.chat-head.wk{background:var(--ds-color-bg-brand-subtle);border-bottom-color:var(--ds-color-border-brand,var(--ds-color-border-base))}
+.chat-head .ttl .av{width:32px;height:32px;margin:0}
+.chat-head .tw{min-width:0;display:flex;flex-direction:column}
+.chat-head .with{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-head .rm{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;line-height:16px;font-weight:400;color:var(--ds-color-text-subtle)}
+.chat-head .rm .bdg{height:16px;padding:0;background:none;color:var(--ds-color-text-subtle);font-weight:400}
+.chat-head .rm .bdg.warn{color:var(--ds-color-text-warning);font-weight:500}
+html[data-theme="dark"] .chat-head.wk{background:color-mix(in srgb,var(--ds-color-bg-brand-subtle) 45%,transparent)}
+.to-wk .av{width:18px;height:18px;font-size:10px;margin:0}
 .chat-head .c{margin-left:4px;color:var(--ds-color-text-subtlest);font-weight:400}
 /* 내 차례 line under the head (the board's 「내 차례」 list lives here and opens from the office's 사장 desk) */
 .chat-mine{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 20px;border:0;border-bottom:1px solid var(--ds-color-border-subtle);background:var(--ds-color-bg-base);font:inherit;font-size:13px;color:var(--ds-color-text-base);cursor:pointer;text-align:left;width:100%}

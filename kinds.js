@@ -14,8 +14,11 @@ var LISTS=["pr","dispatch","workers","after","links"];
 // "decide" written as {q, compare} instead of a line plus "compare" (AGENTS.md §1) shows as [object Object]: split it.
 // a card written without "state" (AGENTS.md §1 wants one) would drop out of every view: a question waits on the
 // person, a card with a worker is in progress, else not started (user 12-24: a working worker had no desk)
+// a state the board does not know (the lead wrote "decide" on 12-29) counts as no state: else the office drops the card
+// while the chat still lists its question
+var STATES=["todo","run","ready","wait","user","done"];
 function tidy(it){if(it.decide&&typeof it.decide==="object"){var dq=it.decide;if(!it.compare&&dq.compare)it.compare=dq.compare;it.decide=String(dq.q||dq.question||dq.text||"정해 주세요")}
-  if(!it.state){it.state=it.decide?"wait":(it.dispatch&&String(it.dispatch).length)?"run":"todo";it._auto=1}LISTS.forEach(function(k){var v=it[k];if(v==null||Array.isArray(v))return;
+  if(!it.state||STATES.indexOf(it.state)<0){it.state=it.decide?"wait":(it.dispatch&&String(it.dispatch).length)?"run":"todo";it._auto=1}LISTS.forEach(function(k){var v=it[k];if(v==null||Array.isArray(v))return;
   it[k]=k==="pr"||k==="after"?(String(v).match(/\d+/g)||[]).map(Number):typeof v==="object"?[v]:[v]})}
 function settle(items,feed){(items||[]).forEach(function(it){if(it&&typeof it==="object")tidy(it)});(items||[]).forEach(function(it){if(!it.decide)return;
   var a=((feed||{})[String(it.no)]||[]).filter(function(x){return x.decide===it.decide&&!x.fail}).pop();
@@ -47,9 +50,11 @@ function progress(it,live){var p=live&&live.plan,own=!!(p&&p.length)&&it.state!=
   var at=-1;p.forEach(function(s,j){if(at<0&&s.status==="in_progress")at=j});
   if(at<0){at=p.filter(function(s){return s.status==="completed"}).length;if(at>=p.length)at=p.length-1}
   return {steps:p,i:at+1,n:p.length,now:(p[at]||{}).text||"",own:own}}
+// a longer step name gets a wider segment, so 「병합 대기」 does not run into the next name on a card with eight steps
+function stepW(t){return Math.max(2,String(t).length)}
 // every step's name under its own segment of the bar, the current one dark and the rest gray (user 12-23, not a bare 「2/8」); a worker's own plan has long lines, so there it starts (or ends, past the middle) at the segment
 function stepLabel(pg){var a=(pg.i-1)/pg.n*100,b=pg.i/pg.n*100,t=String(pg.now||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]});
-  if(!pg.own)return '<span class="stn">'+pg.steps.map(function(s,j){return '<span class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'">'+String(s.text).split(" ").join("<br>")+'</span>'}).join("")+'</span>';
+  if(!pg.own)return '<span class="stn">'+pg.steps.map(function(s,j){return '<span style="flex-grow:'+stepW(s.text)+'" class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'">'+String(s.text).split(" ").join("<br>")+'</span>'}).join("")+'</span>';
   return '<span class="stl"><span style="'+(b<=50?'left:'+a+'%;max-width:'+(100-a)+'%':'right:'+(100-b)+'%;max-width:'+b+'%')+'">'+t+'</span></span>'}
 // who works on a card and the one look that worker wears everywhere (server GET /people, people.json keeps it)
 var PEOPLE={cards:{},looks:{},n:5},ARTM=null,ARTQ=null;
@@ -101,7 +106,7 @@ function workedHtml(no){return '<span class="wkt" data-wkt="'+(+no)+'" title="�
 function wktDraw(){[].forEach.call(document.querySelectorAll("[data-wkt]"),function(x){var v=worked(x.getAttribute("data-wkt"));if(x.textContent!==v)x.textContent=v})}
 function wktLoad(){if(!document.hidden)fetch("worktime.json?"+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(j){if(j){WT=j;wktDraw()}}).catch(function(){})}
 if(typeof document!=="undefined"){wktLoad();setInterval(wktLoad,15000)}
-return {stepLabel:stepLabel,worked:worked,workedHtml:workedHtml,choices:choices,progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
+return {stepLabel:stepLabel,stepW:stepW,worked:worked,workedHtml:workedHtml,choices:choices,progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
 // any link on a board page that names a file on this Mac (cards, the 서류함, links inside the talk) is pointed at the
 // board's /file/ before the click goes on, and opens in a new tab (the browser refuses file:// from an http page
 // without a word); the page's own click handling (read marks) still runs

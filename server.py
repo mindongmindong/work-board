@@ -51,8 +51,6 @@ def load_config():
         "play": c.get("play", True) is not False,
         # the board page's chime when work ends (sound.js): the start value, the speaker button changes it per browser
         "sound": c.get("sound") is True,
-        # the office's floor tabs (one per Orca worktree); false draws none, and every word goes to the lead
-        "floors": c.get("floors", True) is not False,
         "orca": os.path.expanduser(c.get("orca") or "/Applications/Orca.app/Contents/Resources/bin/orca"),
         "twg": os.path.expanduser(c.get("twg") or "~/.local/bin/twg"),
         # Bitbucket is read with this token file (user:token, never printed); twg only when the file is missing
@@ -305,28 +303,18 @@ def type_into(term, text):
     return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
 
 
-# ---------- floors: every Orca worktree is a floor of the office (orca mode, user 12-23 4A · 5B) ----------
-# The lead's worktree is the default floor and draws as before. Another floor shows its 「🧭 관리 세션」 terminal at the
-# lead seat (or an empty seat), its Claude sessions as seats and its other terminals (stacks, apps, servers) on a shelf.
-# Words sent on another floor go to that floor's 관리 세션; a floor without one gets a new Claude session (orca agent
-# launch) on the first word, and that session takes the floor's next words (floor-targets.json keeps its handle).
+# ---------- rooms: every Orca worktree is a room of the office (orca mode) ----------
+# The office draws a worktree as an igloo: the lead's own worktree is the lead's room, a card's worker sits in the room of
+# its worktree, the other worktrees of the lead's project are 빈방 (with what is still left on in them), and the
+# worktrees of other projects are islands. A room lists its Claude sessions (state and title) and how many of its other
+# terminals (a stack, an app, a server) are still on.
 DRY = os.environ.get("BOARD_DRY") == "1"
 AGENTS_RAW = []
-FLOORS = []  # the last read, terminal handles included; live.json gets the same without them
-FLOOR_TARGETS = os.path.join(HERE, "floor-targets.json")
-LEAD_TITLE = "🧭 관리 세션"
 
 
 def dry_log(cmd):
     with open(os.path.join(HERE, "dry.log"), "a", encoding="utf-8") as f:
         f.write(now_iso() + " DRY " + " ".join(shlex.quote(str(c)) for c in cmd) + "\n")
-
-
-def floor_targets():
-    try:
-        return json.load(open(FLOOR_TARGETS))
-    except Exception:
-        return {}
 
 
 def lead_handle():
@@ -337,121 +325,46 @@ def lead_handle():
     return lead or CFG["lead"]
 
 
-# a resting session (its turn over, nothing asked) gets no seat on a floor (user 12-23)
-LIVE_STATES = {"working", "waiting", "blocked"}
-
-
-def collect_floors(agents):
+def collect_rooms(agents, workers=()):
     wt = sh_json(ORCA, "worktree", "list", "--json")
     ts = sh_json(ORCA, "terminal", "list", "--json")
     if wt is None or ts is None:
         return None
     wts = [w for w in (wt.get("result") or {}).get("worktrees", []) if not w.get("isArchived")]
-    # a child worktree (orca worktree create --parent, a worker's new-child) belongs to its top worktree's floor (user 12-23:
-    # the workers' worktrees are already seats there), so only top worktrees get a tab
-    par = {w.get("id"): w.get("parentWorktreeId") or "" for w in wts}
-
-    def top(wid):
-        seen = set()
-        while par.get(wid) and wid not in seen:
-            seen.add(wid)
-            wid = par[wid]
-        return wid
-
-    wts = [w for w in wts if not par.get(w.get("id"))]
     terms = (ts.get("result") or {}).get("terminals", [])
     pane = lambda t: f"{t.get('tabId')}:{t.get('leafId')}"
-    live = lambda t: t.get("verdict") == "live"
     lead = lead_handle()
     home = next((t.get("worktreeId") for t in terms if t.get("handle") == lead), "")
     if not home:  # the lead is a chat session (lead.txt "orca_session_id:<id>"), not a terminal: its session names the worktree
-        home = next((top(a.get("worktreeId") or "") for a in agents if lead and a.get("orcaSessionId") == lead.split(":")[-1]), "")
-    targets, keep = floor_targets(), {}
+        home = next((a.get("worktreeId") or "" for a in agents if lead and a.get("orcaSessionId") == lead.split(":")[-1]), "")
     repos = {(a.get("worktreeId") or "").split("::")[0]: a.get("repo") for a in agents if a.get("repo")}
     # the project names Orca's sidebar groups the worktrees under
     rl = sh_json(ORCA, "repo", "list", "--json") or {}
     repos.update({r.get("id"): r.get("displayName") for r in (rl.get("result") or {}).get("repos", []) if r.get("displayName")})
+    panes = {a.get("paneKey") for a in agents}
+    # whose a session is: the lead's (its window or chat), a card worker's, else someone opened it by hand (""). Orca does
+    # not say which chat a worker runs in, so a worktree's N live workers own its N most recently active other sessions.
+    lead_pane = next((pane(t) for t in terms if lead and t.get("handle") == lead), "")
+    lead_sid = lead.split(":")[-1] if lead and lead.startswith("orca_session_id:") else ""
+    is_lead = lambda a: (lead_sid and a.get("orcaSessionId") == lead_sid) or (lead_pane and a.get("paneKey") == lead_pane)
+    nw = {}
+    for w in workers:
+        if w.get("path") and not w.get("finished"):
+            nw[w["path"]] = nw.get(w["path"], 0) + 1
     out = []
     for w in wts:
-        wid = w.get("id") or ""
-        mine = [t for t in terms if top(t.get("worktreeId") or "") == wid]
-        sess = [a for a in agents if top(a.get("worktreeId") or "") == wid]
-        head = next((t for t in mine if t.get("worktreeId") == wid and live(t) and LEAD_TITLE in f"{t.get('paneTitle') or ''} {t.get('title') or ''}"), None)
-        opened = False
-        tg = targets.get(wid) or {}
-        if tg.get("handle"):
-            t = next((t for t in mine if t.get("handle") == tg["handle"]), None)
-            # a session the board opened: kept while its terminal lives (or for 2 minutes while Orca starts it)
-            if (t and live(t)) or (not t and time.time() - tg.get("at", 0) < 120):
-                keep[wid] = tg
-                if not head and t:
-                    head, opened = t, True
-        hp = pane(head) if head else ""
-        hs = next((a for a in sess if a.get("paneKey") == hp), None) if head else None
-        panes = {a.get("paneKey") for a in sess}
-        seats = [{"title": a.get("title") or "세션", "state": a.get("state") or "", "word": STATE_WORD.get(a.get("state") or "", "")}
-                 for a in sess if not (head and a.get("paneKey") == hp) and a.get("state") in LIVE_STATES]
-        shelf = [{"title": t.get("paneTitle") or t.get("title") or "터미널", "live": live(t)}
-                 for t in mine if t is not head and not t.get("agentIdentity") and pane(t) not in panes]
-        states = {a.get("state") for a in sess}
-        out.append({"id": wid, "name": w.get("displayName") or (w.get("path") or "").rsplit("/", 1)[-1],
-                    "branch": (w.get("branch") or "").replace("refs/heads/", ""), "def": bool(home) and wid == home,
-                    "repo": repos.get(wid.split("::")[0]) or ((w.get("path") or "").rsplit("/", 1)[-1] if w.get("isMainWorktree") else ""),
-                    "lead": {"title": (head.get("paneTitle") or head.get("title") or ""), "state": (hs or {}).get("state", ""),
-                             "word": STATE_WORD.get((hs or {}).get("state", ""), ""), "opened": opened} if head else
-                            # opened a moment ago and Orca has not listed its terminal yet: the seat shows it starting
-                            {"title": "", "state": "", "word": "여는 중", "opened": True} if wid in keep else None,
-                    "seats": seats, "shelf": shelf, "dot": "w" if "working" in states else "q" if states & {"waiting", "blocked"} else "",
-                    "_term": head.get("handle") if head else ""})
-    if not any(f["def"] for f in out) and out:  # the lead window is unknown: the floor with a 관리 세션, else the first
-        (next((f for f in out if f["lead"] and not f["lead"]["opened"]), None) or out[0])["def"] = True
-    # Orca's order: the lead's project first, its worktrees grouped under it, the lead's floor first in its group
-    hr = next((f["repo"] for f in out if f["def"]), "")
-    order = {}
-    for f in out:
-        order.setdefault(f["repo"], len(order))
-    out.sort(key=lambda f: (f["repo"] != hr, order[f["repo"]], not f["def"]))
-    if keep != targets:
-        write_json(FLOOR_TARGETS, keep)
+        wid, path = w.get("id") or "", w.get("path") or ""
+        folder = path.rstrip("/").rsplit("/", 1)[-1]
+        mine = [a for a in agents if (a.get("worktreeId") or "") == wid]
+        rest = sorted((a for a in mine if not is_lead(a)), key=lambda a: a.get("updatedAt") or 0, reverse=True)
+        own = {id(a) for a in rest[:nw.get(wid, 0)]}
+        who = lambda a: "lead" if is_lead(a) else "worker" if id(a) in own else ""
+        out.append({"id": wid, "name": w.get("displayName") or folder, "folder": folder,
+                    "branch": (w.get("branch") or "").replace("refs/heads/", ""), "lead": bool(home) and wid == home,
+                    "project": repos.get(wid.split("::")[0]) or (folder if w.get("isMainWorktree") else ""),
+                    "sessions": [{"title": a.get("title") or "", "state": a.get("state") or "", "who": who(a)} for a in mine],
+                    "terms": sum(1 for t in terms if t.get("worktreeId") == wid and t.get("verdict") == "live" and pane(t) not in panes)})
     return out
-
-
-FLOOR_RULE = ("현황판 말은 사용자 지시로 받습니다. 단 스테이징 · 운영 배포, 운영 DB, main 합치기는 이 창에서 사용자에게 다시 확인합니다. "
-              "답을 현황판에도 보이려면 {reply} 0 \"<답>\" --as \"{who}\"")
-
-
-def launch_in(wid, prompt):
-    """A new Claude session in the worktree, in a terminal, with the words as its first prompt; its terminal handle."""
-    cmd = [ORCA, "agent", "launch", "--agent", "claude", "--worktree", "id:" + wid, "--prompt", prompt, "--surface", "terminal", "--json"]
-    if DRY:
-        dry_log(["orca"] + cmd[1:])
-        return "term_dry-" + os.urandom(4).hex()
-    r = subprocess.run(cmd, capture_output=True, text=True, timeout=90, env=ENV)
-    m = re.search(r"term_[0-9a-f][0-9a-f-]{7,}", r.stdout or "")
-    try:
-        open(os.path.join(HERE, "type.log"), "a").write(now_iso() + " launch " + wid + " rc=" + str(r.returncode) + " " + (r.stdout or "").strip()[:400] + "\n")
-    except OSError:
-        pass
-    return m.group(0) if r.returncode == 0 and m else ""
-
-
-def say_floor(f, text, full, pics):
-    """Words sent on a floor that is not the lead's: to its 관리 세션, else to the session the board opened there, else a new one."""
-    said = full if full and "\n" in full else text
-    who = f"{f['name']} 관리 세션"
-    msg = (f"[현황판] {text}"[:90] + "\n" + f"현황판에서 사용자가 보냄 · 「{f['name']}」 층\n말: {said}\n" + "".join(upload_line(p) for p in pics)
-           + "\n" + FLOOR_RULE.format(reply=os.path.join(HERE, "reply.sh"), who=who))
-    term = f.get("_term") or (floor_targets().get(f["id"]) or {}).get("handle") or ""
-    if term:
-        return type_into(term, msg)
-    h = launch_in(f["id"], msg)
-    if not h:
-        return False
-    with LOCK:
-        t = floor_targets()
-        t[f["id"]] = {"handle": h, "at": time.time(), "name": f["name"]}
-        write_json(FLOOR_TARGETS, t)
-    return True
 
 
 def bb_get(path):
@@ -632,6 +545,16 @@ def sound_files():
     return out
 
 
+def music_files():
+    """This computer's own background music (sound.js), music/*.mp3 ... in name order. music/ is never committed."""
+    try:
+        return [f"music/{urllib.parse.quote(n)}?v={int(os.path.getmtime(os.path.join(HERE, 'music', n)))}"
+                for n in sorted(os.listdir(os.path.join(HERE, "music")))
+                if n.lower().endswith((".mp3", ".m4a", ".wav", ".ogg", ".flac")) and not n.startswith(".")]
+    except OSError:
+        return []
+
+
 def look_count():
     for d in ("art/local", "art/penguin"):
         try:
@@ -684,8 +607,7 @@ def people():
 
 
 def collect():
-    global FLOORS
-    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"], "sound_files": sound_files()}
+    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"], "sound_files": sound_files(), "music_files": music_files()}
     if CFG["usage"]:
         live["usage"] = usage()
     if not PLAIN:
@@ -696,18 +618,18 @@ def collect():
                 sync_chat_names(chats)
             except Exception:
                 pass
-        try:
-            fl = collect_floors(AGENTS_RAW if chats is not None else []) if CFG["floors"] else None
-        except Exception:
-            fl = None
-        if fl is not None:
-            FLOORS = fl
-            live["floors"] = [{k: v for k, v in f.items() if k != "_term"} for f in fl]
     ws = plain_workers() if PLAIN else orca_workers()
     if ws is None:
         live["ok"] = False
     else:
         live["workers"] = ws
+    if not PLAIN:
+        try:
+            rooms = collect_rooms(AGENTS_RAW if chats is not None else [], ws or [])
+        except Exception:
+            rooms = None
+        if rooms is not None:
+            live["rooms"] = rooms
     if not REPO:  # no Bitbucket repository set: PRs and pipelines are not read
         return live
     prs = bb_open_prs()
@@ -1625,7 +1547,8 @@ SUB_CACHE = {}
 
 def subagents_of(f):
     """Sub-agents this session started in the last 30 minutes (Claude Code keeps them in <session>/subagents):
-    type, what it was asked (its description), model, tool count, last 3 tools, still running (written in 90 s)."""
+    type, what it was asked (its description), model, tool count, last 3 tools, still running (its last answer is not written
+    yet; a session silent for 10 minutes counts as stopped), seconds since the last record."""
     out = []
     for meta in _glob.glob(_glob.escape(f[:-6]) + "/subagents/*.meta.json"):
         log = meta[:-10] + ".jsonl"
@@ -1645,16 +1568,67 @@ def subagents_of(f):
             except Exception:
                 continue
             model, count, recent = tools_of(rows)
+            talk = [r for r in rows if r.get("type") in ("assistant", "user")]
+            m = (talk[-1].get("message") or {}) if talk else {}
+            ended = bool(talk) and talk[-1]["type"] == "assistant" and m.get("stop_reason") == "end_turn" and any(
+                isinstance(c, dict) and c.get("type") == "text" for c in m.get("content") or [])
             hit = (key, {"type": str(info.get("agentType") or "")[:40], "desc": str(info.get("description") or "")[:80],
-                         "model": model or str(info.get("model") or "").capitalize(), "tools": count, "recent": recent})
+                         "model": model or str(info.get("model") or "").capitalize(), "tools": count, "recent": recent}, ended)
             if len(SUB_CACHE) > 200:
                 SUB_CACHE.clear()
             SUB_CACHE[log] = hit
-        out.append(dict(hit[1], run=age < 90, at=st.st_mtime))
+        out.append(dict(hit[1], run=not hit[2] and age < 600, ago=int(age), at=st.st_mtime))
     out.sort(key=lambda a: (not a["run"], -a["at"]))
     for a in out:
         a.pop("at")
     return out[:6]
+
+
+MACHINES = {}  # transcript → {"pos": read up to here, "run": {tool use id: [what, start, end at the latest]}}
+MACHINE_BACK = 64 * 1024 * 1024
+
+
+def machines_of(f):
+    """Commands this session left running in the background (a server, a wait for a check): what each does and since when.
+    Read on from the last place; one ends with its task notification, or at its own time limit (a restart tells nothing)."""
+    ep = lambda t: datetime.datetime.strptime(t[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone.utc).timestamp()
+    try:
+        with LOCK:
+            size = os.path.getsize(f)
+            m = MACHINES.get(f)
+            if not m or m["pos"] > size:
+                m = MACHINES[f] = {"pos": max(0, size - MACHINE_BACK), "run": {}}
+            with open(f, "rb") as fh:
+                fh.seek(m["pos"])
+                data = fh.read()
+            data = data[:data.rfind(b"\n") + 1]
+            m["pos"] += len(data)
+            for l in data.split(b"\n"):
+                begun, over = b'"run_in_background"' in l, b"<tool-use-id>" in l
+                if not (begun or over) or b'"type":"api-request' in l[:80]:
+                    continue
+                try:
+                    r = json.loads(l)
+                except ValueError:
+                    continue
+                c = (r.get("message") or {}).get("content")
+                if r.get("type") == "assistant" and isinstance(c, list):
+                    for x in c:
+                        i = x.get("input") if isinstance(x, dict) and x.get("type") == "tool_use" and x.get("name") == "Bash" else None
+                        if i and i.get("run_in_background") is True:
+                            t = ep(r["timestamp"])
+                            m["run"][x["id"]] = [str(i.get("description") or "명령 실행")[:80], t, t + min(float(i.get("timeout") or 1800000) / 1000, 7200)]
+                elif r.get("type") in ("user", "queue-operation"):
+                    s = l.decode("utf-8", "replace")
+                    for n in re.findall(r"<task-notification>.*?</task-notification>", s, re.S):
+                        k = re.search(r"<tool-use-id>([^<]+)<", n)
+                        if k and "<status>" in n:
+                            m["run"].pop(k.group(1), None)
+            now = time.time()
+            m["run"] = {k: v for k, v in m["run"].items() if v[2] > now}
+            return [{"desc": v[0], "ago": int(now - v[1])} for v in sorted(m["run"].values(), key=lambda v: v[1])][:6]
+    except Exception:
+        return []
 
 
 def lead_parse(lines):
@@ -1786,7 +1760,7 @@ def lead_live():
     r = live_of(f) if f else None
     if not r:
         return {"ok": False}, []
-    return dict(r[0], subagents=subagents_of(f)), r[1]
+    return dict(r[0], subagents=subagents_of(f), machines=machines_of(f)), r[1]
 
 
 # ---------- a worker's live progress (GET /worker-live?d=<dispatch>) ----------
@@ -1866,6 +1840,8 @@ def brief_file(dispatch):
     hit = BRIEF_FILE.get(dispatch)
     if hit and os.path.exists(hit):
         return hit
+    if time.time() - BRIEF_MISS.get(dispatch, 0) < 60:  # not found a moment ago: the folder is read again once a minute, not on every poll
+        return None
     needle, best = dispatch.encode(), None
     for r in projects_roots():
         for f in _glob.glob(os.path.join(_glob.escape(os.path.join(r, enc)), "*.jsonl")):
@@ -1882,10 +1858,13 @@ def brief_file(dispatch):
                 continue
     if best:
         BRIEF_FILE[dispatch] = best[0]
+    else:
+        BRIEF_MISS[dispatch] = time.time()
     return best[0] if best else None
 
 
 BRIEF_FILE = {}
+BRIEF_MISS = {}
 
 
 def is_brief(ln):
@@ -1921,7 +1900,7 @@ def worker_live(dispatch):
     r = live_of(f) if f else None
     if not r:
         return {"ok": False}, []
-    return dict(r[0], subagents=subagents_of(f)), r[1]
+    return dict(r[0], subagents=subagents_of(f), machines=machines_of(f)), r[1]
 
 
 # ---------- a worker's work record for its card room (GET /worker-log?d=<dispatch>, orca mode) ----------
@@ -2060,21 +2039,24 @@ def worker_live_log(d):
     """(orca mode) /worker-live from the worker's own record: what the card's 자세히 step bar and the office bubble read.
     The same fields as the transcript view, without its steps (the card room draws the record itself)."""
     rec = worker_log(d)
+    # the helpers and machines of the worker's room: read from its own transcript on this Mac the same way as the lead's
+    # (Orca's record has neither); none when that file is not found
+    f = brief_file(d)
+    room = {"subagents": subagents_of(f), "machines": machines_of(f)} if f else {"subagents": [], "machines": []}
     if rec is None or not rec.get("items"):
-        p = jy_plan(brief_file(d))  # (local) no record read yet: the worker's own plan board still shows its step
+        p = jy_plan(f)  # (local) no record read yet: the worker's own plan board still shows its step
         if not p:
-            return {"ok": False}
+            return dict(room, ok=False)
         t = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
-        return {"ok": True, "done": False, "start": t, "at": t, "steps": [], "now": "", "plan": p, "model": "",
-                "tools": 0, "recent": [], "subagents": []}
+        return dict(room, ok=True, done=False, start=t, at=t, steps=[], now="", plan=p, model="", tools=0, recent=[])
     xs = rec["items"]
     iso = lambda ms: datetime.datetime.fromtimestamp(ms / 1000, datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
     run = bool(rec.get("run"))
     return {"ok": True, "done": not run, "start": iso(xs[0]["at"]), "at": iso(xs[-1]["at"]), "steps": [],
-            "now": wlog_line(xs[-1]) if run else "", "plan": plan_of([e["row"] for e in rec.get("pev") or []]) or jy_plan(brief_file(d)),
+            "now": wlog_line(xs[-1]) if run else "", "plan": plan_of([e["row"] for e in rec.get("pev") or []]) or jy_plan(f),
             "model": short_model(rec.get("model")), "tools": len(xs),
             "recent": [{"name": WLOG_WORD.get(x.get("t"), "도구 사용").split()[0], "line": wlog_line(x)} for x in xs[-3:][::-1]],
-            "subagents": []}
+            **room}
 
 
 def worker_log_view(d):
@@ -2554,35 +2536,6 @@ class Handler(SimpleHTTPRequestHandler):
                 with LOCK:
                     route_reply(no, entry, targets)
                 self.send_response(204)
-                self.end_headers()
-                return
-            # a word sent on another floor (the office's floor tabs): to that worktree's 관리 세션 or a new session there,
-            # kept in 전체. The lead's own floor (or no floor) goes on below exactly as before.
-            fname = str(body.get("floor") or "")[:120]
-            fl = next((f for f in FLOORS if f["name"] == fname), None) if fname and not PLAIN else None
-            if fl and not fl["def"]:
-                words = text or upload_words(pics)
-                key = (("floor", fname), words, tuple(pics))
-                if time.time() - RECENT.get(key, 0) < 20:
-                    self.send_response(204)
-                    self.end_headers()
-                    return
-                ok = say_floor(fl, words, full, pics)
-                if ok:
-                    RECENT[key] = time.time()
-                entry = {"id": "say-" + stamp + ("-" + cid if cid else ""), "at": stamp, "dir": f"사용자 → {fl['name']} 관리 세션", "kind": "지시",
-                         "subject": f"[{fl['name']}] " + words + ("" if ok else " (그 층에 못 보냄)"), "floor": fl["name"]}
-                if cid:
-                    entry["cid"] = cid
-                if full and full != words:
-                    entry["body"] = full
-                if pics:
-                    entry["imgs"] = pics
-                if not ok:
-                    entry["fail"] = True
-                with LOCK:
-                    add_feed(0, entry)
-                self.send_response(204 if ok else 502)
                 self.end_headers()
                 return
             with LOCK:
