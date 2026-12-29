@@ -76,6 +76,8 @@ function shipped(it){return it.state==="run"&&of(it).pr&&shipRe().test(it.short|
 // run = its phase when that is one of its kind's own working steps, otherwise the kind's "run" step; anything else = the first step
 function stageOf(it){var k=of(it),s=k.steps,last=s[s.length-1];
   if(it.state==="done")return last;
+  // waiting for the person at an earlier step (허락), not at the last one
+  if(it.state==="ready"&&k.wait.indexOf(it.phase)>=0&&it.phase!=="병합 대기")return it.phase;
   if(it.state==="ready")return s.indexOf("병합 대기")>=0?"병합 대기":s[s.length-2];
   if(shipped(it))return s.indexOf("합침")>=0?"합침":last; // a kind without 합침 ends at its merge
   if(it.state==="run")return (s.indexOf(it.phase)>0&&it.phase!==last&&it.phase!=="병합 대기"&&it.phase!=="합침")?it.phase:k.run;

@@ -1217,6 +1217,8 @@ def stage_of(it, ks=None):
     if st == "done":
         return s[-1]
     if st == "ready":
+        if it.get("phase") in k["wait"] and phase_ok(k, it["phase"]):
+            return it["phase"]  # waiting for the person at an earlier step (허락), not at the last one
         return "병합 대기" if "병합 대기" in s else s[-2]
     if shipped(it, k):
         return "합침" if "합침" in s else s[-1]  # a kind without 합침 ends at its merge
