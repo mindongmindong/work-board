@@ -254,7 +254,7 @@ function seatBubble(jobs,rep,who){var q=jobs.filter(function(d){return d.it&&d.i
 // the worker's live session for a card (server /worker-live, polled for working workers), or null
 function liveOf(it){var ids=BoardKinds.workersOf(it);for(var i=ids.length-1;i>=0;i--)if(WKL[ids[i]]&&WKL[ids[i]].ok)return WKL[ids[i]];return null}
 // the steps of the card being worked on, one segment each: done dark, the current one brand, the rest light
-function track(pg){return '<span class="trk" aria-hidden="true">'+pg.steps.map(function(s,j){return '<i class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'"></i>'}).join("")+'</span>'}
+function track(pg){return '<span class="trk" aria-hidden="true">'+pg.steps.map(function(s,j){return '<i style="flex-grow:'+(pg.own?1:BoardKinds.stepW(s.text))+'" class="'+(j<pg.i-1?"d":j===pg.i-1?"c":"")+'"></i>'}).join("")+'</span>'}
 // under the picture, one block per card the worker holds: number + title (never cut to one line), then what is going on,
 // then the step track of the card being worked on. The worker's own name shows only when a card names it (「who」 · 「workers」);
 // an Orca dispatch title says the same thing as the card title, so it stays in the label and the tooltip.
