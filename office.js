@@ -133,7 +133,7 @@ function bossSvg(n){if(ART)return artBoss(n);var sk="#F1D1B5",su="var(--of-suit)
 /* ---------- picture characters ----------
    When a manifest is found, desks are plain front-view plates and the people are pictures from its folder:
    art/local/manifest.json first (this computer's own pictures, never committed), else art/penguin/manifest.json
-   (our own penguins, committed). Neither: the drawings above.
+   (the penguins; "rig": true = members are drawn by penguin.js). Neither: the drawings above.
    {"workers":["p1",...], "boss":"boss", "lead":"lead"} names file stems in that folder:
    <worker>-work|rest|hand|check, <boss>-idle|wait, <lead>-work|rest, each .gif (moving)
    and .png (first frame, used when motion is reduced). */
@@ -152,40 +152,20 @@ function flatMug(x){return '<g><rect x="'+x+'" y="86" width="13" height="14" rx=
   '<g class="steam" stroke="var(--of-steam)" stroke-width="1.6" fill="none" stroke-linecap="round"><path d="M'+(x+4)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/><path d="M'+(x+9)+' 82 q-2 -3 0 -6 q2 -3 0 -6"/></g></g>'}
 function flatPapers(x,n,label){var s="";for(var i=0;i<n;i++)s+='<rect x="'+x+'" y="'+(97-i*3)+'" width="36" height="3" rx="1" fill="'+(i%2?"var(--of-paper-2)":"var(--of-paper)")+'" stroke="var(--of-paper-line)" stroke-width=".8"/>';
   return s+(label?'<text x="'+(x+18)+'" y="'+(88-n*3)+'" text-anchor="middle" font-size="10" font-weight="600" fill="var(--of-label)">'+esc(label)+'</text>':'')}
-/* 때리기 · 칭찬하기 faces over a penguin picture (hidden until fxRun shows one). The eyes sit at x 100.7 / 118.4;
-   their height differs per picture (measured on art/penguin/*-work.png). Flippers turn on their shoulder. */
-var EYEY={p1:71,p2:74.2,p3:71.3,p4:75.3,p5:73,lead:71.7},FXN=0;
-/* During a play the picture is cut under the scarf (its own arms rest there) and a plain body is drawn instead,
-   so the moving flippers are the only arms. */
-function fxFace(stem,cid){var dy=(EYEY[stem]||72)-71,cy=92+dy;var cover='<circle cx="100.7" cy="71" r="4.6" fill="#121212"/><circle cx="118.4" cy="71" r="4.6" fill="#121212"/>';
-  return '<g transform="translate(0 '+((EYEY[stem]||72)-71)+')">'+
-    // crying: squeezed eyes (> <), tears running down both cheeks and dropping
-    '<g class="hcry">'+cover+'<path d="M97.6 68.6 L103.2 71.2 L97.6 73.8 M121.5 68.6 L115.9 71.2 L121.5 73.8" stroke="#fff" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'+
-      '<path class="hst" d="M99.6 74 Q98.6 79 99 85 M119.5 74 Q120.5 79 120.1 85" stroke="#4dabf7" stroke-width="2.2" fill="none" stroke-linecap="round"/>'+
-      '<circle class="htd" cx="99" cy="86" r="1.5" fill="#4dabf7"/><circle class="htd" cx="120.1" cy="86" r="1.5" fill="#4dabf7"/></g>'+
-    // praised: smiling eyes (^ ^), pink cheeks
-    '<g class="hjoy">'+cover+'<path d="M97.2 72.6 Q100.7 67.8 104.2 72.6 M114.9 72.6 Q118.4 67.8 121.9 72.6" stroke="#fff" stroke-width="1.6" fill="none" stroke-linecap="round"/>'+
-      '<ellipse cx="95.5" cy="77" rx="3.4" ry="1.8" fill="#ff8fab" opacity=".8"/><ellipse cx="123.6" cy="77" rx="3.4" ry="1.8" fill="#ff8fab" opacity=".8"/></g></g>'+
-  '<clipPath id="'+cid+'"><rect x="0" y="0" width="200" height="'+cy+'"/></clipPath>'+
-  '<g class="hlow"><path d="M84 '+cy+' L136 '+cy+' Q138 102 136 110 L84 110 Q82 102 84 '+cy+' Z" fill="#121212"/><path d="M93 '+cy+' L127 '+cy+' Q129 102 127 110 L93 110 Q91 102 93 '+cy+' Z" fill="#f4f4f2"/></g>'+
-  '<path class="hfl r" d="M127 96 Q125 80 129.5 70 Q133 67.5 134.2 72 Q136 84 135 96 Z" fill="#141414" stroke="#4a4a4a" stroke-width=".7"/>'+
-  '<path class="hfl l" d="M93 96 Q95 80 90.5 70 Q87 67.5 85.8 72 Q84 84 85 96 Z" fill="#141414" stroke="#4a4a4a" stroke-width=".7"/>'+
-  '<g class="hht" fill="#f06595" font-size="17"><text x="72" y="64">♥</text><text x="138" y="58">♥</text><text x="80" y="82">♥</text><text x="146" y="78">♥</text></g>'}
+// the picture of a member: the one penguin with this member's things on (penguin.js), or a picture of this computer's own set
+function artWho(stem,state){return '<g class="hbody" data-look="'+esc(stem)+'" data-state="'+state+'">'+(ART.rig&&BoardPenguin.LOOKS[stem]?BoardPenguin.svg(stem,state):artImg(stem,state,110))+'</g>'}
 function artDesk(o){var k=o.kind,s='<svg viewBox="0 0 200 150" aria-hidden="true">',w=ART.workers||[],nm=o.who||(o.it?memberOf(o.it):"")||(o.no?"":o.title),
     stem=!w.length?"":nm?BoardKinds.lookStem(nm,w):w[o.no%w.length]; // one worker, one look everywhere (server /people)
   // 때리기 · 칭찬하기 (fxRun) move these groups: the penguin (hbody), the desk with what sits on it (hdesk), the monitor (hmon)
-  var cid="hclip"+(++FXN);
-  if(k!=="empty"&&stem)s+='<g class="hbody" data-clip="'+cid+'" data-png="'+esc((ART.base||"art/local/")+stem+'-work.png')+'">'+artImg(stem,k==="work"&&o.step==="검사"?"check":k,110)+fxFace(stem,cid)+'</g>';
+  if(k!=="empty"&&stem)s+=artWho(stem,k==="work"&&o.step==="검사"?"check":k);
   s+='<g class="hdesk">'+flatDesk(4,192,k==="hand"?"#DC2626":"")+(k==="empty"?flatPapers(150,5,"시작 전"):"")+(k==="rest"?flatMug(164):"")+'</g>';
   s+='<g class="hmon">'+flatMonitor.apply(null,[8].concat(screen(o)))+'</g>';
   if(k==="hand")s+='<g class="mark"><circle cx="176" cy="24" r="11" fill="#DC2626"/><text x="176" y="29" text-anchor="middle" font-size="15" font-weight="800" fill="#fff">!</text></g>';
   return s+'</svg>'}
 // 사장 and 팀장 use the same frame: same picture size and desk line, a wider plate
-function artLead(busy){var s='<svg viewBox="-20 0 240 160" aria-hidden="true">',b=ART.base||"art/local/",cid="hclip"+(++FXN);
-  // 때리기 · 칭찬하기 move the same groups as on a member's desk; the headset is its own picture (lead-hs) over a head without it (lead-nohs)
-  if(ART.lead)s+='<g class="hbody" data-clip="'+cid+'" data-png="'+esc(b+ART.lead+'-nohs.png')+'">'+artImg(ART.lead,busy?"work":"rest",110)+'<g transform="translate(1,0)">'+fxFace("lead",cid)+'</g></g>';
+function artLead(busy){var s='<svg viewBox="-20 0 240 160" aria-hidden="true">',b=ART.base||"art/local/";
+  if(ART.lead)s+=artWho(ART.lead,busy?"work":"rest");
   s+='<g class="hdesk">'+flatDesk(-10,220)+(busy?"":flatMug(160))+'<rect x="184" y="82" width="16" height="18" rx="3" fill="#B8865B"/><circle cx="186" cy="76" r="9" fill="#5FA36E"/><circle cx="198" cy="72" r="8" fill="#4E9260"/><circle cx="192" cy="64" r="8" fill="#6DB37C"/>'+'</g><g class="hmon">'+flatMonitor(-4,"","lead")+'</g>';
-  if(ART.lead)s+='<image class="hhs" href="'+esc(b+ART.lead+'-hs.png')+'" x="66" y="20" width="88" height="88"/>';
   return s+'</svg>'}
 function artBoss(n){var s='<svg viewBox="-20 0 240 160" aria-hidden="true">';
   if(ART.boss)s+=artImg(ART.boss,n?"wait":"idle",100);
@@ -312,7 +292,7 @@ function cardSeat(d){var id=d.no||d.key,it=d.it||{};
   var on=d.no&&d.no===SELNO;
   return seatBubble([d],d,who)+'<button type="button" class="desk seat '+d.kind+(d.held?" held":"")+(d.over?" over":"")+(on?" sel":"")+'" data-desk="'+esc(id)+'"'+(d.no?' data-dep-from="'+d.no+'"':'')+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(d)+memo+depMarks([d])+
     '<span class="name">'+(d.no?'<span class="no">'+d.no+'</span>':'')+'<span class="t">'+esc(clean(d.title))+'</span></span><span class="line">'+line+'</span></button>'+
-    (ART&&!d.over&&d.kind!=="empty"?'<span class="hbtns"><button type="button" data-fx="hit" aria-label="'+esc(who||clean(d.title))+' 때리기">👊 때리기</button><button type="button" data-fx="joy" aria-label="'+esc(who||clean(d.title))+' 칭찬하기">👏 칭찬하기</button></span>':'')+(d.over&&d.no?'<button type="button" class="dx" data-dx="'+d.no+'" aria-label="'+d.no+'번 카드 치우기" title="화면에서 치웁니다. 카드는 지워지지 않습니다."><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>':'')}
+    (ART&&ART.rig&&!d.over&&d.kind!=="empty"?fxBtns(who||clean(d.title)):"")+(d.over&&d.no?'<button type="button" class="dx" data-dx="'+d.no+'" aria-label="'+d.no+'번 카드 치우기" title="화면에서 치웁니다. 카드는 지워지지 않습니다."><svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>':'')}
 // above a seat (no name in the bubble: the desk below shows it, user 12-22): a question of any of its cards (stays), else what the worker's session is doing now (GET /worker-live),
 // else its newest word to the lead (fades, then goes)
 function seatBubble(jobs,rep,who){var q=jobs.filter(function(d){return d.it&&d.it.decide&&!d.over})[0];
@@ -342,7 +322,7 @@ function workerSeat(x){var d=x.rep,who=x.who,nos=x.jobs.map(function(j){return j
     return '<button type="button" class="job'+(lit?" on":"")+'" data-job="'+j.no+'"'+(cur?' aria-current="true"':'')+' aria-label="'+esc(j.no+"번 "+clean(j.title)+" · "+now)+'" title="'+esc(j.no+"번 "+clean(j.title)+"\n"+now)+'">'+
       '<span class="n">'+j.no+'</span><span class="t">'+esc(clean(j.title))+'</span><span class="s'+(w[1]?" "+w[1]:"")+'">'+esc(now)+BoardKinds.workedHtml(j.no)+'</span>'+
       (pg?'<span class="pg">'+track(pg)+BoardKinds.stepLabel(pg)+'</span>':"")+'</button>'}).join("");
-  return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" data-dep-cards="'+nos.join(" ")+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+depMarks(x.jobs)+'</button>'+(ART?'<span class="hbtns"><button type="button" data-fx="hit" aria-label="'+esc(who)+' 때리기">👊 때리기</button><button type="button" data-fx="joy" aria-label="'+esc(who)+' 칭찬하기">👏 칭찬하기</button></span>':'')+
+  return seatBubble(x.jobs,d,who)+'<button type="button" class="desk seat wseat '+d.kind+(on?" sel":"")+'" data-desk="'+d.no+'" data-cards="'+nos.join(" ")+'" data-dep-cards="'+nos.join(" ")+'"'+(on?' aria-current="true"':'')+' aria-label="'+esc(label)+'">'+deskSvg(Object.assign({},d,{who:who,ask:x.jobs.some(function(j){return j.kind==="hand"})}))+memo+depMarks(x.jobs)+'</button>'+(ART&&ART.rig?fxBtns(who):"")+
     '<div class="jobs'+(many?" many":"")+'" role="group" aria-label="'+esc(who)+'이 맡은 카드">'+(named?'<span class="who">'+esc(who)+'</span>':'')+rows+'</div>'}
 // 확인할 것, fixed at the top left of the ground (user 12-23): BoardTodo (kinds.js), one row per card. A press opens the
 // result not opened yet, if there is one, and the card's talk. Always there, one quiet line at 0.
@@ -354,51 +334,13 @@ function drawTodo(){var el=$("todo"),T=BoardTodo((D&&D.items)||[]),un=T.some(fun
   el.classList.toggle("zero",!T.length);if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
 /* 때리기 · 칭찬하기 on a worker seat: a picture play in this browser only. Nothing is sent to the worker or the lead.
    One play at a time; a render that comes during a play waits for its end (a render rebuilds the seats). */
-var HIT=0,HITRE=0,FXBTN='<span class="hbtns"><button type="button" data-fx="hit">👊 때리기</button><button type="button" data-fx="joy">👏 칭찬하기</button></span>';
+var HIT=0,HITRE=0;
 $("leadzone").addEventListener("click",function(e){var f=e.target.closest("[data-fx]");if(!f)return;e.stopPropagation();fxRun(f.closest(".dwrap"),f.dataset.fx)},true);
-var DOFF="rotate(16deg) translate(6px,16px)",MOFF="translate(-4px,24px) rotate(-95deg)";
-function fxRun(w,kind){if(HIT||!w)return;var seat=w.querySelector(".seat"),svg=seat&&seat.querySelector("svg"),body=svg&&svg.querySelector(".hbody");if(!body)return;HIT=1;
-  var q=function(s){return svg.querySelector(s)},desk=q(".hdesk"),mon=q(".hmon"),img=body.querySelector("image"),fr=q(".hfl.r"),fl=q(".hfl.l"),
-      gif=img.getAttribute("href"),hs=q(".hhs"),all=[],bub=document.createElement("span");
-  bub.className="hsay";w.appendChild(bub);
-  img.setAttribute("href",body.getAttribute("data-png")); // the still picture, so the face lines up
-  img.setAttribute("clip-path","url(#"+body.getAttribute("data-clip")+")");svg.classList.add("hit-on");
-  function say(t){bub.textContent=t;bub.classList.toggle("on",!!t)}
-  function A(el,kf,ms,o){if(!el)return Promise.resolve();var a=el.animate(kf,Object.assign({duration:RM.matches?1:ms,fill:"forwards",easing:"ease-in-out"},o||{}));all.push(a);return a.finished}
-  function W(ms){return new Promise(function(r){setTimeout(r,RM.matches?Math.min(ms,700):ms)})}
-  function pop(ch){var p=document.createElement("span");p.className="hpow";p.textContent=ch;w.appendChild(p);
-    p.animate([{opacity:0,transform:"scale(.4)"},{opacity:1,transform:"scale(1.2)"},{opacity:0,transform:"scale(1)"}],{duration:RM.matches?1:500}).finished.then(function(){p.remove()})}
-  function flip(el,a,ms,wipe){var s=el===fl?-1:1,k=wipe?[{opacity:0,transform:"rotate("+(30*s)+"deg)"},{opacity:1,transform:"rotate("+(-22*s)+"deg)",offset:.25},{transform:"rotate("+(-31*s)+"deg)",offset:.45},{transform:"rotate("+(-20*s)+"deg)",offset:.65},{transform:"rotate("+(-31*s)+"deg)",offset:.8},{opacity:1,transform:"rotate("+(-24*s)+"deg)",offset:.9},{opacity:0,transform:"rotate("+(30*s)+"deg)"}]
-      :[{opacity:0,transform:"rotate(0deg)"},{opacity:1,transform:"rotate("+(a[0]*s)+"deg)",offset:.2},{transform:"rotate("+(a[1]*s)+"deg)",offset:.45},{transform:"rotate("+(a[0]*s)+"deg)",offset:.7},{opacity:1,transform:"rotate("+(a[1]*s)+"deg)",offset:.9},{opacity:0,transform:"rotate(0deg)"}];
-    return A(el,k,ms)}
-  var STOOP_M="translate(-44px,20px) rotate(-14deg)",STOOP_D="translate(50px,24px) rotate(12deg)",HOFF="translate(62px,40px) rotate(200deg)";
-  async function hit(){
-    pop("💥");seat.animate([{transform:"translateX(0)"},{transform:"translateX(-6px)"},{transform:"translateX(6px)"},{transform:"translateX(-3px)"},{transform:"translateX(0)"}],{duration:RM.matches?1:350});
-    say(hs?"아야! 헤드셋이…!":"아야!");
-    await Promise.all([A(hs,[{transform:"none"},{transform:"translate(26px,-70px) rotate(120deg)",offset:.45},{transform:HOFF}],950,{easing:"cubic-bezier(.25,.6,.5,1)"}),A(desk,[{transform:"none"},{transform:DOFF}],450,{easing:"cubic-bezier(.5,0,.8,.4)"}),A(mon,[{transform:"none"},{transform:MOFF}],500,{easing:"cubic-bezier(.5,0,.8,.4)"}),
-      A(body,[{transform:"none"},{transform:"translateY(-12px)"},{transform:"none"}],420)]);
-    svg.classList.add("hit-cry");say("으앙… 😭");
-    await A(body,[{transform:"none"},{transform:"translateY(2px)"},{transform:"none"}],350,{iterations:3});
-    say("훌쩍… 눈물 닦는 중");
-    await flip(fr,0,900,true);await flip(fl,0,900,true);
-    say("주섬주섬… 모니터부터");
-    await A(body,[{transform:"none"},{transform:STOOP_M}],500);await W(250);
-    await Promise.all([A(body,[{transform:STOOP_M},{transform:"none"}],750),A(mon,[{transform:MOFF},{transform:"none"}],750),flip(fr,[-35,-25],750),flip(fl,[-35,-25],750)]);
-    say("끙차! 책상도");
-    await A(body,[{transform:"none"},{transform:STOOP_D}],450);await W(200);
-    await Promise.all([A(body,[{transform:STOOP_D},{transform:"none"}],850),A(desk,[{transform:DOFF},{transform:"none"}],850),flip(fr,[20,30],850),flip(fl,[20,30],850)]);
-    if(hs){say("헤드셋도 다시 써야지");await A(body,[{transform:"none"},{transform:STOOP_D}],450);await W(200);
-      await Promise.all([A(body,[{transform:STOOP_D},{transform:"none"}],800),A(hs,[{transform:HOFF},{transform:"translate(28px,-34px) rotate(90deg)",offset:.55},{transform:"none"}],800),flip(fr,[-35,-25],800),flip(fl,[-35,-25],800)])}
-    svg.classList.remove("hit-cry");img.setAttribute("href",gif);say("다시 일합니다 (훌쩍)");
-    await W(1300)}
-  async function joy(){
-    pop("👏");svg.classList.add("hit-joy");say("헤헤, 고맙습니다 😊");
-    var hs=[].slice.call(svg.querySelectorAll(".hht text"));
-    hs.forEach(function(h,i){A(h,[{opacity:0,transform:"translateY(0) scale(.6)"},{opacity:1,transform:"translateY(-6px) scale(1)",offset:.15},{opacity:1,offset:.7},{opacity:0,transform:"translateY(-26px) scale(1.15)"}],1600,{delay:RM.matches?0:i*220,fill:"none"})});
-    await Promise.all([A(body,[{transform:"none"},{transform:"translateY(-12px)",offset:.25},{transform:"none",offset:.5},{transform:"translateY(-10px)",offset:.75},{transform:"none"}],1000),flip(fr,[40,15],1500),flip(fl,[40,15],1500)]);
-    say("더 열심히 할게요!");await W(1000)}
-  function end(){all.forEach(function(a){a.cancel()});svg.classList.remove("hit-cry","hit-joy","hit-on");img.removeAttribute("clip-path");img.setAttribute("href",gif);bub.remove();HIT=0;if(HITRE){HITRE=0;render()}}
-  (kind==="hit"?hit():joy()).then(end,end)}
+// a fist and a pair of mittens at the two ends of the desk (office.css .hbtns): the play's own pictures
+function fxBtns(who){return '<span class="hbtns">'+[["hit","때리기"],["joy","칭찬하기"]].map(function(b){return '<button type="button" data-fx="'+b[0]+'" title="'+b[1]+'" aria-label="'+esc(who)+' '+b[1]+'"><i aria-hidden="true"></i></button>'}).join("")+'</span>'}
+function fxRun(w,kind){if(HIT||!w)return;var svg=w.querySelector(".seat svg"),b=svg&&svg.querySelector(".hbody");if(!b||!BoardPenguin.LOOKS[b.dataset.look])return;HIT=1;
+  var fin=function(){HIT=0;if(HITRE){HITRE=0;render()}};
+  BoardPlay.run({wrap:w,svg:svg,base:ART.base,look:b.dataset.look,state:b.dataset.state,kind:kind,still:RM.matches}).then(fin,fin)}
 
 function render(){if(HIT){HITRE=1;return}document.body.classList.toggle("noplay",!LV||LV.play===false);var FL=floorNow();drawFloors(FL);document.body.classList.toggle("ofl",!!FL);if(FL){renderFloor(FL);return}$("shelf").innerHTML="";var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
   $("sum").innerHTML='<span><i class="lg work"></i>하는 중 <b>'+c.work+'</b></span><span><i class="lg rest"></i>기다림 <b>'+c.rest+'</b></span><span class="'+(c.hand?"red":"")+'"><i class="lg hand"></i>정할 것 <b>'+c.hand+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+c.empty+'</b></span>';
@@ -409,7 +351,7 @@ function render(){if(HIT){HITRE=1;return}document.body.classList.toggle("noplay"
   var lb=wait?roomOpen(0)||roomOpen(um.no)?"":bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc((/[가-힣]/.test(liveNow()||"")?liveNow():"")||"사장 말을 읽고 답을 쓰는 중")+'</span>',cls:"typing",keep:true}):
     lm&&now-Date.parse(lm.m.at)<BUB_GONE&&!wasRead(lm.no,lm.m.at)&&lm.m.at>chatLS("chatSeenAll","")?bubble({who:"팀장",at:lm.m.at,no:lm.no,html:esc(clean(lm.m.subject))}):"";
   $("leadzone").innerHTML='<div class="dwrap">'+lb+'<button type="button" class="desk seat lead'+(leadSel()?" sel":"")+'" data-lead="1"'+(leadSel()?' aria-current="true"':'')+' aria-label="팀장 자리">'+
-    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button>'+(ART&&ART.lead?FXBTN:"")+'</div>';
+    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button>'+(ART&&ART.rig&&ART.lead?fxBtns("팀장"):"")+'</div>';
   // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
   var live=seats(ds.filter(function(d){return !d.over})),over=ds.filter(function(d){return d.over}).map(function(d){return {one:d}});
   var L=layers(live),h="",mid=Math.max(0,Math.floor((over.length-L.cols)/2)); // many finished desks widen the grid: the working ones stay under the lead
@@ -536,9 +478,9 @@ function deskEl(no){return document.querySelector('.seat[data-desk="'+no+'"]')||
    The one who sends stands up behind the desk, walks out over the right edge of its own card, comes in over the left edge
    of the receiver's card, hands the sheet over, walks back out and sits down again. The desk's lower edge (y 120 of the
    seat picture) is the floor. The 사장 only receives. One errand at a time; while the page is hidden none starts.
-   <stem>-walk.webp: ten 240 px frames: 0-3 steps with the sheet, 4 handing it over, 5 standing, 6-9 steps without it. */
-var ERR=[],ERRON=false,FLOOR=120,WALK=88,PXS=78,STEP=170;
-function walkStem(el){if(!ART||!ART.walk||!el)return "";if(el.dataset.lead)return ART.lead||"";var im=el.querySelector("image"),m=im&&/([\w-]+)-(?:work|rest|hand|check)\.\w+$/.exec(im.getAttribute("href")||"");return m?m[1]:""}
+   The walker is the same penguin as at the desk (penguin.js walk), so its face and its things stay as they are. */
+var ERR=[],ERRON=false,FLOOR=120,PXS=78,STEPS=680;
+function walkStem(el){var b=el&&ART&&ART.rig&&el.querySelector(".hbody");return b&&BoardPenguin.LOOKS[b.dataset.look]?b.dataset.look:""}
 // the seats are drawn again on every load, so a seat is kept by its selector, not by its element
 function seatSel(el){return el.dataset.lead?"[data-lead]":el.dataset.tray?"[data-tray]":'.seat[data-desk="'+el.dataset.desk+'"]'}
 function carry(fromEl,toEl){if(!fromEl||!toEl||fromEl===toEl||RM.matches||document.hidden)return;var st=walkStem(fromEl);if(!st){fly(fromEl,toEl);return}
@@ -549,31 +491,31 @@ function stage(sel,stem,behind){var c=document.querySelector(sel);if(!c)return n
   var p=off(c,$("floor")),cr=c.getBoundingClientRect(),vr=v.getBoundingClientRect(),k=cr.width/c.offsetWidth||1,vb=v.viewBox.baseVal,u=vr.width/k/vb.width,
     x0=(vr.left-cr.left)/k-vb.x*u,y0=(vr.top-cr.top)/k-vb.y*u,box=document.createElement("div"),w=document.createElement("i");
   box.className="walkbox";box.style.cssText="left:"+p.x+"px;top:"+p.y+"px;width:"+c.offsetWidth+"px;height:"+(y0+FLOOR*u-(behind?4:0))+"px"; // behind its own desk it ends inside the desk; elsewhere at the desk's lower edge: nothing of the walker shows under the desk
-  w.className="walker";w.style.backgroundImage='url("'+(ART.base||"art/penguin/")+stem+ART.walk+'")';box.appendChild(w);
-  if(behind){var d=v.cloneNode(true);d.querySelectorAll("image,.mark").forEach(function(e){e.remove()});d.style.cssText="position:absolute;margin:0;left:"+(vr.left-cr.left)/k+"px;top:"+(vr.top-cr.top)/k+"px;width:"+vr.width/k+"px;height:"+vr.height/k+"px";box.appendChild(d)}
+  var W=88*u,sv=document.createElementNS("http://www.w3.org/2000/svg","svg"),pg=BoardPenguin.build(sv,stem);
+  w.className="walker";w.style.width=w.style.height=W+"px";sv.setAttribute("viewBox","-120 0 240 240");sv.setAttribute("width",W);sv.setAttribute("height",W);w.appendChild(sv);box.appendChild(w);
+  if(behind){var d=v.cloneNode(true);d.querySelectorAll(".hbody,.mark").forEach(function(e){e.remove()});d.style.cssText="position:absolute;margin:0;left:"+(vr.left-cr.left)/k+"px;top:"+(vr.top-cr.top)/k+"px;width:"+vr.width/k+"px;height:"+vr.height/k+"px";box.appendChild(d)}
   $("sky").appendChild(box);
-  return {box:box,l:(0-x0)/u-WALK/2,r:(c.offsetWidth-x0)/u+WALK/2,
-    put:function(x,f,left,dy,tilt){w.style.backgroundPosition=-f*WALK+"px 0";w.style.transform="translate("+(x0+x*u-WALK/2)+"px,"+(y0+(FLOOR+(dy||0))*u-WALK+(behind?-1:2))+"px) rotate("+(tilt||0)+"deg) scaleX("+(left?-1:1)+")"}}}
+  return {box:box,l:(0-x0)/u-50,r:(c.offsetWidth-x0)/u+50,pg:sv,
+    put:function(x,pose,dy){pg.set(pose);w.style.transform="translate("+(x0+x*u-W/2)+"px,"+(y0+(FLOOR+(dy||0))*u-BoardPenguin.FOOT*BoardPenguin.K*u+(behind?-1:-2))+"px)"}}}
 function nextErrand(){var e=ERR.shift();if(!e){ERRON=false;return}ERRON=true;
   var hide=document.createElement("style"),S=null,seatX=110,dead=false;
   function end(){if(dead)return;dead=true;if(S)S.box.remove();hide.remove();setTimeout(nextErrand,400)}
   function open(sel,behind){if(S)S.box.remove();S=stage(sel,e.stem,behind);if(!S)end();return S}
   function run(ms,draw,then){if(dead)return;var t0=0;requestAnimationFrame(function f(t){if(dead)return;t0=t0||t;var q=Math.min(1,(t-t0)/ms);draw(q,t-t0);if(q<1)requestAnimationFrame(f);else then()})}
-  // feet and way go together: one step every STEP ms, the body leans to the standing foot
-  function walk(x1,x2,paper,then){var left=x2<x1;run(Math.abs(x2-x1)/PXS*1000,function(q,ms){var i=Math.floor(ms/STEP)%4;S.put(x1+(x2-x1)*q,(paper?0:6)+i,left,0,(i===1?-2.5:i===3?2.5:0))},then)}
+  var P=BoardPenguin,stand=P.POSE.stand,give={hr:4,fx:5,px:.8,L:stand.L,R:[84,196,100,212,0],paper:1,pdx:14},SITS=11+P.sink(e.stem)*P.K;
+  // feet and way go together: two steps every STEPS ms; the first and the last moment ease out of and into standing
+  function walk(x1,x2,paper,then){var dir=x2<x1?-1:1,len=Math.abs(x2-x1)/PXS*1000;run(len,function(q,ms){S.put(x1+(x2-x1)*q,P.mix(Object.assign({},stand,{paper:paper?1:0}),P.walk(ms/STEPS,dir,paper),Math.min(1,ms/160,(len-ms)/160)))},then)}
   function wait(ms,then){setTimeout(function(){if(!dead)then()},ms)}
-  function hold(x,f,left,ms,then){S.put(x,f,left);wait(ms,then)}
-  var img=new Image();img.onerror=function(){fly(document.querySelector(e.a),document.querySelector(e.b));end()};img.onload=function(){
-    if(!open(e.a,true))return;hide.textContent=e.a+" svg image{visibility:hidden}";document.head.appendChild(hide);
-    var tray=e.b==="[data-tray]",stop=tray?38:50;
-    run(420,function(q){S.put(seatX,5,false,10*(1-q)*(1-q))},function(){hold(seatX,5,false,180,function(){
-      walk(seatX,S.r,true,function(){wait(260,function(){if(!open(e.b,false))return;
-        walk(S.l,stop,true,function(){hold(stop,4,false,850,function(){
-          var sh=document.createElement("i");sh.className="handed";sh.innerHTML=sheet();S.box.appendChild(sh);var bx=S.box.getBoundingClientRect(),w=S.box.querySelector(".walker").getBoundingClientRect(),k=bx.width/S.box.offsetWidth||1,x=(w.left-bx.left)/k+WALK*.86,y=(w.top-bx.top)/k+WALK*.5;
-          sh.animate([{transform:"translate("+x+"px,"+y+"px)",opacity:1},{transform:"translate("+(x+22)+"px,"+(y+4)+"px)",opacity:1,offset:.7},{transform:"translate("+(x+24)+"px,"+(y+10)+"px)",opacity:0}],{duration:620,easing:"ease-out",fill:"forwards"});
-          hold(stop,5,false,650,function(){walk(stop,S.l,false,function(){wait(260,function(){if(!open(e.a,true))return;
-            walk(S.r,seatX,false,function(){run(320,function(q){S.put(seatX,5,false,10*q*q)},end)})})})})})})})})})})};
-  img.src=(ART.base||"art/penguin/")+e.stem+ART.walk}
+  function turn(x,a,b,ms,then){run(ms,function(q){S.put(x,P.mix(a,b,q*q*(3-2*q)))},then)}
+  if(!open(e.a,true))return;hide.textContent=e.a+" .hbody{visibility:hidden}";document.head.appendChild(hide);
+  var tray=e.b==="[data-tray]",stop=tray?38:50,held=Object.assign({},stand,{paper:1}),src=document.querySelector(e.a+" .hbody"),sit=Object.assign({},P.POSE[src?src.dataset.state:"work"]);
+  run(420,function(q){S.put(seatX,P.mix(sit,held,q),SITS*(1-q)*(1-q))},function(){wait(180,function(){
+    walk(seatX,S.r,true,function(){wait(260,function(){if(!open(e.b,false))return;
+      walk(S.l,stop,true,function(){turn(stop,held,give,260,function(){wait(560,function(){
+        var sh=document.createElement("i");sh.className="handed";sh.innerHTML=sheet();S.box.appendChild(sh);var bx=S.box.getBoundingClientRect(),r=S.pg.querySelector(".pg-paper").getBoundingClientRect(),k=bx.width/S.box.offsetWidth||1,x=(r.left+r.width/2-bx.left)/k,y=(r.top+r.height/2-bx.top)/k;
+        sh.animate([{transform:"translate("+x+"px,"+y+"px)",opacity:1},{transform:"translate("+(x+22)+"px,"+(y+4)+"px)",opacity:1,offset:.7},{transform:"translate("+(x+24)+"px,"+(y+10)+"px)",opacity:0}],{duration:620,easing:"ease-out",fill:"forwards"});
+        var free=Object.assign({},give,{paper:0});S.put(stop,free);wait(300,function(){turn(stop,free,stand,300,function(){walk(stop,S.l,false,function(){wait(260,function(){if(!open(e.a,true))return;
+          walk(S.r,seatX,false,function(){run(320,function(q){S.put(seatX,P.mix(stand,sit,q),SITS*q*q)},end)})})})})})})})})})})})})}
 function checkMail(){var ids={};Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){ids[m.id]=no})});
   if(SEEN){Object.keys(ids).forEach(function(id){if(SEEN[id])return;var no=ids[id],m=(FD[no]||[]).find(function(x){return x.id===id});if(!m)return;
     var L=document.querySelector("[data-lead]"),T=document.querySelector("[data-tray]"),W=deskEl(no);
@@ -716,7 +658,7 @@ function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?
 function artFrom(dir){return getJSON(dir+"manifest.json").then(function(m){return m&&(m.workers||m.boss||m.lead)?Object.assign({base:dir},m):null})}
 var NOART=/[?&]art=0\b/.test(location.search);
 // penguin art: fetched again on each load() until it arrives (a server restart during the first fetch left the office without penguins for good)
-function artTry(){return NOART||ART?Promise.resolve():artFrom("art/local/").then(function(m){return m||artFrom("art/penguin/")}).then(function(m){if(m)ART=m},function(){})}
+function artTry(){return NOART||ART?Promise.resolve():artFrom("art/local/").then(function(m){return m||artFrom("art/penguin/")}).then(function(m){if(m){ART=m;if(m.rig)BoardPlay.load(m.base)}},function(){})}
 var ARTP=artTry();
 function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load(),getJSON("outputs.json"),artTry(),BoardOpened.load()]).then(function(x){if(!x[0])return;D=x[0];BoardKinds.settle(D.items,x[2]);TOPICS=(D.items||[]).filter(BoardKinds.topic);D.items=(D.items||[]).filter(function(it){return !BoardKinds.topic(it)});LV=x[1]||{};FD=x[2]||{};OUT=x[4]||{};render();checkMail();checkOutputs()})}
 function demo(kind){var T=Date.now(),iso=function(m){var d=new Date(T-m*6e4);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19)};
