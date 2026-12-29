@@ -710,7 +710,7 @@ function igDraw(my){var R=rooms(),plain=!R.length,G=igGroups(),lt=leadTop(),l=le
   setHtml($("igtown"),ks.map(function(t){var g=G[t],top=g.rooms.filter(function(r){return r.id===t})[0]||g.rooms[0],xs=IGSEATS[t]||[],nos=[];xs.forEach(function(x){nos=nos.concat(seatNos(x))});
     var st=igStats(g.rooms,nos,my),open=OPENIG===t,plateT=top.folder||top.name,
       // inside: its seats, then a card for each room with a window open and no seat, else a quiet line
-      inner=xs.map(function(x){return '<div class="dwrap'+(x.jobs?" wk":"")+'">'+(x.jobs?workerSeat(x):cardSeat(x.one))+'</div>'}).join("")+
+      inner=xs.map(function(x){return x.jobs?'<div class="unit">'+workerSeat(x)+'</div>':'<div class="dwrap">'+cardSeat(x.one)+'</div>'}).join("")+ // as in #team: a worker is a unit (its desk, then its helpers' small cards)
         g.rooms.filter(function(r){return !CLAIMED[r.id]&&(r.sessions||[]).length}).map(function(r){return '<div class="dwrap">'+roomCard(r)+'</div>'}).join("");
     if(!inner){var tm=0;g.rooms.forEach(function(r){tm+=r.terms||0});inner='<p class="igempty">'+esc("세션 없음"+(tm?" · 켜 둔 기계 "+tm:""))+'</p>'}
     return '<section class="bigig'+(open?" open":"")+'" data-ig="'+esc(t)+'" aria-label="'+esc(plateT+" 이글루")+'"><div class="igout">'+bigOut(t,top,st,winStems(g.rooms))+'</div>'+

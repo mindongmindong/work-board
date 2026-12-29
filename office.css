@@ -647,7 +647,7 @@ html[data-theme="dark"]{--ig-snow2:#323C49;--ig-mouth:#0B1118;--ig-floor:#211D16
 .floor.inig #tree{z-index:1}
 .bigig.plain .igboss .front{margin-bottom:56px}
 /* inside one igloo: only that igloo is on the floor (and so in the minimap); 「전체 보기」 brings the rest back */
-.floor.inig .bigig:not(.open),.floor.inig .ighead,.floor.inig .emptyzone,.floor.inig .isles,.floor.inig .igrow:not(:has(.bigig.open)){display:none}
+.floor.inig .bigig:not(.open),.floor.inig .ighead,.floor.inig .isles,.floor.inig .igrow:not(:has(.bigig.open)){display:none}
 .floor.inig #iglead{margin-top:0}
 .floor.inig .igrow{margin-top:0}
 .bigig:not(.open) .igin{display:none}
@@ -705,7 +705,8 @@ html[data-theme="dark"] .iglab .cnt span.k{color:#1F1300}
 .ighead{font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-subtle)}
 .ighead:empty,.igtown:empty{display:none}
 .igtown{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:48px 64px}
-.igrow .emptyzone{position:static}
+/* the lead tree's empty rooms (and the project's idle worktrees) lie in a pile inside the lead's igloo, under its seats */
+.igin .emptyzone{position:static;margin-top:56px}
 .igseats{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:96px 24px}
 .igseats .igempty{margin:24px 0 0;font-size:14px;line-height:20px;color:var(--ds-color-text-subtle)}
 .igseats .desk{align-items:center;text-align:center}
