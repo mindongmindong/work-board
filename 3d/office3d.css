@@ -1,0 +1,71 @@
+/* 사무실 「3D」 보기 (3d/office3d.js). The name cards are plan.css .t3; the numbers of places are in 자리.json. */
+.dimseg{display:inline-flex;align-items:center;gap:2px}
+.zb .dimseg button[aria-pressed="true"]{background:var(--ds-color-fill-subtle-hover);font-weight:600;color:var(--ds-color-text-strong)}
+.zb .dimseg button:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+/* the bar is wider by the two view buttons */
+.ocvw .skychip{right:328px}
+@media (max-width:900px){.ocvw .skychip{right:16px;top:60px}}
+/* the 2D office stays laid out behind, so it opens again where it was */
+.on3d>.cv,.on3d>.mm{visibility:hidden!important}
+.on3d>.cv *{animation-play-state:paused!important}
+.o3{position:absolute;inset:0;overflow:hidden;background:#dfe9f2}
+.o3[hidden]{display:none}
+.o3[data-time="dawn"]{background:#ead9dc}.o3[data-time="dusk"]{background:#a98a93}.o3[data-time="night"]{background:#16243c}
+.o3v{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.o3v.pan{cursor:grabbing}
+.o3w{position:absolute;left:0;top:0;transform-origin:0 0;--g:1}
+.o3w.mv{will-change:transform}
+.o3b,.o3p,.o3t{position:absolute;inset:0}
+.o3p,.o3t{pointer-events:none}
+.o3g{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s;-webkit-user-drag:none}
+.o3g.on{opacity:1}
+.o3g.on:first-child{transition:none}
+.o3s{position:absolute}
+.o3p,.o3t{isolation:isolate}
+.o3h{position:absolute;width:var(--cell);height:var(--cellh);transform:translate(-50%,-50%)}
+.o3h canvas{display:block;width:100%;height:100%}
+.o3h i{position:absolute;left:27%;top:20%;width:46%;height:58%;border-radius:45%;pointer-events:auto;cursor:pointer}
+.o3h.lit canvas{filter:brightness(1.14)}
+.o3t .t3{border:0;font-family:inherit;pointer-events:auto;cursor:pointer;transform:translate(-50%,-100%) scale(var(--g));transform-origin:50% 100%}
+/* someone on foot: the name alone, under the cards of those who sit */
+.o3t .t3.walk{z-index:-1}
+.o3t .t3[hidden]{display:none}
+.o3t .t3:disabled{cursor:default}
+.o3t .t3.to-r{transform:translate(-18px,-100%) scale(var(--g));transform-origin:18px 100%}
+.o3t .t3.to-l{transform:translate(calc(-100% + 18px),-100%) scale(var(--g));transform-origin:calc(100% - 18px) 100%}
+.o3t .t3:hover,.o3t .t3.lit{background:var(--ds-color-surface-raised,var(--ds-color-surface-overlay));box-shadow:0 0 0 1px var(--ds-color-border-strong),var(--ds-effect-shadow-md);z-index:5}
+.o3t .t3.sel{box-shadow:0 0 0 2px var(--ds-color-border-inverse,var(--ds-color-text-strong)),var(--ds-effect-shadow-sm)}
+.o3t .t3:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px;z-index:5}
+.o3t .t3.sys:not(.work) i{display:none}
+.o3w.near .t3{max-width:122px}
+.o3w.tight .t3 .j{display:block;max-width:100%;white-space:nowrap;text-overflow:ellipsis}
+.o3w.tight .t3{max-width:112px}
+.o3w.tight .t3.rest,.o3w.tight .t3.sys,.o3w.tight .t3:not(:has(.j)){max-width:none}
+/* the line at the lower left and what it opens */
+.o3f{position:absolute;left:16px;bottom:16px;display:flex;align-items:center;gap:2px;height:32px;padding:0 6px;border-radius:var(--ds-shape-radius-100);background:var(--ds-color-surface-overlay);box-shadow:0 0 0 1px var(--ds-color-border-subtle),var(--ds-effect-shadow-sm);font-size:13px;color:var(--ds-color-text-subtle)}
+.o3f[hidden]{display:none}
+.o3f button{height:24px;padding:0 6px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;color:var(--ds-color-text-base);cursor:pointer}
+.o3f button:hover,.o3f button[aria-expanded="true"]{background:var(--ds-color-fill-subtle-hover)}
+.o3f button:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.o3l{position:absolute;left:16px;bottom:56px;z-index:4;box-sizing:border-box;width:320px;max-width:calc(100% - 32px);max-height:min(420px,calc(100% - 72px));overflow:auto;padding:4px;border-radius:var(--ds-shape-radius-100);background:var(--ds-color-surface-overlay);box-shadow:0 0 0 1px var(--ds-color-border-subtle),var(--ds-effect-shadow-md);font-size:13px;line-height:18px;color:var(--ds-color-text-base)}
+.o3l[hidden]{display:none}
+.o3l:focus{outline:none}
+.o3h2{padding:8px 8px 4px;font-weight:600;color:var(--ds-color-text-strong)}
+.o3h2 span{margin-left:4px;font-weight:500;color:var(--ds-color-text-subtle)}
+.o3r{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;text-align:left;box-sizing:border-box}
+button.o3r{cursor:pointer}
+button.o3r:hover{background:var(--ds-color-fill-subtle-hover)}
+.o3r:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.o3r b{font-weight:500;color:var(--ds-color-text-strong)}
+.o3r span{color:var(--ds-color-text-subtle)}
+.o3n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--ds-color-text-subtle);pointer-events:none}
+.o3n:empty{display:none}
+.o3m{display:none}
+.on3d>.todo .o3m{display:block;align-self:flex-start;height:28px;margin:4px 0 0 8px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;font-weight:500;color:var(--ds-color-text-subtle);cursor:pointer}
+.on3d>.todo .o3m:hover{background:var(--ds-color-fill-subtle-hover)}
+.on3d>.todo .o3m:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.on3d>.todo:not(.o3all) .tr:nth-child(n+3){display:none}
+.on3d>.todo.o3few:not(.o3all){width:auto;flex-direction:row;align-items:center;padding:8px}
+.on3d>.todo.o3few:not(.o3all) :is(.tl,.all){display:none}
+.on3d>.todo.o3few:not(.o3all) .o3m{margin:0}
+@media (prefers-reduced-motion:reduce){.o3g{transition:none}}

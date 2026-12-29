@@ -267,6 +267,7 @@ function drawTodo(){var el=$("todo"),T=BoardTodo((D&&D.items)||[]),un=T.some(fun
   el.classList.toggle("zero",!T.length);if(el.dataset.h!==h){el.dataset.h=h;el.innerHTML=h}}
 /* 때리기 · 칭찬하기 on a worker seat: a picture play in this browser only. Nothing is sent to the worker or the lead.
    One play at a time; a render that comes during a play waits for its end (a render rebuilds the seats). */
+var LEADS={on:false,say:""}; // what the lead does, for the 3D view
 var HIT=0,HITRE=0,FXBTN='<span class="hbtns"><button type="button" data-fx="hit" aria-label="팀장 때리기" title="때리기">👊</button><button type="button" data-fx="joy" aria-label="팀장 칭찬하기" title="칭찬하기">👏</button></span>';
 $("leadzone").addEventListener("click",function(e){var f=e.target.closest("[data-fx]");if(!f)return;e.stopPropagation();fxRun(f.closest(".dwrap"),f.dataset.fx)},true);
 function fxRun(w,kind){if(HIT||!w||(WALKER&&w.querySelector(WALKER)))return;var svg=w.querySelector(".seat svg"),b=svg&&svg.querySelector(".hbody");if(!b||!BoardPenguin.LOOKS[b.dataset.look])return;HIT=1;
@@ -316,7 +317,8 @@ function render(){if(HIT){HITRE=1;return}if(away()){DIRTY=1;return}DIRTY=0;
   markPressed();
   // the desk the lead last spoke to gets a short outline
   if(lm&&lm.m.id!==LASTSAID){var w=deskEl(lm.no);if(w&&LASTSAID!==null){w.classList.add("said");setTimeout(function(){w.classList.remove("said")},2000)}LASTSAID=lm.m.id}
-  if(PANEL)fillPanel();drawTree();drawDeps();if(OC)OC.paint()}
+  LEADS={on:busy,say:wait?tl:liveNow()};
+  if(PANEL)fillPanel();drawTree();drawDeps();if(OC)OC.paint();if(window.Office3D)Office3D.update()}
 
 if(window.BoardSky)BoardSky.chip($("skychip"));
 
@@ -428,7 +430,7 @@ function nextErrand(){if(HIT){ERRON=true;setTimeout(nextErrand,500);return} // a
         var free=Object.assign({},give,{paper:0});S.put(stop,free);wait(300,function(){turn(stop,free,stand,300,function(){walk(stop,S.l,false,function(){wait(260,function(){if(!open(e.a,true))return;
           walk(S.r,seatX,false,function(){run(320,function(q){S.put(seatX,P.mix(stand,sit,q),SITS*q*q)},end)})})})})})})})})})})})})}
 function checkMail(){var ids={};Object.keys(FD).forEach(function(no){(FD[no]||[]).forEach(function(m){ids[m.id]=no})});
-  if(SEEN){Object.keys(ids).forEach(function(id){if(SEEN[id])return;var no=ids[id],m=(FD[no]||[]).find(function(x){return x.id===id});if(!m)return;
+  if(SEEN){Object.keys(ids).forEach(function(id){if(SEEN[id])return;var no=ids[id],m=(FD[no]||[]).find(function(x){return x.id===id});if(!m)return;if(window.Office3D&&Office3D.on()){Office3D.mail(m.dir,no);return}
     var L=document.querySelector("[data-lead]"),T=document.querySelector("[data-tray]"),W=deskEl(no);
     if(/^팀장 → 팀원/.test(m.dir))carry(L,W);else if(/^팀원 → 팀장/.test(m.dir))carry(W,L);else if(/^팀원 → 사용자/.test(m.dir))carry(W||L,T);else if(/→ 사용자/.test(m.dir))carry(L,T)})}
   SEEN=ids}
@@ -766,6 +768,9 @@ function demo(kind){var T=Date.now(),iso=function(m){var d=new Date(T-m*6e4);ret
   var n=0;setInterval(function(){var x=it[n%13],up=n%2===0;n++;FD[x.no].push({id:"live"+n,at:iso(0),dir:up?"팀원 → 팀장":"팀장 → 팀원",kind:"소식",subject:up?"검사 통과했습니다":"다음 단계로 넘어가세요"});render();checkMail()},4000)}
 if(DEMO)Promise.all([BoardKinds.load(),ARTP]).then(function(){demo(DEMO)});
 else{setInterval(load,30000);load();try{new EventSource("events").onmessage=load}catch(e){}}
+// for the 3D view (3d/office3d.js): the same data and the same ways to open a talk
+window.BoardOffice={ready:function(){return !!D},desks:desks,seats:seats,seatLive:seatLive,memberOf:memberOf,clean:clean,rooms:rooms,homeRooms:homeRooms,homeProject:homeProject,roomLabel:roomLabel,mine:mine,outs:outs,READ:READ,
+  helpers:function(){return helpers()},machines:function(){return machines()},live:function(){return LV||{}},lead:function(){return LEADS},leadSel:leadSel,away:away,openPanel:openPanel,repaint:function(){if(D)render()}};
 })();
 
 // inside the full board (index.html 「사무실」 보기): no own header
