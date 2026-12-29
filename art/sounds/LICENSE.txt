@@ -1,9 +1,0 @@
-Voices: "Voiceover Pack #1" by Kenney Vleugels (www.kenney.nl), https://opengameart.org/content/voiceover-pack-40-lines
-Beeps:  "Interface Sounds 1.0" by Kenney (www.kenney.nl), https://opengameart.org/content/interface-sounds
-License: Creative Commons Zero, CC0, http://creativecommons.org/publicdomain/zero/1.0/
-Cut, levelled and turned into mp3 for this board. decide.mp3 joins one beep and one voice line.
-
-got.mp3 confirmation_001 · start-1.mp3 war_go_go_go · start-2.mp3 go · worker.mp3 objective_achieved
-done.mp3 mission_completed · decide.mp3 question_003 + war_call_for_backup · error.mp3 mission_failed
-
-Put only sounds with a license like this here. A person's own sounds go to sounds/, which is never committed.

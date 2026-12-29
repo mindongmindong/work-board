@@ -617,24 +617,19 @@ def worker_name(it):
 SOUND_NAME = re.compile(r"(got|start|worker|done|decide|error)(-[^/]*)?\.(mp3|m4a|wav|ogg)$", re.I)
 
 
-def sound_dir(d):
+def sound_files():
+    """This computer's own sounds for the board (sound.js), by kind: sounds/<kind>.mp3, <kind>-<name>.mp3 ... (never
+    committed), with their time so a changed file is read again."""
     out = {}
     try:
-        for n in sorted(os.listdir(os.path.join(HERE, d))):
+        for n in sorted(os.listdir(os.path.join(HERE, "sounds"))):
             m = SOUND_NAME.match(n)
             if m:
                 out.setdefault(m.group(1).lower(), []).append(
-                    f"{d}/{urllib.parse.quote(n)}?v={int(os.path.getmtime(os.path.join(HERE, d, n)))}")
+                    f"sounds/{urllib.parse.quote(n)}?v={int(os.path.getmtime(os.path.join(HERE, 'sounds', n)))}")
     except OSError:
         pass
     return out
-
-
-def sound_files():
-    """The board's sounds (sound.js) by kind, with their time so a changed file is read again: the shipped ones in
-    art/sounds (CC0), and for a kind this computer has its own files of (sounds/<kind>.mp3, <kind>-<name>.mp3 ..., never
-    committed) those instead."""
-    return {**sound_dir("art/sounds"), **sound_dir("sounds")}
 
 
 def look_count():

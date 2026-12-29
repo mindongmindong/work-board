@@ -7,7 +7,7 @@
    heaviest (KINDS order, last wins); the same kind waits 8 seconds, a lighter kind waits 2 seconds after another sound, across tabs too
    (localStorage "boardSoundAt" under a lock). The speaker button's menu turns all or one kind off and plays each once:
    localStorage "boardSound" on|off and "boardSoundOff" (kinds, comma-joined); without a pick config.json "sound" decides.
-   The shipped sounds are in art/sounds (CC0). Files of this computer, sounds/<kind>.mp3 or <kind>-<name>.mp3 (m4a · wav · ogg), replace them and are never
+   Files of this computer, sounds/<kind>.mp3 or <kind>-<name>.mp3 (m4a · wav · ogg), replace the notes and are never
    committed; several files of one kind take turns by chance.
    Browsers keep a page silent until the person has pressed or typed on it once after opening. */
 (function(){

@@ -9,14 +9,14 @@ set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; DIR="${BOARD_SOUNDS:-$HERE/sounds}"; mkdir -p "$DIR"
 KINDS="got start worker done decide error"
 word() { case "$1" in got) echo "말이 전해졌을 때";; start) echo "일을 시작할 때";; worker) echo "팀원이 끝냈을 때";; done) echo "답이 오거나 일이 끝났을 때";; decide) echo "정할 것이나 직접 할 일이 생겼을 때";; error) echo "멈추거나 실패했을 때";; esac; }
-# the kind of a known file name (compared in lower case, letters only; a browser's 「 (1)」 is dropped)
+# the kind of a known file name (compared in lower case, letters and digits only; a browser's 「 (1)」 is dropped)
 kind_of() { case "$1" in
-  rogerthat|affirmative) echo got;;
-  rightawaysir|ordersreceived) echo start;;
-  goodtogosir) echo worker;;
-  jobsfinished|jobfinished|workcomplete|jobsdone) echo done;;
-  orderscapn|yessir) echo decide;;
-  somethingsintheway|cantbuildthere) echo error;;
+  rogerthat|affirmative|scvyes3kr|scvyes5kr) echo got;;
+  rightawaysir|ordersreceived|scvyes7kr|scvyes1kr) echo start;;
+  goodtogosir|scvready1kr) echo worker;;
+  jobsfinished|jobfinished|workcomplete|jobsdone|scvcomplete1kr) echo done;;
+  orderscapn|yessir|scvwhat1kr|scvwhat4kr) echo decide;;
+  somethingsintheway|cantbuildthere|scvblockedkr|scvcantdokr) echo error;;
   esac; }
 aside() { for f in "$DIR/$1".* "$DIR/$1"-*; do [ -f "$f" ] && mkdir -p "$DIR/before" && mv -f "$f" "$DIR/before/"; done; return 0; }
 list() { for k in $KINDS; do n=""; for f in "$DIR/$k".* "$DIR/$k"-*; do [ -f "$f" ] && n="$n $(basename "$f")"; done; echo "$(word $k):${n:- 기본 소리}"; done; }
@@ -26,7 +26,7 @@ import() {
   tmp="$(mktemp -d)"; count=0
   while IFS= read -r -d '' f; do
     b="$(basename "$f")"; ext="$(echo "${b##*.}" | tr 'A-Z' 'a-z')"
-    k="$(echo "${b%.*}" | sed -E 's/ *\([0-9]+\)$//' | tr 'A-Z' 'a-z' | tr -cd 'a-z')"; kind="$(kind_of "$k")"
+    k="$(echo "${b%.*}" | sed -E 's/ *\([0-9]+\)$//' | tr 'A-Z' 'a-z' | tr -cd 'a-z0-9')"; kind="$(kind_of "$k")"
     [ -n "$kind" ] && cp "$f" "$tmp/$kind-$k.$ext" && count=$((count + 1))
   done < <(find "$src" -maxdepth 2 -type f \( -iname '*.mp3' -o -iname '*.m4a' -o -iname '*.wav' -o -iname '*.ogg' \) -print0 2>/dev/null)
   if [ "$count" = 0 ]; then rm -rf "$tmp"; echo "아는 이름의 소리 파일이 없습니다: $src"; echo "직접 넣으려면 $DIR 에 got · start · worker · done · decide · error 이름으로 두세요(예: done.mp3)."; exit 1; fi
