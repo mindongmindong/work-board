@@ -36,6 +36,8 @@
 !/md.js
 !/canvas.js
 !/deps.js
+!/sky.js
+!/sound.js
 !/lead/
 /lead/*
 !/lead/RULES.md
