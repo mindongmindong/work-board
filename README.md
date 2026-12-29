@@ -252,6 +252,23 @@ BOARD_YES=1 BOARD_AGENTS=plain BOARD_DELIVER=hook BOARD_PROJECT=~/작업/프로�
 그 밖의 값: `BOARD_PORT`, `BOARD_WORKTREES`, `BOARD_TMUX`(tmux 창), `BOARD_ORCA` · `BOARD_RUN` · `BOARD_LEAD`(orca), `BOARD_REPO` · `BOARD_NAME` · `BOARD_TWG`(PR), `BOARD_FEATURES`(시안 폴더), `BOARD_LEAD_LOG`(대화 기록 자리), `BOARD_TEST=1`(시험 말도 보냄), `BOARD_RULES=예`(팀장 규칙 넣기).
 주지 않은 값은 후보가 하나뿐일 때만 저절로 넣고, 여럿이면 비워 두고 점검이 짚습니다.
 
+
+## 소리
+
+일이 전해지고 · 시작되고 · 팀원이 끝내고 · 끝나고 · 정할 것이 생기고 · 멈출 때 현황판이 짧은 소리를 냅니다. 처음에는 꺼져 있습니다.
+
+1. 현황판 위쪽 스피커 단추를 누르고 「소리 켜기」를 고릅니다. 종류마다 들어 보고 끌 수 있습니다.
+2. 말소리로 바꾸려면 둘 가운데 하나를 실행합니다. 몇 초 뒤부터 그 소리가 납니다.
+
+```sh
+~/work-board/sounds.sh voice               # 이 맥의 목소리로 만들기
+~/work-board/sounds.sh import ~/Downloads  # 직접 받은 소리 파일 넣기
+```
+
+`import` 가 아는 파일 이름: RogerThat · Affirmative(전해짐), RightAwaySir · OrdersReceived(시작), GoodToGoSir(팀원 끝냄), JobsFinished · WorkComplete(끝남), OrdersCapn · YesSir(정할 것), SomethingsInTheWay(멈춤). 다른 파일은 `sounds/` 에 `done.mp3` 처럼 종류 이름으로 두면 됩니다.
+
+소리 파일은 `sounds/` 에만 있고 저장소에 올라가지 않습니다. 이 저장소는 공개이고, 게임 음성 같은 소리는 권리가 다른 곳에 있기 때문입니다. 올리지 마세요.
+
 ## 설정(`config.json`)
 
 `config.example.json` 이 보기입니다. 설치 대본이 묻지 않는 값은 직접 고친 뒤 서버를 다시 켜세요.
@@ -316,6 +333,7 @@ bash <이 폴더>/uninstall.sh
 | `doc.html` · `md.js` | 마크다운 문서 보기 · 채팅과 같이 쓰는 마크다운 그리기 |
 | `canvas.js` | 사무실 · 그래프가 같이 쓰는 캔버스(확대 · 옮기기 · 맞추기 · 미니맵 · 보던 자리 기억) |
 | `theme.js` | 화면 밝기(컴퓨터 설정에 맞춤 · 밝게 · 어둡게). 화면을 그리기 전에 정하고, 열려 있는 다른 화면도 함께 바꿈 |
+| `sounds.sh` | 이 컴퓨터의 소리를 넣거나(`import`) 맥 목소리로 만듦(`voice`) |
 | `sound.js` | 일의 여섯 때에 내는 짧은 소리(현황판 첫 화면)와 스피커 단추의 고르기 |
 | `sky.js` | 하늘 시간 변화(켜는 사람만): 하늘 · 해 · 달 · 별을 그려 바탕(`--board-ground`)에 넣음 |
 | `art/antarctica/` | 바탕 그림. `light.svg` · `dark.svg` 는 꺼짐일 때, 하늘을 뺀 `light-land.svg` · `dark-land.svg` 와 `stars.svg` 는 하늘 시간 변화를 켰을 때 |
