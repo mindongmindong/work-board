@@ -198,7 +198,7 @@ function outs(){var list=[],O=OUT||{};items().forEach(function(it){var seen={};(
   return list.sort(function(a,b){return a.at<b.at?1:a.at>b.at?-1:b.no-a.no||b.i-a.i})}
 // who made a card's outputs: the card's member (its 「who」, its plain-mode worker name, else the worker its dispatch
 // names); none means the lead. A link's own "by" wins row by row.
-function memberOf(it){var p=BoardKinds.workerOf(it.no);if(p)return p;var w=String(it.who||"").replace(/^팀원\s*/,"").replace(/\s*\(\d+번과 같은 일꾼\)/,"").trim();if(w&&!/^\(일꾼 없음\)/.test(w))return w;
+function memberOf(it){var p=BoardKinds.workerOf(it.no);if(p)return p;var w=String(it.who||"").replace(/^팀원\s*/,"").replace(/\s*\(\d+번과 같은 일꾼\)/,"").trim();if(w&&w!=="팀장"&&!/^\(일꾼 없음\)/.test(w))return w;
   if((it.workers||[]).length)return String(it.workers[0]);
   var ws=((LV&&LV.workers)||[]).filter(function(x){return BoardKinds.workersOf(it).indexOf(x.dispatch)>=0});return ws.length?clean(ws[0].title):""}
 // what the user has opened: this browser only (localStorage); on the very first visit everything already there counts as read
