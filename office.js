@@ -815,7 +815,7 @@ var NOART=/[?&]art=0\b/.test(location.search);
 // penguin art: fetched again on each load() until it arrives (a server restart during the first fetch left the office without penguins for good)
 function artTry(){return NOART||ART?Promise.resolve():artFrom("art/local/").then(function(m){return m||artFrom("art/penguin/")}).then(function(m){if(m)ART=m},function(){})}
 var ARTP=artTry();
-function load(){Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load(),getJSON("outputs.json"),artTry(),BoardOpened.load()]).then(function(x){if(!x[0])return;D=x[0];BoardKinds.settle(D.items,x[2]);TOPICS=(D.items||[]).filter(BoardKinds.topic);D.items=(D.items||[]).filter(function(it){return !BoardKinds.topic(it)});LV=x[1]||{};FD=x[2]||{};OUT=x[4]||{};render();checkMail();checkOutputs()})}
+function load(){return Promise.all([getJSON("status.json"),getJSON("live.json"),getJSON("feed.json"),BoardKinds.load(),getJSON("outputs.json"),artTry(),BoardOpened.load()]).then(function(x){if(!x[0])return;D=x[0];BoardKinds.settle(D.items,x[2]);TOPICS=(D.items||[]).filter(BoardKinds.topic);D.items=(D.items||[]).filter(function(it){return !BoardKinds.topic(it)});LV=x[1]||{};FD=x[2]||{};OUT=x[4]||{};render();checkMail();checkOutputs()})}
 function demo(kind){var T=Date.now(),iso=function(m){var d=new Date(T-m*6e4);return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,19)};
   if(kind==="empty"){D={items:[]};LV={workers:[],prs:[]};FD={};render();checkMail();return}
   var titles=["주문 표: 열 고정 단추","분류 트리: 끌어 놓기로 옮기기","상품 일괄 등록 엑셀 받기","영수증 미리보기 글꼴","장바구니 저장 오류","쿠폰 날짜 검사","배송지 자동 채우기","주문 이력 검색 속도","요금제 비교 화면","회원 목록 정렬","등급 코드 이름 바꾸기","검색: 추천어 채우기","권한 없는 화면 안내","비밀번호 바뀜 알림 메일","송장 인쇄 쪽 나눔"];
@@ -830,7 +830,8 @@ function demo(kind){var T=Date.now(),iso=function(m){var d=new Date(T-m*6e4);ret
   render();checkMail();
   var n=0;setInterval(function(){var x=it[n%13],up=n%2===0;n++;FD[x.no].push({id:"live"+n,at:iso(0),dir:up?"팀원 → 팀장":"팀장 → 팀원",kind:"소식",subject:up?"검사 통과했습니다":"다음 단계로 넘어가세요"});render();checkMail()},4000)}
 if(DEMO)Promise.all([BoardKinds.load(),ARTP]).then(function(){demo(DEMO)});
-else{setInterval(load,30000);load();try{new EventSource("events").onmessage=load}catch(e){}}
+// inside the board page (embed) that page says when to read, so its sound comes with this picture and not before it
+else{setInterval(load,30000);load();window.boardLoad=load;if(parent===window||!/[?&]embed=1\b/.test(location.search))try{new EventSource("events").onmessage=load}catch(e){}}
 })();
 
 // inside the full board (index.html 「사무실」 보기): no own header

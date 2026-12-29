@@ -486,12 +486,16 @@ P.addEventListener("dragend",function(e){var c=e.target.closest("[data-no]");if(
 P.addEventListener("dragover",function(e){if(dragNo===null)return;var z=zone(e);if(!z)return;e.preventDefault();clearMarks();z.classList.add("over")});
 P.addEventListener("drop",function(e){if(dragNo===null||!last)return;var z=zone(e);if(!z)return;e.preventDefault();clearMarks();setTimeout(function(){dragging=false},0);
   var st=z.dataset.state,no=dragNo;dragNo=null;var it=last.items.filter(function(x){return x.no===no})[0];if(!it||groupOf(it)===z.dataset.zone)return;
-  it.state=st;it.since=new Date().toISOString();BoardSound.mine(no,st);render(last);
+  it.state=st;it.since=new Date().toISOString();SND=SND.then(function(){BoardSound.mine(no,st)});render(last);
   fetch("move",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({no:no,state:st,before:null})}).then(function(r){if(!r.ok)throw 0}).catch(function(){document.getElementById("upd").innerHTML='<span class="err">옮긴 것을 저장하지 못했습니다. 다시 옮기세요.</span>';load()})});
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function load(){if(dragNo!==null)return;Promise.all([getJSON("live.json"),getJSON("touched.json"),getJSON("status.json"),getJSON("feed.json"),getJSON("stages.json"),BoardKinds.load(),BoardOpened.load()]).then(function(x){LIVE=x[0];TOUCH=x[1]||{};FEED=x[3]||{};STG=x[4]||{};
   if(!x[2]){document.getElementById("upd").innerHTML='<span class="err">현황 파일을 읽지 못했습니다. 30초 뒤 다시 읽습니다.</span>';return}
-  var d=x[2];BoardSound.check({feed:FEED,items:d.items,live:LIVE});BoardKinds.settle(d.items,FEED);window.TOPICS=d.items.filter(BoardKinds.topic);d.items=d.items.filter(function(it){return !BoardKinds.topic(it)});AWAY=d.items.filter(BoardKinds.away);d.items=d.items.filter(function(it){return !BoardKinds.away(it)});render(d)})}
+  var d=x[2],snd={feed:FEED,items:d.items.map(function(it){return {no:it.no,state:it.state,decide:it.decide,dispatch:it.dispatch,workers:it.workers}}),live:LIVE};BoardKinds.settle(d.items,FEED);window.TOPICS=d.items.filter(BoardKinds.topic);d.items=d.items.filter(function(it){return !BoardKinds.topic(it)});AWAY=d.items.filter(BoardKinds.away);d.items=d.items.filter(function(it){return !BoardKinds.away(it)});render(d);soundAfter(officeDraw(),snd)})}
+// one read, one moment: the office (an iframe) draws the same change, then the sound for it. Hidden or slow, the sound waits 1.5 seconds at most
+function officeDraw(){var ob=document.getElementById("obox"),w=null;try{w=ob.src&&ob.contentWindow}catch(e){}if(!w||!w.boardLoad)return null;var p=w.boardLoad();return VIEW==="office"?p:null}
+var SND=Promise.resolve();
+function soundAfter(p,d){var t=Promise.race([Promise.resolve(p).catch(function(){}),new Promise(function(r){setTimeout(r,1500)})]);SND=SND.then(function(){return t}).then(function(){BoardSound.check(d)}).catch(function(){})}
 showView();load();setInterval(load,30000);
 // changes reach the board within a second through the server's event line; the 30 s reload stays as a fallback
 try{new EventSource("events").onmessage=function(){load()}}catch(e){}

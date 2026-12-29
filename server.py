@@ -1112,8 +1112,12 @@ def sync_decided_pages():
                                 "subject": "결정 페이지에서 답함 (팀장 창)", "decide": q})
 
 
+WAKE = threading.Event()  # a card got another worker: the workers and rooms are read again now, not at the next half minute
+
+
 def collector():
     while True:
+        WAKE.clear()
         for job in (reload_links, sync_mail, sync_notes, sync_now, sync_window_answers):
             try:
                 job()
@@ -1131,7 +1135,7 @@ def collector():
         if old is None or {k: v for k, v in old.items() if k != "at"} != live:
             live["at"] = now_iso()
             write_json(LIVE, live)
-        time.sleep(30)
+        WAKE.wait(30)
 
 
 # Per card, when its words last changed (the board's 「마지막 기록 N분 전」). Edits come straight into status.json from
@@ -1304,13 +1308,17 @@ def note_outputs(items, now):
 
 
 def toucher():
-    last = None
+    last = crew = None
     while True:
         try:
             m = os.path.getmtime(STATUS)
             if m != last:
                 last = m
                 items = json.load(open(STATUS))["items"]
+                now_crew = {str(d) for it in items for d in it.get("dispatch") or []}
+                if crew is not None and now_crew - crew:
+                    WAKE.set()
+                crew = now_crew
                 try:
                     seen = json.load(open(TOUCHED))
                 except Exception:
