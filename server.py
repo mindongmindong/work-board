@@ -1628,7 +1628,8 @@ SUB_CACHE = {}
 
 def subagents_of(f):
     """Sub-agents this session started in the last 30 minutes (Claude Code keeps them in <session>/subagents):
-    type, what it was asked (its description), model, tool count, last 3 tools, still running (written in 90 s)."""
+    type, what it was asked (its description), model, tool count, last 3 tools, still running (its last answer is not written
+    yet; a session silent for 10 minutes counts as stopped), seconds since the last record."""
     out = []
     for meta in _glob.glob(_glob.escape(f[:-6]) + "/subagents/*.meta.json"):
         log = meta[:-10] + ".jsonl"
@@ -1648,12 +1649,16 @@ def subagents_of(f):
             except Exception:
                 continue
             model, count, recent = tools_of(rows)
+            talk = [r for r in rows if r.get("type") in ("assistant", "user")]
+            m = (talk[-1].get("message") or {}) if talk else {}
+            ended = bool(talk) and talk[-1]["type"] == "assistant" and m.get("stop_reason") == "end_turn" and any(
+                isinstance(c, dict) and c.get("type") == "text" for c in m.get("content") or [])
             hit = (key, {"type": str(info.get("agentType") or "")[:40], "desc": str(info.get("description") or "")[:80],
-                         "model": model or str(info.get("model") or "").capitalize(), "tools": count, "recent": recent})
+                         "model": model or str(info.get("model") or "").capitalize(), "tools": count, "recent": recent}, ended)
             if len(SUB_CACHE) > 200:
                 SUB_CACHE.clear()
             SUB_CACHE[log] = hit
-        out.append(dict(hit[1], run=age < 90, at=st.st_mtime))
+        out.append(dict(hit[1], run=not hit[2] and age < 600, ago=int(age), at=st.st_mtime))
     out.sort(key=lambda a: (not a["run"], -a["at"]))
     for a in out:
         a.pop("at")
