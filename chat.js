@@ -506,7 +506,8 @@ function send(p){var rw=p.to==="lead"?null:roomWorker(p.no);p.state="sending";p.
   if(PEND.indexOf(p)<0)PEND.push(p);if(p.no===CONV)toBottom(true);draw();
   return post(p).then(function(ok){p.state=ok?"sent":"failed";draw();if(p.no===CONV&&ok)toBottom();if(DEMO&&ok){PEND=PEND.filter(function(q){return q!==p});draw()}return ok})}
 function sendNow(){var v=TA.value.replace(/\s+$/,"").replace(/^\s*\n/,"");if(PICS.some(function(x){return !x.url}))return;if(!v.trim()&&!PICS.length)return;
-  var p={cid:cid(),no:CONV,text:v.trim(),imgs:PICS.map(function(x){return x.url})};if(TA.dataset.alt)p.answer=true; // 다르게 말하기 answers the card's questionif(!CONV&&FILT)setFilt(""); // a word said in 전체 has no tag yet: back to 모두 so it is seen
+  var p={cid:cid(),no:CONV,text:v.trim(),imgs:PICS.map(function(x){return x.url})};if(TA.dataset.alt)p.answer=true; // 다르게 말하기 answers the card's question
+  if(!CONV&&FILT)setFilt(""); // a word said in 전체 has no tag yet: back to 모두 so it is seen
   TA.value="";delete TA.dataset.alt;DRAFT[CONV]="";PICS=[];drawPics();grow();send(p);TA.focus()}
 // a button answer (보류 · 추천대로 해) answers the card's question, which the 팀장 wrote: it goes to the 팀장 from any room
 window.say=function(no,text,act){return send({cid:cid(),no:+no||0,text:text||"",act:act||"",to:act?"lead":"",imgs:[]})};
