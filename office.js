@@ -410,11 +410,13 @@ function render(){if(HIT){HITRE=1;return}document.body.classList.toggle("noplay"
   var lm=leadMail(),um=leadMail(/^사용자 → 팀장/),busy=c.work+c.hand>0,now=Date.now();
   // the user's word newer than the lead's last answer: the bubble says it is being answered, not the old answer
   var wait=um&&(!lm||um.m.at>lm.m.at)&&now-Date.parse(um.m.at)<30*60e3;if(wait)busy=true;
+  // helpers inside the lead's own session (a critic, a reviewer) have no card of their own: named under its seat while they run
+  var hp=helpers();if(hp.length)busy=true;
   // 팀장: the last answer beside the seat (fading after 10 minutes, gone after an hour), or 「답 쓰는 중」
   var lb=wait?roomOpen(0)||roomOpen(um.no)?"":bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc((/[가-힣]/.test(liveNow()||"")?liveNow():"")||"사장 말을 읽고 답을 쓰는 중")+'</span>',cls:"typing",keep:true}):
     lm&&now-Date.parse(lm.m.at)<BUB_GONE&&!wasRead(lm.no,lm.m.at)&&lm.m.at>chatLS("chatSeenAll","")?bubble({who:"팀장",at:lm.m.at,no:lm.no,html:esc(clean(lm.m.subject))}):"";
   $("leadzone").innerHTML='<div class="dwrap">'+lb+'<button type="button" class="desk seat lead'+(leadSel()?" sel":"")+'" data-lead="1"'+(leadSel()?' aria-current="true"':'')+' aria-label="팀장 자리">'+
-    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span></button>'+(ART&&ART.lead?FXBTN:"")+'</div>';
+    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span>'+hp.slice(0,3).map(function(t){return '<span class="tl hp">도우미 · '+esc(t)+'</span>'}).join("")+(hp.length>3?'<span class="tl hp">외 '+(hp.length-3)+'</span>':'')+'</button>'+(ART&&ART.lead?FXBTN:"")+'</div>';
   // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
   var live=seats(ds.filter(function(d){return !d.over})),over=ds.filter(function(d){return d.over}).map(function(d){return {one:d}});
   var L=layers(live),h="",mid=Math.max(0,Math.floor((over.length-L.cols)/2)); // many finished desks widen the grid: the working ones stay under the lead
@@ -700,8 +702,11 @@ var OC=BoardCanvas({cv:$("ocv"),zs:$("ozs"),bar:document.querySelector(".ocvw .z
 // what the lead is doing right now (server GET /lead-live); empty when the transcript is not set or not readable
 var LIVE=null;
 function liveNow(){return !DEMO&&LIVE&&LIVE.ok&&!LIVE.done?String(LIVE.now||"작업 중").slice(0,80):""}
-function pollLive(){if(DEMO||document.hidden)return;var um=leadMail(/^사용자 → 팀장/),lm=leadMail();if(LIVE&&!(um&&(!lm||um.m.at>lm.m.at)))return;
-  getJSON("lead-live").then(function(j){var a=liveNow();LIVE=j;if(liveNow()!==a&&D)render()})}
+function helpers(){return DEMO||!LIVE||!LIVE.ok?[]:(LIVE.subagents||[]).filter(function(a){return a.run}).map(function(a){return String(a.desc||a.type||"작업").slice(0,40)})}
+// every 3 seconds while an answer is being written, every 12 otherwise (helpers go on after the lead's answer)
+var LTICK=0;
+function pollLive(){if(DEMO||document.hidden)return;var um=leadMail(/^사용자 → 팀장/),lm=leadMail();if(LIVE&&!(um&&(!lm||um.m.at>lm.m.at))&&++LTICK%4)return;
+  getJSON("lead-live").then(function(j){var sig=function(){return liveNow()+"|"+helpers()},a=sig();LIVE=j;if(sig()!==a&&D)render()})}
 setInterval(pollLive,3000);
 // each working member's session the same way (GET /worker-live?d=<dispatch>): the desk shows what it is doing now
 var WKL={};
