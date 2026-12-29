@@ -358,9 +358,11 @@ def collect_floors(agents):
     live = lambda t: t.get("verdict") == "live"
     lead = lead_handle()
     home = next((t.get("worktreeId") for t in terms if t.get("handle") == lead), "")
+    if not home:  # the lead is a chat session (lead.txt "orca_session_id:<id>"), not a terminal: its session names the worktree
+        home = next((top(a.get("worktreeId") or "") for a in agents if lead and a.get("orcaSessionId") == lead.split(":")[-1]), "")
     targets, keep = floor_targets(), {}
     repos = {(a.get("worktreeId") or "").split("::")[0]: a.get("repo") for a in agents if a.get("repo")}
-    # the project names Orca's sidebar groups the worktrees under (inax-next, inax-desktop, ...)
+    # the project names Orca's sidebar groups the worktrees under
     rl = sh_json(ORCA, "repo", "list", "--json") or {}
     repos.update({r.get("id"): r.get("displayName") for r in (rl.get("result") or {}).get("repos", []) if r.get("displayName")})
     out = []
