@@ -636,7 +636,8 @@ function roomTip(r){return !r?"":r.lead?"팀장 방"+(r.folder?" · 폴더 "+r.f
 // user opened in the same worktree) stands in the room as a guest, named by its title; the plate lists them all on hover
 var SSTW={working:"일하는 중",waiting:"답 기다림",blocked:"답 기다림"};
 function sessWord(x){return (clean(x.title||"")||"세션")+" — "+(SSTW[x.state]||"쉬는 중")}
-function guestsOf(r,but){return ((r&&r.sessions)||[]).filter(function(x){return !x.who&&x!==but}).map(function(x){return {t:clean(x.title||"")||"세션",run:!!LIVEST[x.state],guest:true,word:sessWord(x)}})}
+// only a session that is at work stands in the room: a finished one gives the person nothing to do (it stays in the name plate's list)
+function guestsOf(r,but){return ((r&&r.sessions)||[]).filter(function(x){return !x.who&&x!==but&&LIVEST[x.state]}).map(function(x){return {t:clean(x.title||"")||"세션",run:!!LIVEST[x.state],guest:true,word:sessWord(x)}})}
 function plate(r){if(!r)return "";var ss=r.sessions||[],tip=roomTip(r)+(ss.length>1?"\n"+ss.map(function(x){return "· "+sessWord(x)}).join("\n"):"");
   return '<span class="plate" title="'+esc(tip)+'"><i aria-hidden="true"></i>'+esc(roomLabel(r))+'</span>'}
 // the owner under the big penguin: the worker's role without the room's name (「팀원」 · 「디자인 팀원」)
@@ -697,7 +698,7 @@ function roomScene(o){var b=ART&&(ART.base||"art/penguin/"),s='<svg class="igsce
 // top: where the picture starts inside the seat (its padding plus the picture's margin)
 function igTags(hs,ms,top){var S=igSpots(hs),left=22;top=top==null?10:top;ms=ms||[];
   var more=[S.moreG>0?"세션 "+S.moreG+"개 더":"",S.more>0?"조수 "+S.more+"명 더":""].filter(Boolean).join(" · ");
-  return S.sp.map(function(p){var t=p.h.guest?(p.h.run?"세션 · ":"쉬는 세션 · ")+p.h.t:p.h.t+(p.out?" 끝남":"");
+  return S.sp.map(function(p){var t=p.h.guest?"세션 · "+p.h.t:p.h.t+(p.out?" 끝남":"");
       return '<span class="igtag'+(p.out?" out":"")+(p.h.guest?" guest"+(S.sp.length<2?" wide":""):"")+'" style="left:'+(left+(p.h.guest?256:p.cx+(p.out?30:0)))+'px;top:'+(top+FLR-8)+'px" title="'+esc(p.h.guest?"같은 방의 다른 세션 · "+p.h.word:p.h.t+(p.out?" · 다 하고 나가는 중":" · 하는 중"))+'">'+esc(t)+'</span>'}).join("")+
     (more?'<span class="igtag more" style="left:'+(left+200)+'px;top:'+(top+40)+'px">'+more+'</span>':'')+
     (ms.length?'<span class="igmh" style="left:'+(left+6)+'px;top:'+(top+FLR-32)+'px" title="'+esc(ms.map(function(m){return "켜 둔 기계 · "+m}).join("\n"))+'"></span><span class="igml" style="left:'+(left+1)+'px;top:'+(top+FLR-4)+'px">켜 둔 기계 '+ms.length+'</span>':'')}
