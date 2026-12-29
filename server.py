@@ -913,6 +913,12 @@ def sync_mail():
                 it["phase"] = tag.group(1)
                 it["phase_at"] = local_time(m.get("created_at") or "")
                 moved = True
+            # new work handed to a member whose card stood on a waiting step (푸시 · 허락): it works again, it does not rest
+            k = kind_of(it, ks)
+            if m.get("type") == "handoff" and mine and it.get("state") in ("run", "ready") and it.get("phase") in k["wait"] and local_time(m.get("created_at") or "") > (it.get("phase_at") or ""):
+                it["phase"] = k["run"]
+                it["phase_at"] = local_time(m.get("created_at") or "")
+                moved = True
             if m.get("type") == "worker_done" and it.get("state") == "run" and not mine and local_time(m.get("created_at") or "") > (it.get("since") or ""):
                 it["state"] = "ready"
                 it["since"] = now_iso()
