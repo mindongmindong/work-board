@@ -49,6 +49,8 @@ def load_config():
         "notify": c.get("notify", True) is not False,
         # the office's 때리기 · 칭찬하기 buttons; false hides them on this machine's board
         "play": c.get("play", True) is not False,
+        # the office's floor tabs (one per Orca worktree); false draws none, and every word goes to the lead
+        "floors": c.get("floors", True) is not False,
         "orca": os.path.expanduser(c.get("orca") or "/Applications/Orca.app/Contents/Resources/bin/orca"),
         "twg": os.path.expanduser(c.get("twg") or "~/.local/bin/twg"),
         # Bitbucket is read with this token file (user:token, never printed); twg only when the file is missing
@@ -675,7 +677,7 @@ def collect():
             except Exception:
                 pass
         try:
-            fl = collect_floors(AGENTS_RAW if chats is not None else [])
+            fl = collect_floors(AGENTS_RAW if chats is not None else []) if CFG["floors"] else None
         except Exception:
             fl = None
         if fl is not None:
