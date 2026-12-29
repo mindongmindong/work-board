@@ -2,13 +2,14 @@
 # sounds.sh: put this computer's own sounds on the board (sound.js reads sounds/<kind>-*.mp3).
 #   sounds.sh import [folder]   copy known sound files from a folder (default ~/Downloads) under the board's names
 #   sounds.sh voice             make the voices with this Mac's own voice
+#   sounds.sh music <files or folder>   add background music (music/, played in name order)
 #   sounds.sh list              what each kind plays now
 # The files stay in sounds/ and are never committed: the repository is public and the sounds may belong to others.
 # Sounds that a run replaces move to sounds/before/.
 set -u
 HERE="$(cd "$(dirname "$0")" && pwd)"; DIR="${BOARD_SOUNDS:-$HERE/sounds}"; mkdir -p "$DIR"
 KINDS="start done decide error"
-word() { case "$1" in start) echo "일을 시작할 때";; done) echo "답이 오거나 일이 끝났을 때";; decide) echo "정할 것이나 직접 할 일이 생겼을 때";; error) echo "멈추거나 실패했을 때";; esac; }
+word() { case "$1" in start) echo "일을 시작할 때";; done) echo "일이 끝났을 때";; decide) echo "정할 것이나 직접 할 일이 생겼을 때";; error) echo "멈추거나 실패했을 때";; esac; }
 # the kind of a known file name (compared in lower case, letters and digits only; a browser's 「 (1)」 is dropped)
 kind_of() { case "$1" in
   rightawaysir|ordersreceived|scvyes7kr|scvyes1kr) echo start;;
@@ -45,4 +46,11 @@ error-1|We have a problem.
 T
   for k in $KINDS; do aside $k; done; mv -f "$tmp"/* "$DIR/"; rm -rf "$tmp"; list
 }
-case "${1:-}" in import) import "${2:-}";; voice) voice;; list) list;; *) sed -n '2,7p' "$0" | sed 's/^# \{0,1\}//'; exit 1;; esac
+music() {
+  [ $# -gt 0 ] || { echo "넣을 음악 파일이나 폴더를 적으세요: sounds.sh music ~/Downloads/음악"; exit 1; }
+  mkdir -p "$HERE/music"; n=0
+  while IFS= read -r -d '' f; do cp "$f" "$HERE/music/" && n=$((n + 1)); done < <(find "$@" -maxdepth 1 -type f \( -iname '*.mp3' -o -iname '*.m4a' -o -iname '*.wav' -o -iname '*.ogg' -o -iname '*.flac' \) -print0 2>/dev/null)
+  [ "$n" -gt 0 ] || { echo "음악 파일이 없습니다."; exit 1; }
+  echo "음악 $n개를 넣었습니다. 현황판 스피커 단추에서 「배경음악」을 켜세요."
+}
+case "${1:-}" in music) shift; music "$@";; import) import "${2:-}";; voice) voice;; list) list;; *) sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 1;; esac

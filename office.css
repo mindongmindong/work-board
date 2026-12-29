@@ -1,4 +1,4 @@
-/* 현황판 「사무실」 보기 시안: 진행 중인 할 일마다 책상 하나 */
+/* 현황판 「사무실」 보기: every worktree an igloo, the cards' workers inside */
 /* the colours of the office drawing (office.js): furniture, paper, screens. The dark room keeps the same wood and metal,
    mixed into the page's neutral-950; a screen keeps its meaning (red · amber · orange = someone must act). */
 :root{
@@ -144,21 +144,12 @@ body.popen .page{padding-right:428px}
 .send:hover{background:var(--ds-color-fill-strong-hover)}
 .send:disabled{background:var(--ds-color-fill-disabled-subtle);color:var(--ds-color-text-disabled);cursor:default}
 
-/* small movements: typing hands, coffee steam, the red mark */
-@keyframes typeL{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
-@keyframes typeR{0%,100%{transform:translateY(-2.5px)}50%{transform:translateY(0)}}
+/* small movements: coffee steam, the red mark */
 @keyframes steam{0%{opacity:0;transform:translateY(2px)}40%{opacity:.8}100%{opacity:0;transform:translateY(-8px)}}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
-@keyframes wave{0%,100%{transform:rotate(0)}50%{transform:rotate(-10deg)}}
-@keyframes sway{0%,100%{transform:rotate(-11deg)}50%{transform:rotate(-8deg)}}
-.anim .hl{animation:typeL .45s ease-in-out infinite}
-.anim .hr{animation:typeR .45s ease-in-out infinite}
 .anim .steam path{animation:steam 2.4s ease-out infinite}
 .anim .steam path:nth-child(2){animation-delay:1.2s}
 .anim .mark{animation:blink 1.2s ease-in-out infinite}
-.anim .raise{animation:wave 1.6s ease-in-out infinite;transform-box:fill-box;transform-origin:20% 100%}
-.anim .lean{animation:sway 4s ease-in-out infinite}
-.anim .cursor{animation:blink 1s steps(2) infinite}
 @media (prefers-reduced-motion:reduce){
   .anim *{animation:none!important}
   .panel{transition:none}
@@ -463,60 +454,165 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 
 /* a report carried on foot (office.js carry): the card's own edge cuts the walker */
 .walkbox{position:absolute;box-sizing:border-box;overflow:hidden;border-radius:var(--ds-shape-radius-150) var(--ds-shape-radius-150) 0 0}
-.walker{position:absolute;left:0;top:0;width:88px;height:88px;background-size:880px 88px;background-repeat:no-repeat;transform-origin:50% 100%;will-change:transform}
+.walker{position:absolute;left:0;top:0;will-change:transform}.walker svg{display:block;overflow:visible}
 .handed{position:absolute;left:-13px;top:-13px;width:26px;height:26px}
-html[data-theme="dark"] .walker{filter:drop-shadow(0 0 1px var(--ds-color-neutral-300))}
 
-/* 때리기 · 칭찬하기 (office.js fxRun): two small buttons at a worker seat's top right, always shown, and the play's parts */
+/* 때리기 · 칭찬하기 (office.js fxRun): two small round buttons at a seat's top right (the room's plate is in the middle), always shown, and the play's parts */
 .dwrap .hbtns{position:absolute;top:8px;right:8px;z-index:3;display:flex;gap:4px}
 .noplay .hbtns{display:none!important}
-.dwrap .hbtns button{height:24px;padding:0 8px;border:1px solid var(--ds-color-border-subtle);border-radius:999px;background:var(--ds-color-bg-base);color:var(--ds-color-text-base);font:inherit;font-size:12px;line-height:22px;cursor:pointer}
+.dwrap .hbtns button{width:26px;height:26px;padding:0;text-align:center;border:1px solid var(--ds-color-border-subtle);border-radius:999px;background:var(--ds-color-bg-base);color:var(--ds-color-text-base);font:inherit;font-size:13px;line-height:24px;cursor:pointer}
 .dwrap .hbtns button:hover{border-color:var(--ds-color-border-strong)}
 .dwrap .hbtns button:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
-.hcry,.hjoy,.hfl,.hht text{opacity:0}
-.hit-cry .hcry,.hit-joy .hjoy{opacity:1}
-.hbody,.hdesk,.hmon,.hfl{transform-box:view-box}
-.hbody{transform-origin:110px 108px}.hdesk{transform-origin:4px 120px}.hmon{transform-origin:72px 100px}
-.hfl.r{transform-origin:131px 96px}.hfl.l{transform-origin:89px 96px}
-.hht text{transform-box:fill-box;transform-origin:center}
-.hit-cry .hst{stroke-dasharray:3 2;animation:hflow .45s linear infinite}
-.hit-cry .htd{animation:hdrop .7s ease-in infinite}.hit-cry .htd+.htd{animation-delay:.35s}
-@keyframes hflow{to{stroke-dashoffset:-5}}
-@keyframes hdrop{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
-.hsay{position:absolute;left:50%;top:40px;transform:translateX(-50%);z-index:4;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-subtle);border-radius:10px;padding:2px 10px;font-size:12.5px;line-height:20px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.08);opacity:0;transition:opacity .15s;pointer-events:none}
-.hsay.on{opacity:1}
-.hpow{position:absolute;left:58%;top:64px;z-index:4;font-size:40px;pointer-events:none;opacity:0}
-@media (prefers-reduced-motion:reduce){.hit-cry .hst,.hit-cry .htd{animation:none}.hit-cry .htd{opacity:1}}
-.hlow{display:none}.hit-on .hlow{display:inline}
-
-/* 팀장: headset flies off on 때리기 */
-.hhs{opacity:0;transform-box:view-box;transform-origin:110px 62px}.hit-on .hhs{opacity:1}
-.seat.lead .hmon{transform-origin:60px 100px}.seat.lead .hdesk{transform-origin:-10px 120px}
-
-/* ---------- floors (office.js drawFloors · renderFloor): one tab per Orca worktree above the canvas, user 12-23 4A.
-   The lead's floor draws as before; another floor has no 사장 desk, 서류함 or 확인할 것 (those are the lead's cards). */
-.ftabs{flex:none;display:flex;gap:6px;padding:8px 16px;overflow-x:auto;border-bottom:1px solid var(--ds-color-border-subtle);background:var(--ds-color-bg-base)}
-.ftabs[hidden]{display:none}
-.ftab{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:6px;align-items:center;max-width:280px;padding:4px 10px;border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);background:var(--ds-color-surface-overlay);font:inherit;font-size:13px;line-height:18px;color:var(--ds-color-text-base);text-align:left;cursor:pointer}
-/* the project name (Orca sidebar group) before its worktrees' tabs */
-.fproj{flex:none;align-self:center;margin-left:6px;font-size:12px;font-weight:700;color:var(--ds-color-text-subtle);white-space:nowrap}
-.fproj:first-child{margin-left:0}
-.ftab:hover{background:var(--ds-color-fill-subtle-hover)}
-.ftab:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px}
-.ftab.on{border-color:var(--ds-color-fill-strong);box-shadow:inset 0 0 0 1px var(--ds-color-fill-strong);font-weight:600;color:var(--ds-color-text-strong)}
-.ftab .fn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ftab small{grid-column:2;font-size:12px;line-height:16px;font-weight:400;color:var(--ds-color-text-subtle);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.fdot{width:8px;height:8px;border-radius:50%;background:var(--ds-color-neutral-400)}
-.fdot.w{background:#2fb344}.fdot.q{background:#f59f00}
-body.ofl .todo,body.ofl svg.deps{display:none}
-.floor .desk.seat.fseat{cursor:default}
-.floor .desk.seat.lead.empty{justify-content:center;gap:4px;border-style:dashed;border-color:var(--ds-color-border-strong);background:color-mix(in srgb,var(--ds-color-surface-overlay) 75%,transparent)}
-.floor .desk.seat.lead.empty .role{font-weight:600;color:var(--ds-color-text-subtle)}
-.shelf{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;max-width:1240px;margin-top:72px;font-size:12px;line-height:16px}
-.shelf:empty{display:none}
-.shelf .sh-h{font-weight:600;color:var(--ds-color-text-subtle);padding:2px 10px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-surface-overlay)}
-.shelf .sh-i{padding:2px 8px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-subtle);color:var(--ds-color-text-base);white-space:nowrap}
-.shelf .sh-i.off{color:var(--ds-color-text-subtlest);border-style:dashed}
+/* the play itself (play.js): the word sits under the name plate and the number, over the monitor's top; play.js sets its right edge */
+.fxsay{position:absolute;right:calc(100% - 128px);top:41px;z-index:4;padding:2px 8px;border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);background:var(--ds-color-surface-overlay);color:var(--ds-color-text-strong);font-size:12px;line-height:18px;font-weight:500;white-space:nowrap;opacity:0;pointer-events:none}
+.fxsay.on{opacity:1}
+.fxsay::after{content:"";position:absolute;right:10px;bottom:-4px;width:6px;height:6px;border:solid var(--ds-color-border-base);border-width:0 1px 1px 0;background:inherit;transform:rotate(45deg)}
+/* what comes down in front of the room: over its name plate and marks, cut at the card's own edge */
+.fxtop{position:absolute;inset:0;z-index:5;overflow:hidden;border-radius:inherit;pointer-events:none}
+.floor .desk.seat .fxtop svg{position:absolute;margin:0}
+.desk .fxf image{filter:none!important}
+/* the one penguin (penguin.js). On a dark card a thin light line goes round it, at the desk, in a play and on foot alike */
+html[data-theme="dark"] :is(.desk .pg,.walker .pg){filter:drop-shadow(0 0 2.7px var(--ds-color-neutral-300))} /* the penguin is drawn at .37 */
+html[data-theme="dark"] .fxh{filter:drop-shadow(0 0 1px var(--ds-color-neutral-300))}
+.pg-work .pg-w{animation:pgtype .36s ease-in-out infinite alternate}.pg-work .pg-w.r{animation-delay:-.36s}
+.pg-rest .pg,.pg-check .pg-lens,.pg-check .pg-w.l{animation:pgbreathe 1.8s ease-in-out infinite alternate}
+.pg-hand .pg-w.r{transform-origin:48px 183px;animation:pgwave .5s ease-in-out infinite alternate}
+@keyframes pgtype{from{translate:0 -2.5px}to{translate:0 2.5px}}
+@keyframes pgbreathe{from{translate:0 0}to{translate:0 2.5px}}
+@keyframes pgwave{from{rotate:3deg}to{rotate:-5deg}}
+.igh.out .pg{transform-origin:0 303px;animation:pgstep .34s ease-in-out infinite alternate}
+@keyframes pgstep{from{rotate:-4deg}to{rotate:4deg}}
+@media (prefers-reduced-motion:reduce){.pg,.pg *{animation:none!important}}
 /* the sky's line (sky.js BoardSky.chip): place, sunrise, sunset and the moon, small at the top right, left of the zoom box (the bottom left covered the cards) */
 .skychip{position:absolute;right:236px;top:22px;z-index:3;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--ds-color-surface-overlay) 85%,transparent);font-size:12px;line-height:20px;color:var(--ds-color-text-subtle);pointer-events:none;white-space:nowrap}
 .skychip:empty{display:none}
+
+/* ---------- rooms (office.js roomScene): every worktree an igloo, the worker inside, its helpers beside it ---------- */
+:root{--ig-snow:#F4F8FC;--ig-seam:#C9D6E3;--ig-in:#DDE5EE;--ig-in-on:#FFF8E8;--ig-glow:#FFD266;--ig-foot:#CFDCE8;--ig-shadow:rgba(120,150,180,.18);--ig-door:#C9DBEA;
+  --ig-plate:#EBD5A9;--ig-plate-line:#C9A66B;--ig-plate-ink:#4A3415;--ig-ice:#EEF5FB;--ig-ice-edge:#C3D8EA;--board-ground:url("art/antarctica/light-ig.svg")}
+html[data-theme="dark"]{--ig-snow:#3A4553;--ig-seam:#56667A;--ig-in:#1E2630;--ig-in-on:#3A3122;--ig-glow:#F5B83E;--ig-foot:#4B5A6C;--ig-shadow:rgba(0,0,0,.35);--ig-door:#0F161E;
+  --ig-plate:#6B5536;--ig-plate-line:#8E7248;--ig-plate-ink:#F6E7C8;--ig-ice:#243140;--ig-ice-edge:#3B4F66;--board-ground:url("art/antarctica/dark-ig.svg")}
+.igl .ig-snow{fill:var(--ig-snow);stroke:var(--ig-seam);stroke-width:1.2}
+.igl .ig-seam{stroke:var(--ig-seam);stroke-width:1.2;fill:none}
+.igl .ig-in{fill:var(--ig-in)}
+.igl.on .ig-in{fill:var(--ig-in-on)}
+.igl .ig-glow{fill:var(--ig-glow);opacity:.22;filter:blur(10px)}
+html[data-theme="dark"] .igl .ig-glow{opacity:.34}
+.igl .ig-foot{stroke:var(--ig-foot);stroke-width:3;stroke-linecap:round}
+.ig-shadow{fill:var(--ig-shadow)}
+.ig-door{fill:var(--ig-door)}
+.ig-trail{fill:none;stroke:var(--ds-color-text-subtlest);stroke-width:1.3;stroke-dasharray:2 3;stroke-linecap:round}
+.ig-sheet{fill:var(--of-paper);stroke:var(--of-paper-line);stroke-width:.8}
+.floor .team .desk.seat svg.igscene,.front .desk.lead svg.igscene,.floor .desk.seat.iroom svg.igscene{width:260px;height:150px;margin:-14px 0 -6px}
+.front .desk.lead{width:304px}
+.front .desk.lead svg.igscene{margin:-20px 0 10px}
+.floor .desk.seat svg.igscene svg.igh{overflow:hidden;width:auto;height:auto;margin:0}
+/* a helper that is done walks out of the door */
+.igscene svg.igh.out>*{animation:igleave 2.4s ease-in-out infinite}
+@keyframes igleave{0%{transform:translateX(-30px)}60%,100%{transform:translateX(20px)}}
+/* a machine left on: a grey box, a turning wheel and a blinking light */
+.igm .igm-b{fill:#6B7686;stroke:#4D5765;stroke-width:1}
+html[data-theme="dark"] .igm .igm-b{fill:#8994A3;stroke:#B4BDC9}
+.igm .igm-v{stroke:#9AA5B3;stroke-width:1.2;stroke-linecap:round}
+.igm .igm-g{fill:none;stroke:#E5E9EF;stroke-width:2.6;stroke-dasharray:2.2 1.4;animation:igspin 3s linear infinite}
+.igm .igm-h{fill:#E5E9EF}
+.igm .igm-l{fill:#4ADE80;animation:mchb 1.6s steps(1) infinite}
+.igm .igm-c{fill:none;stroke:#4D5765;stroke-width:1.6;stroke-linecap:round}
+@keyframes igspin{to{transform:rotate(360deg)}}
+@keyframes mchb{50%{opacity:.25}}
+.igmh{position:absolute;z-index:3;width:24px;height:30px;cursor:help}
+.igml{position:absolute;z-index:3;padding:0 4px;border-radius:4px;background:var(--ds-color-surface-overlay);font-size:11px;line-height:14px;white-space:nowrap;color:var(--ds-color-text-subtlest);pointer-events:none}
+/* the room's name on a small wooden plate at the top of the card */
+.plate{position:absolute;z-index:3;left:50%;top:8px;transform:translateX(-50%);display:block;max-width:140px;height:24px;padding:0 10px;box-sizing:border-box;
+  border:1px solid var(--ig-plate-line);border-radius:6px;background:var(--ig-plate);color:var(--ig-plate-ink);font-size:12px;line-height:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.plate i{display:inline-block;vertical-align:middle;width:6px;height:6px;margin:-2px 6px 0 0;border-radius:50%;background:var(--ig-plate-line)}
+.front .desk.lead .plate{top:6px}
+/* a guest (another session in the room) is bigger than a helper; resting it is faded and its tag says 「쉬는 세션」 */
+.igh.guest.rest{opacity:.55}
+.igtag.guest{max-width:72px;transform:translateX(-100%)}
+.igtag.guest.wide{max-width:120px}
+.floor .desk.seat .memo{z-index:4}
+/* a helper's tag: one line right under it, cut when long, the whole on hover */
+.igtag{position:absolute;z-index:3;transform:translateX(-50%);max-width:60px;padding:2px 6px;box-sizing:border-box;border:1px solid var(--ds-color-border-base);border-radius:8px;
+  background:var(--ds-color-surface-overlay);font-size:11.5px;line-height:14px;font-weight:500;color:var(--ds-color-text-base);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+/* the one walking out: its tag ends at the door's right edge, so it stays inside the card */
+.igtag.out{transform:translateX(-100%);max-width:74px;color:var(--ds-color-text-subtle)}
+.igtag.more{max-width:none;pointer-events:none}
+/* the room that waits for the person: an orange edge and a 「확인할 것」 mark, first to the eye */
+.floor .desk.seat.igwait{border:2px solid var(--ds-color-border-warning,#F59E0B);box-shadow:0 0 0 4px color-mix(in srgb,var(--ds-color-border-warning,#F59E0B) 22%,transparent)}
+.igbadge{position:absolute;z-index:4;right:14px;top:44px;height:24px;padding:0 10px;border-radius:12px;background:var(--ds-color-bg-warning-bold,#F59E0B);color:#fff;font-size:13px;line-height:24px;font-weight:700}
+html[data-theme="dark"] .igbadge{color:#1F1300}
+/* under the picture: the owner, then each card: title, its sentence, then the time and the fixes on their own line */
+.dwrap.wk .jobs{padding-top:160px}
+.jobs .who{display:block;padding:0 12px 6px;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-base)}
+.job .s,.job .t{word-break:keep-all}
+.job .t,.job.on .s{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.job .s{color:var(--ds-color-text-subtle)}
+.job .s2{display:block;margin-top:2px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtlest)}
+.job .s2 .wkt::before{content:none}
+.job .s2 .prl{white-space:nowrap}
+.job .s2 .wkt:not(:empty)+.prl::before{content:" · "}
+/* the step names stay on one line each (「병합 대기」), a little tighter than the segments */
+.job .stn{font-size:10.5px;letter-spacing:-.02em}
+.job .stn span{overflow:visible}
+/* zoomed out under 60 %: the steps and the tags go (their room stays, so no card moves), the card's number · title ·
+   state grow over the same box */
+.job .jf{display:none}
+html.far .job .pg,html.far .igtag,html.far .igml,html.far .job .s2,html.far .job .t,html.far .job .s{visibility:hidden}
+html.far .floor .desk.seat .name .no,html.far .job.on .n{transform:scale(1.35);transform-origin:left top}
+html.far .igbadge{transform:scale(1.35);transform-origin:right top}
+html.far .plate{transform:translateX(-50%) scale(1.25);transform-origin:center top}
+/* zoomed out the cards of one row are as tall as the tallest, so no card ends higher than its neighbour */
+html.far .team .dwrap{align-self:stretch}
+html.far .dwrap.wk .jobs{min-height:100%;box-sizing:border-box}
+html.far .team .dwrap>.iroom{height:100%;box-sizing:border-box}
+html.far .job .jf{display:flex;position:absolute;left:16px;right:16px;top:186px;bottom:12px;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;word-break:keep-all}
+html.far .job .jft{font-size:22px;line-height:28px;font-weight:700;color:var(--ds-color-text-strong);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+html.far .job .jfs{font-size:18px;line-height:24px;color:var(--ds-color-text-base);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* 빈방: one pile right of the lead (the 서류함 is left), its list under it with the last row half showing when there are more */
+.emptyzone{position:absolute;left:calc(100% + 48px);bottom:0;display:flex;flex-direction:column;align-items:center}
+.emptyzone:empty{display:none}
+.floor .desk.seat.epile{width:200px;padding:20px 16px 16px;gap:0;align-items:center}
+.floor .desk.seat.epile svg{width:150px;height:96px;margin:0 0 8px}
+.floor .desk.seat.epile .tl{margin-top:4px;font-size:13px}
+.elist{position:absolute;z-index:6;top:calc(100% + 8px);left:50%;transform:translateX(-50%);width:340px;max-height:368px;overflow:auto;padding:8px 0;text-align:left;
+  background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-150);box-shadow:0 8px 24px rgba(15,23,42,.12)}
+.elist[hidden]{display:none}
+.elist .eh{padding:8px 16px}
+.elist .eh b{font-size:16px;line-height:24px;color:var(--ds-color-text-strong)}
+.elist .eg{padding:4px 0 8px;border-top:1px solid var(--ds-color-border-subtle)}
+.elist .egh{padding:8px 16px 4px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
+.elist .egh b{font-weight:600;color:var(--ds-color-text-base)}
+.elist .er{display:flex;align-items:center;gap:8px;padding:6px 16px;font-size:14px;line-height:20px;color:var(--ds-color-text-base)}
+.elist .er .ern{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.elist .er .bd{flex:none;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:var(--ds-shape-radius-075);font-size:12px;background:var(--ds-color-bg-brand-subtle);color:var(--ds-color-text-brand)}
+/* other projects: under a heading at the top right, folded islands one line each; an opened one stands beside the floor
+   without pushing the rooms */
+.isles{position:absolute;top:150px;right:64px;display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.isles:empty{display:none}
+.isles .ihead{padding-right:6px;font-size:13px;line-height:18px;font-weight:600;color:var(--ds-color-text-base);text-align:right}
+.floor.isle-open .isles{right:-300px;width:336px;align-items:stretch;gap:16px}
+.floor.isle-open .isles .ihead{text-align:left}
+.isle{padding:16px 16px 20px;border-radius:44px 56px 48px 40px/40px 44px 56px 48px;background:var(--ig-ice);box-shadow:0 8px 0 var(--ig-ice-edge),0 10px 24px var(--ig-shadow)}
+.isle.fold{display:flex;align-items:center;gap:10px;padding:10px 18px 10px 12px;border:0;border-radius:28px 34px 30px 26px/24px 28px 32px 28px;font:inherit;text-align:left;color:inherit;cursor:pointer}
+.isle.fold:hover{box-shadow:0 8px 0 var(--ig-ice-edge),0 10px 24px var(--ig-shadow),inset 0 0 0 1px var(--ds-color-border-strong)}
+.isle.fold:focus-visible,.isle .ifold:focus-visible,.floor .desk.seat.epile:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px}
+.isle.fold .iglm svg{display:block;width:44px;height:23px}
+.isle.fold .ix{display:flex;flex-direction:column}
+.isle.fold .ix b,.isle .ih b{font-size:14px;line-height:20px;color:var(--ds-color-text-strong)}
+.isle .ih b{font-size:16px;line-height:24px}
+.isle.fold .ix span,.isle .ih span{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
+.isle .ih{display:flex;align-items:baseline;gap:8px;padding:4px 8px 12px}
+.isle .ifold{margin-left:auto;height:28px;padding:0 10px;border:1px solid var(--ds-color-border-base);border-radius:8px;background:var(--ds-color-surface-overlay);font:inherit;font-size:13px;color:var(--ds-color-text-base);cursor:pointer}
+.irooms{display:grid;grid-template-columns:1fr;gap:16px}
+/* a room with a window open and no card: the same card, nothing to press */
+.floor .desk.seat.iroom{width:304px;padding:24px 12px 16px;gap:0;align-items:center;cursor:default}
+.floor .desk.seat.iroom:hover{border-color:var(--ds-color-border-subtle)}
+.iroom .iw{margin-bottom:2px;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-base)}
+.iroom .it{font-size:15px;line-height:22px;font-weight:600;color:var(--ds-color-text-strong);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.iroom .is{margin-top:4px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
+.iempty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:8px;font-size:13px;color:var(--ds-color-text-subtle)}
+.iempty svg{width:96px;height:62px}
+/* nothing moves when motion is reduced, or while the office is out of sight (office.js look) */
+@media (prefers-reduced-motion:reduce){.igscene svg.igh.out>*,.igm .igm-g,.igm .igm-l{animation:none}}
+html.away *{animation-play-state:paused!important}

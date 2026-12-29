@@ -1,7 +1,7 @@
 {
- "about": "Our own plain Adelie-like penguins (made for this board with codex-imagegen), front view, cut at the belly. The office uses them when art/local/manifest.json is absent; ?art=0 shows the old drawings.",
+ "about": "Penguins of the office. Used when art/local/manifest.json is absent; ?art=0 leaves the rooms empty. rig: the office draws the members with penguin.js; <stem>-work.png is the same penguin for small faces elsewhere.",
  "workers": ["p1", "p2", "p3", "p4", "p5"],
- "walk": "-walk.webp",
+ "rig": true,
  "boss": "boss",
  "lead": "lead"
 }
