@@ -411,12 +411,13 @@ function render(){if(HIT){HITRE=1;return}document.body.classList.toggle("noplay"
   // the user's word newer than the lead's last answer: the bubble says it is being answered, not the old answer
   var wait=um&&(!lm||um.m.at>lm.m.at)&&now-Date.parse(um.m.at)<30*60e3;if(wait)busy=true;
   // helpers inside the lead's own session (a critic, a reviewer) have no card of their own: named under its seat while they run and for 10 minutes after
-  var hp=helpers();if(hp.some(function(x){return x.run}))busy=true;
+  var hp=helpers(),mc=machines();if(hp.some(function(x){return x.run}))busy=true;
   // 팀장: the last answer beside the seat (fading after 10 minutes, gone after an hour), or 「답 쓰는 중」
   var lb=wait?roomOpen(0)||roomOpen(um.no)?"":bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc((/[가-힣]/.test(liveNow()||"")?liveNow():"")||"사장 말을 읽고 답을 쓰는 중")+'</span>',cls:"typing",keep:true}):
     lm&&now-Date.parse(lm.m.at)<BUB_GONE&&!wasRead(lm.no,lm.m.at)&&lm.m.at>chatLS("chatSeenAll","")?bubble({who:"팀장",at:lm.m.at,no:lm.no,html:esc(clean(lm.m.subject))}):"";
   $("leadzone").innerHTML='<div class="dwrap">'+lb+'<button type="button" class="desk seat lead'+(leadSel()?" sel":"")+'" data-lead="1"'+(leadSel()?' aria-current="true"':'')+' aria-label="팀장 자리">'+
-    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span>'+hp.slice(0,3).map(function(t){return '<span class="hp'+(t.run?" run":"")+'">'+helperPic(t)+'<span class="hx"><b>'+esc(t.t)+'</b><i>도우미 · '+(t.run?"하는 중":"끝남")+'</i></span></span>'}).join("")+(hp.length>3?'<span class="hp">외 '+(hp.length-3)+'</span>':'')+'</button>'+(ART&&ART.lead?FXBTN:"")+'</div>';
+    leadSvg(busy)+'<span class="role">팀장</span><span class="tl">'+(wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중")+'</span>'+hp.slice(0,3).map(function(t){return '<span class="hp'+(t.run?" run":"")+'">'+helperPic(t)+'<span class="hx"><b>'+esc(t.t)+'</b><i>부른 도우미 · '+(t.run?"하는 중":"끝남")+'</i></span></span>'}).join("")+(hp.length>3?'<span class="hp">외 '+(hp.length-3)+'</span>':'')+
+    mc.slice(0,3).map(function(t){return '<span class="mc">'+MACHINE+'<span class="hx"><b>'+esc(t)+'</b><i>켜 둔 기계 · 도는 중</i></span></span>'}).join("")+(mc.length>3?'<span class="mc">'+MACHINE+'<span class="hx"><i>켜 둔 기계 외 '+(mc.length-3)+'</i></span></span>':'')+'</button>'+(ART&&ART.lead?FXBTN:"")+'</div>';
   // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
   var live=seats(ds.filter(function(d){return !d.over})),over=ds.filter(function(d){return d.over}).map(function(d){return {one:d}});
   var L=layers(live),h="",mid=Math.max(0,Math.floor((over.length-L.cols)/2)); // many finished desks widen the grid: the working ones stay under the lead
@@ -706,10 +707,13 @@ function liveNow(){return !DEMO&&LIVE&&LIVE.ok&&!LIVE.done?String(LIVE.now||"작
 function helperPic(t){var w=ART&&ART.workers||[];if(!w.length)return "";var n=0;for(var i=0;i<t.t.length;i++)n=(n*31+t.t.charCodeAt(i))>>>0;
   return '<img src="'+esc((ART.base||"art/penguin/")+w[n%w.length]+(t.run?"-check":"-rest")+(RM.matches?".png":".gif"))+'" alt="" width="72" height="72">'}
 function helpers(){return DEMO||!LIVE||!LIVE.ok?[]:(LIVE.subagents||[]).filter(function(a){return a.run||a.ago<600}).map(function(a){return {t:String(a.desc||a.type||"작업").slice(0,40),run:a.run}})}
+// commands the lead left running (a server, a wait for a check): machines, not penguins; nobody thinks in them
+function machines(){return DEMO||!LIVE||!LIVE.ok?[]:(LIVE.machines||[]).map(function(a){return String(a.desc||"명령 실행").slice(0,40)})}
+var MACHINE='<svg class="mch" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><rect x="4" y="6" width="24" height="9" rx="2.5"/><rect x="4" y="17" width="24" height="9" rx="2.5"/><path d="M14 10.5h10M14 21.5h10"/><circle cx="9" cy="10.5" r="1.75"/><circle cx="9" cy="21.5" r="1.75"/></svg>';
 // every 3 seconds while an answer is being written, every 12 otherwise (helpers go on after the lead's answer)
 var LTICK=0;
 function pollLive(){if(DEMO||document.hidden)return;var um=leadMail(/^사용자 → 팀장/),lm=leadMail();if(LIVE&&!(um&&(!lm||um.m.at>lm.m.at))&&++LTICK%4)return;
-  getJSON("lead-live").then(function(j){var sig=function(){return liveNow()+"|"+JSON.stringify(helpers())},a=sig();LIVE=j;if(sig()!==a&&D)render()})}
+  getJSON("lead-live").then(function(j){var sig=function(){return liveNow()+"|"+JSON.stringify([helpers(),machines()])},a=sig();LIVE=j;if(sig()!==a&&D)render()})}
 setInterval(pollLive,3000);
 // each working member's session the same way (GET /worker-live?d=<dispatch>): the desk shows what it is doing now
 var WKL={};

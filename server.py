@@ -1665,6 +1665,53 @@ def subagents_of(f):
     return out[:6]
 
 
+MACHINES = {}  # transcript → {"pos": read up to here, "run": {tool use id: [what, start, end at the latest]}}
+MACHINE_BACK = 64 * 1024 * 1024
+
+
+def machines_of(f):
+    """Commands this session left running in the background (a server, a wait for a check): what each does and since when.
+    Read on from the last place; one ends with its task notification, or at its own time limit (a restart tells nothing)."""
+    ep = lambda t: datetime.datetime.strptime(t[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone.utc).timestamp()
+    try:
+        with LOCK:
+            size = os.path.getsize(f)
+            m = MACHINES.get(f)
+            if not m or m["pos"] > size:
+                m = MACHINES[f] = {"pos": max(0, size - MACHINE_BACK), "run": {}}
+            with open(f, "rb") as fh:
+                fh.seek(m["pos"])
+                data = fh.read()
+            data = data[:data.rfind(b"\n") + 1]
+            m["pos"] += len(data)
+            for l in data.split(b"\n"):
+                begun, over = b'"run_in_background"' in l, b"<tool-use-id>" in l
+                if not (begun or over) or b'"type":"api-request' in l[:80]:
+                    continue
+                try:
+                    r = json.loads(l)
+                except ValueError:
+                    continue
+                c = (r.get("message") or {}).get("content")
+                if r.get("type") == "assistant" and isinstance(c, list):
+                    for x in c:
+                        i = x.get("input") if isinstance(x, dict) and x.get("type") == "tool_use" and x.get("name") == "Bash" else None
+                        if i and i.get("run_in_background") is True:
+                            t = ep(r["timestamp"])
+                            m["run"][x["id"]] = [str(i.get("description") or "명령 실행")[:80], t, t + min(float(i.get("timeout") or 1800000) / 1000, 7200)]
+                elif r.get("type") in ("user", "queue-operation"):
+                    s = l.decode("utf-8", "replace")
+                    for n in re.findall(r"<task-notification>.*?</task-notification>", s, re.S):
+                        k = re.search(r"<tool-use-id>([^<]+)<", n)
+                        if k and "<status>" in n:
+                            m["run"].pop(k.group(1), None)
+            now = time.time()
+            m["run"] = {k: v for k, v in m["run"].items() if v[2] > now}
+            return [{"desc": v[0], "ago": int(now - v[1])} for v in sorted(m["run"].values(), key=lambda v: v[1])][:6]
+    except Exception:
+        return []
+
+
 def lead_parse(lines):
     rows = []
     for ln in lines:
@@ -1794,7 +1841,7 @@ def lead_live():
     r = live_of(f) if f else None
     if not r:
         return {"ok": False}, []
-    return dict(r[0], subagents=subagents_of(f)), r[1]
+    return dict(r[0], subagents=subagents_of(f), machines=machines_of(f)), r[1]
 
 
 # ---------- a worker's live progress (GET /worker-live?d=<dispatch>) ----------

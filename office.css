@@ -522,3 +522,11 @@ body.ofl .todo,body.ofl svg.deps{display:none}
 .floor .desk.seat .hx{display:flex;flex-direction:column;gap:2px;min-width:0}
 .floor .desk.seat .hx b{font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
 .floor .desk.seat .hx i{font-size:13px;line-height:18px;font-style:normal;color:var(--ds-color-text-subtle)}
+/* a machine left running: no fill and no penguin, a small box with lights */
+.floor .desk.seat .mc{display:flex;align-items:center;gap:12px;box-sizing:border-box;width:calc(100% - 24px);margin:8px 12px 0;padding:6px 12px;border:1px dashed var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);text-align:left}
+.floor .desk.seat .mc b{font-weight:500}
+.floor .desk.seat svg.mch{flex:none;width:32px;height:32px;margin:0 18px 0 17px;fill:none;stroke:var(--ds-color-text-subtle);stroke-width:1.5;stroke-linecap:round}
+.mch circle{fill:var(--ds-color-text-success,#1f9d55);stroke:none;animation:mchb 1.6s steps(1) infinite}
+.mch circle+circle{animation-delay:.8s}
+@keyframes mchb{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.mch circle{animation:none}}
