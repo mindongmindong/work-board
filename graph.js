@@ -1,4 +1,4 @@
-// graph view (할 일마다 한 줄: 접수 → 조사 → 고치기 → 검사 → 병합 대기 → PR → 가지 → 배포 환경), shared by index.html and graph.html
+// graph view (할 일마다 한 줄: 접수 → 조사 → 고치기 → 검사 → PR → 가지 → 배포 환경), shared by index.html and graph.html
 var drawGraph=(function(){
 
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -12,7 +12,7 @@ function drawGraph(root,d,L,SG){
   var all=d.items.filter(function(it){return it.state!=="done"&&!BoardKinds.topic(it)});
   function held(it){return !it.answered&&(it.state==="wait"||it.state==="user"||!!it.decide)}
   // a waiting card stays on the step it reached (its phase), otherwise its kind's first step
-  function stepOf(it){var s=BoardKinds.shown(it);return (it.state==="wait"||it.state==="user")&&s.indexOf(it.phase)>0?it.phase:stageOf(it)}
+  function stepOf(it){var s=BoardKinds.shown(it);return (it.state==="wait"||it.state==="user")&&s.indexOf(BoardKinds.phase(it))>0?BoardKinds.phase(it):stageOf(it)}
   var deploys=all.filter(function(it){return it.env}),tasks=all.filter(function(it){return !it.env});
   var prs={};((L&&L.prs)||[]).forEach(function(p){prs[p.id]=p});
   var edges=[],prN=[],brN=[],enN=[],seenB={},seenE={};
@@ -47,7 +47,7 @@ function drawGraph(root,d,L,SG){
       '<div class="s">'+(bad?'<span class="bd warning">'+(it.decide||it.state==="wait"?"결정 기다림":"직접 할 일")+'</span>'+esc(it.decide||it.short||""):esc(who||"맡은 팀원 없음"))+'</div></div>';
     col1+='<div class="sp2">'+STEPS.map(function(s,i){var c=i<cur?"d":i===cur?"c":"",t=h[s];
       var first=i===0,idle=first||BoardKinds.isWait(it,s)||(it.state==="ready"&&i===cur); // waiting steps are not 하는 중; a finished worker waits
-      var sm=i<cur?(t?hm(t):""):i===cur?(bad?"내 차례":first?"시작 전":idle?"기다림":(t?hm(t)+"부터":"하는 중")):"";
+      var sm=i<cur?(t?hm(t):""):i===cur?(bad?"내 차례":first?"시작 전":it.state==="ready"?"팀장 확인 중":idle?"기다림":(t?hm(t)+"부터":"하는 중")):"";
       return '<div class="s '+c+'"'+(i===STEPS.length-1?' data-id="s:'+it.no+'"':'')+'><span class="o"></span><em>'+esc(s)+'</em>'+(sm?'<small'+(i===cur&&bad?' class="h"':'')+'>'+esc(sm)+'</small>':'')+'</div>'}).join("")+
       new Array(Math.max(0,width-STEPS.length)+1).join('<div class="s gap"><span class="o"></span><em>-</em></div>')+'</div>';
     (it.pr||[]).forEach(function(n){edges.push(["s:"+it.no,"p:"+n,cur>=STEPS.length-1?"var(--ds-color-chart-bar-neutral-pressed)":"var(--ds-color-border-base)"])});

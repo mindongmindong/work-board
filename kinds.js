@@ -1,7 +1,7 @@
 // The kinds of work and their steps (kinds.json).
 // server.py reads the same file; this is the page side of its stage_of. A card without "kind" is "code".
 var BoardKinds=(function(){
-var CODE={name:"코드 고침",tag:"",steps:["접수","조사","고치기","검사","병합 대기","합침","끝남"],run:"고치기",wait:["병합 대기"],pr:true};
+var CODE={name:"코드 고침",tag:"",steps:["접수","조사","고치기","검사","합침","끝남"],run:"고치기",wait:[],pr:true};
 var K={code:CODE};
 // where branches land (config.json "envs", passed on in live.json): [{branch, name, waits}]
 var ENVS=[{branch:"develop",name:"dev"},{branch:"release/",name:"staging",waits:true}],SHIP=null;
@@ -45,12 +45,12 @@ function choices(it){var d=String((it&&(it.decide||it.decided))||"").trim();if(!
 // /worker-live "plan"), else the card's kind steps up to the step its worker last reported (phase). {steps:[{text,status}], i (1-based, the step being done), n, now, own}
 // null when there is nothing to go by: a card whose worker has not reported a step is not drawn as being on one
 function progress(it,live){var p=live&&live.plan,own=!!(p&&p.length)&&it.state!=="ready";
-  if(!own){var ks=of(it).steps,cur=it.state==="ready"?stageOf(it):it.phase||it.step,k=ks.indexOf(cur),fin=it.state==="done";if(k<1||it.state==="todo")return null;
+  if(!own){var ks=of(it).steps,cur=it.state==="ready"?stageOf(it):phase(it)||it.step,k=ks.indexOf(cur),fin=it.state==="done";if(k<1||it.state==="todo")return null;
     p=ks.map(function(t,j){return {text:t,status:fin||j<k?"completed":j===k?"in_progress":"pending"}})}
   var at=-1;p.forEach(function(s,j){if(at<0&&s.status==="in_progress")at=j});
   if(at<0){at=p.filter(function(s){return s.status==="completed"}).length;if(at>=p.length)at=p.length-1}
   return {steps:p,i:at+1,n:p.length,now:(p[at]||{}).text||"",own:own}}
-// a longer step name gets a wider segment, so 「병합 대기」 does not run into the next name on a card with eight steps
+// a longer step name gets a wider segment, so a long one does not run into the next name on a card with eight steps
 function stepW(t){return Math.max(2,String(t).length)}
 // every step's name under its own segment of the bar, the current one dark and the rest gray (user 12-23, not a bare 「2/8」); a worker's own plan has long lines, so there it starts (or ends, past the middle) at the segment
 function stepLabel(pg){var a=(pg.i-1)/pg.n*100,b=pg.i/pg.n*100,t=String(pg.now||"").replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]});
@@ -72,17 +72,16 @@ function shipRe(){return SHIP||(SHIP=new RegExp("(?:^|[·,.→]\\s*)(?:"+["운�
 function of(it){return K[(it&&it.kind)||"code"]||K.code||CODE}
 // merged or deployed (server.py SHIPPED): only kinds that go through a PR
 function shipped(it){return it.state==="run"&&of(it).pr&&shipRe().test(it.short||"")}
-// the step a card is at: done = last, ready = 병합 대기 (or the step before the last), a PR kind past its merge = 합침,
-// run = its phase when that is one of its kind's own working steps, otherwise the kind's "run" step; anything else = the first step
-function stageOf(it){var k=of(it),s=k.steps,last=s[s.length-1];
+// a card's own step. 「병합 대기」 is no step any more: a card that still carries it is at 검사, the last one before its merge
+function phase(it){return it.phase==="병합 대기"?"검사":it.phase}
+// the step a card is at: done = last, a PR kind past its merge = 합침,
+// run and ready (its worker ended, the lead looks at it: 「팀장 확인 중」, user 12-29) = its phase when that is one of its kind's own working steps, otherwise the kind's "run" step; anything else = the first step
+function stageOf(it){var k=of(it),s=k.steps,last=s[s.length-1],ph=phase(it);
   if(it.state==="done")return last;
-  // waiting for the person at an earlier step (허락), not at the last one
-  if(it.state==="ready"&&k.wait.indexOf(it.phase)>=0&&it.phase!=="병합 대기")return it.phase;
-  if(it.state==="ready")return s.indexOf("병합 대기")>=0?"병합 대기":s[s.length-2];
   if(shipped(it))return s.indexOf("합침")>=0?"합침":last; // a kind without 합침 ends at its merge
-  if(it.state==="run")return (s.indexOf(it.phase)>0&&it.phase!==last&&it.phase!=="병합 대기"&&it.phase!=="합침")?it.phase:k.run;
+  if(it.state==="run"||it.state==="ready")return (s.indexOf(ph)>0&&ph!==last&&ph!=="합침")?ph:k.run;
   return s[0]}
-// the steps the graph draws on a card's line: a PR kind stops at 병합 대기 (합침 goes on to the PR column), done cards are not drawn
+// the steps the graph draws on a card's line: a PR kind stops at 검사 (합침 goes on to the PR column), done cards are not drawn
 function shown(it){var k=of(it);return k.steps.filter(function(x){return x!=="끝남"&&x!=="합침"})}
 // a lone id written as a string (not a list) still counts as one
 function ids(x){return x==null||x===""?[]:Array.isArray(x)?x:[x]}
@@ -104,11 +103,11 @@ function topic(it){return !!(it&&it.kind&&K[it.kind]&&K[it.kind].topic)}
 var WT={};
 function worked(no){var w=WT[no];if(!w)return "";var m=Math.floor(((w.sec||0)+(w.on?Math.max(0,(Date.now()-Date.parse(w.on))/1000):0))/60),h=Math.floor(m/60);
   return "작업 "+(h?h+"시간"+(m%60?" "+m%60+"분":""):m?m+"분":"1분 미만")}
-function workedHtml(no){return '<span class="wkt" data-wkt="'+(+no)+'" title="팀원이 일한 시간입니다. 답이나 병합을 기다린 시간은 빼고 셉니다.">'+worked(no)+'</span>'}
+function workedHtml(no){return '<span class="wkt" data-wkt="'+(+no)+'" title="팀원이 일한 시간입니다. 답이나 확인을 기다린 시간은 빼고 셉니다.">'+worked(no)+'</span>'}
 function wktDraw(){[].forEach.call(document.querySelectorAll("[data-wkt]"),function(x){var v=worked(x.getAttribute("data-wkt"));if(x.textContent!==v)x.textContent=v})}
 function wktLoad(){if(!document.hidden)fetch("worktime.json?"+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(j){if(j){WT=j;wktDraw()}}).catch(function(){})}
 if(typeof document!=="undefined"){wktLoad();setInterval(wktLoad,15000)}
-return {stepLabel:stepLabel,stepW:stepW,worked:worked,workedHtml:workedHtml,choices:choices,progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
+return {stepLabel:stepLabel,stepW:stepW,worked:worked,workedHtml:workedHtml,choices:choices,progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,phase:phase,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
 // any link on a board page that names a file on this Mac (cards, the 서류함, links inside the talk) is pointed at the
 // board's /file/ before the click goes on, and opens in a new tab (the browser refuses file:// from an http page
 // without a word); the page's own click handling (read marks) still runs

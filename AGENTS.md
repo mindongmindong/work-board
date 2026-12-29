@@ -46,15 +46,15 @@ redraws within a second. Shape:
 ```
 
 - `no`: unique number, never reused. New cards take the next number. Tell each worker its card number.
-- `state`: `wait` (waiting on the person) · `todo` (not started) · `run` (in progress) · `ready` (worker done, waiting to merge) ·
+- `state`: `wait` (waiting on the person) · `todo` (not started) · `run` (in progress) · `ready` (worker done, the lead looks at it) ·
   `user` (the person must act) · `done`.
 - `kind`: the kind of work; it decides the card's steps. Missing means `code`. The list lives in `kinds.json` (server and pages read it):
 
   | kind | for | steps |
   | --- | --- | --- |
-  | `code` | a code fix through a PR | 접수 → 조사 → 고치기 → 검사 → 병합 대기 → 합침 → 끝남 |
-  | `screen` | a new screen (mock first) | 접수 → 시안 → 허락 → 고치기 → 검사 → 병합 대기 → 합침 → 끝남 |
-  | `tool` | a PR that never deploys (developer tools, scripts, docs, tests) | 접수 → 조사 → 고치기 → 검사 → 병합 대기 → 끝남 |
+  | `code` | a code fix through a PR | 접수 → 조사 → 고치기 → 검사 → 합침 → 끝남 |
+  | `screen` | a new screen (mock first) | 접수 → 시안 → 허락 → 고치기 → 검사 → 합침 → 끝남 |
+  | `tool` | a PR that never deploys (developer tools, scripts, docs, tests) | 접수 → 조사 → 고치기 → 검사 → 끝남 |
   | `branch` | a new screen on someone else's branch: pushed there, never merged by us | 접수 → 시안 → 허락 → 고치기 → 검사 → 푸시 → 끝남 |
   | `branchfix` | a fix on someone else's branch: pushed there, never merged by us | 접수 → 조사 → 고치기 → 검사 → 푸시 → 끝남 |
   | `local` | work outside the repository (no PR) | 접수 → 조사 → 만들기 → 확인 → 끝남 |
@@ -66,11 +66,11 @@ redraws within a second. Shape:
   ones at start (`config.json` `"topics"`, a list of names) and a new one when your answer mark names an unknown topic.
   Do not move, finish or delete them.
 
-  The first step is the card before `run`; `done` is 끝남. `ready` is 병합 대기 (a kind without it: the step before 끝남).
+  The first step is the card before `run`; `done` is 끝남. `ready` keeps the card's step and reads 「팀장 확인 중」.
   Only `code`, `screen` and `tool` follow their PR (a running or passed check puts the card on 검사, a merge on 합침).
   `tool` has no 합침: its merge is the end, so the server sets the card `done` when the PR merges. Choose `tool` when the
   change reaches no environment a person uses (only developers run it); choose `code` when it waits for a deploy.
-- `phase` (only while `run`): one of the card's kind's middle steps. Without it a `run` card sits on its kind's working
+- `phase` (while `run` or `ready`): one of the card's kind's middle steps. Without it a `run` card sits on its kind's working
   step (code 고치기, screen 시안, local 만들기, research 조사, deploy DB). Worker reports set it too.
 - `decide`: non-empty when the person must choose something; write the question and your recommendation (with `options`: the
   question alone). Clear it once decided. Cards with `decide` show in the person's 결정함 (the office's 사장 desk).
@@ -150,7 +150,7 @@ What happens:
 
 - Every report lands on the card's talk and records the worker's last report time.
 - `status` with a tag moves a `run` card to that step.
-- `done` moves a `run` card to `ready` (병합 대기) and tells you (section 3).
+- `done` moves a `run` card to `ready` (「팀장 확인 중」, at the step it was on) and tells you (section 3).
 - `ask` tells you (section 3). Answer the worker in its own window; the board does not carry answers to workers.
 - The worker's name is its worktree folder (or `BOARD_WHO`). A worker that has not reported for `quiet_minutes`
   (config, default 15) shows as resting (「조용함」).

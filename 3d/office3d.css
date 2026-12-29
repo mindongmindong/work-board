@@ -73,8 +73,11 @@ button.o3r:hover{background:var(--ds-color-fill-subtle-hover)}
 
 /* what the 2D seat marks beside the name: a failed check, something to do oneself, a fix waiting to be merged */
 .t3 u{color:var(--ds-color-text-danger);font-weight:600;text-decoration:none}
+/* 팀장 확인 중: in words where the names have room, a short mark where they stand close (the card and the label say it whole) */
+.t3 em.ready{display:none;padding:0 3px;background:var(--ds-color-bg-neutral-subtle);color:var(--ds-color-text-subtle)}
+.o3w.snug .t3.rdy em.ready{display:inline-block}
+.o3w.snug .t3.rdy .j{display:none}
 .t3 em.own{background:var(--ds-color-bg-warning-bold,#F59E0B);color:#1F1300}
-.t3 em.ready{padding:0 3px;background:var(--ds-color-bg-neutral-subtle);color:var(--ds-color-text-subtle)}
 /* who waits for whom */
 .o3x{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
 .o3x path{fill:none;stroke:var(--ds-color-fill-brand);stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 2px #fff)}
@@ -111,8 +114,14 @@ button.o3r:hover{background:var(--ds-color-fill-subtle-hover)}
 .o3c .cs .memo{position:static}
 .o3c .cs .memo b{display:inline;margin-right:4px}
 .o3c .dmk{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
-.o3c .cx{display:flex;flex-direction:column;gap:2px;padding:8px 4px 0;border-top:1px solid var(--ds-color-border-subtle);color:var(--ds-color-text-subtle)}
-.o3c .cx .out{color:var(--ds-color-text-subtlest)}
+.o3c .aides{display:flex;align-self:stretch;width:100%;box-sizing:border-box;margin:4px 0 0;padding:8px 4px 0}
+/* the helpers, one row each like the sessions and the machines; the small penguins stand in the room */
+.o3c .kids{display:flex;flex-direction:column;gap:6px;padding:8px 4px 0;border-top:1px solid var(--ds-color-border-subtle);word-break:keep-all}
+.o3c .kr{display:contents}
+.o3c .kids .kr::before,.o3c .kids .kr::after,.o3c .kids .kr .kid::before{content:none}
+.o3c .kid{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;width:auto;padding:0;border:0;border-radius:0;background:none;text-align:left}
+.o3c .kidp{display:none}
+.o3c :is(.kw,.kt){margin:0;font-size:13px;line-height:18px}
 .o3c .cr{display:flex;justify-content:space-between;gap:12px}
 .o3c .cr b{font-weight:500;color:var(--ds-color-text-strong)}
 

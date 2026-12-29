@@ -1,7 +1,7 @@
 #!/bin/bash
 # Report to the work board from any agent or person (plain mode):
 #   board.sh status <card> "[step] one line"   progress; a [step] tag that the card's kind has moves the card there
-#   board.sh done   <card> "result"            finished: the card moves to 병합 대기 and the lead is told
+#   board.sh done   <card> "result"            finished: the card reads 「팀장 확인 중」 and the lead is told
 #   board.sh ask    <card> "question"          a question for the lead (shown on the card and delivered to the lead)
 #   board.sh doctor                            is everything connected? one line per link (exit 1: a needed one is not)
 #   board.sh lead                              run in the lead's window (orca mode): records it as the lead's

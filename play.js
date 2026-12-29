@@ -10,7 +10,7 @@ var EASE={io:function(x){return x*x*(3-2*x)},in:function(x){return x*x*x},out:fu
   back:function(x){var c=1.9;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)}};
 // value of a track at t: [[time, value, ease into it], …]; a value is a number or a pose
 function at(k,t){if(t<=k[0][0])return k[0][1];for(var i=1;i<k.length;i++)if(t<k[i][0]){var a=k[i-1],b=k[i],q=EASE[b[2]||"io"]((t-a[0])/(b[0]-a[0]));return typeof a[1]==="object"?G.mix(a[1],b[1],q):a[1]+(b[1]-a[1])*q}return k[k.length-1][1]}
-function said(k,t){var v=k[0];for(var i=0;i<k.length;i++)if(t>=k[i][0])v=k[i];return [v[1],v[2]||128]}
+function said(k,t){var v=k[0];for(var i=0;i<k.length;i++)if(t>=k[i][0])v=k[i];return [v[1],v[2]||170]}
 function P(o,p){return Object.assign({},o,p)}
 function el(n,a,p){var e=document.createElementNS(NS,n);for(var k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
 // one cell of a picture sheet, centred on 0,0 (or hung with its line `foot` on 0), cut by a clip path
@@ -35,7 +35,7 @@ function hitPoses(S,look){
     rub=P(press,{sy:.95,hy:18,fy:6,py:1,lid:.5,bt:20,bx:1,by:0,r:2.5,hr:5,drop:10,L:[-72,238,-12,209,0]}),
     tired=P(W,{sy:.96,hy:8,fy:2,py:.6,lid:.36,brow:1,bt:17,r:1.5,hr:3,drop:10}),part=P(tired,{R:[100,216,82,204,0]}),feel=P(tired,{lid:.55,by:2,bt:12,hr:5,R:[98,152,42,112,1]}),A=hat?-9:-6;
   return {end:5000,still:3250,
-    say:[[0,""],[3020,"죄송합니다…",124],[3900,""]],
+    say:[[0,""],[3020,"죄송합니다…",166],[3900,""]],
     pose:[[0,S],[170,S],[270,stiff,"out"],[BLOW-6,stiff],[BLOW,down,"lin"],[LIFT,down],[FREE,pull,"io"],[FREE+45,hurt,"out"],[1420,hurt],[1590,gulp,"out"],[1640,gulp],[1760,sunk,"in"],[1790,sunk],
       [1900,hold,"in"],[1925,hold],[1975,jerk,"out"],[2070,jerk],[2290,press],[2760,press],[2880,let_,"in"],[3040,rub,"out"],[3800,rub],[3940,part],[4100,tired],[4340,tired],[4420,part,"in"],[4510,feel,"out"],[4600,feel],[4690,part],[5000,S]],
     peek:[[2380,0],[2470,.42,"out"],[2580,.42],[2640,0,"in"]],
@@ -51,7 +51,7 @@ function joyPoses(S){var W={y:S.y},up=P(W,{py:-1,hy:-3,L:[-80,230,-50,232,0],R:[
     crouch=P(W,{sx:1.06,sy:.83,hs:.95,hy:2,L:[-94,214,-88,244,0],R:[94,214,88,244,0]}),fly=P(W,{sx:.97,sy:1.05,L:[-90,172,-95,122,0],R:[90,172,95,122,0],ly:4,ry:4,lr:-16,rr:16}),
     flap=P(fly,{L:[-88,176,-110,184,0],R:[88,176,110,184,0]}),land=P(W,{sx:1.08,sy:.84,hs:.95,L:[-98,190,-112,206,0],R:[98,190,112,206,0]}),
     A=P(W,{r:-5,hr:-4,wr:2,x:-3,L:[-90,176,-98,136,0],R:[90,206,100,196,0],ry:-9}),B=P(W,{r:5,hr:4,wr:-2,x:3,L:[-90,206,-100,196,0],R:[90,176,98,136,0],ly:-9}),bow=P(W,{hy:15,fy:4,lid:.4,py:.5,L:[-74,238,-14,216,0],R:[74,238,14,218,0]});
-  return {end:3000,still:1900,say:[[0,""],[900,"신난다!",92],[1700,"고맙습니다!",110],[2800,""]],
+  return {end:3000,still:1900,say:[[0,""],[900,"신난다!",134],[1700,"고맙습니다!",152],[2800,""]],
     pose:[[0,S],[150,up],[240,up],[265,dip,"lin"],[360,up],[460,up],[485,dip,"lin"],[580,up],[680,up],[705,dip,"lin"],[760,up],[880,crouch],[930,fly,"out"],[1030,flap],[1120,fly],[1220,flap],[1320,fly],[1350,land,"lin"],[1450,crouch],[1510,fly,"out"],[1610,flap],[1700,fly],[1735,land,"lin"],[1840,A],[2000,B],[2160,A],[2320,B],[2480,bow],[2660,bow],[2860,S]],
     lift:[[890,0],[1120,-108,"out"],[1335,0,"in"],[1470,0],[1605,-60,"out"],[1720,0,"in"]]}}
 var CLAPS=[250,470,690];

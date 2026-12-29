@@ -5,7 +5,8 @@
    A drag may start anywhere, on a card too: once the pointer has moved a few px it moves the ground and the click
    that ends it is swallowed; a press without moving stays a click (opens the card). Two-finger scroll and the wheel
    move the ground (the browser's own scrolling).
-   BoardCanvas({cv, zs, bar, mm, key, parts, skip}) → {paint, fit, zoom}
+   BoardCanvas({cv, zs, bar, mm, key, parts, skip}) → {paint, fit, zoom, show}
+     fit(keep, anim) · show(el, anim): the whole drawing, or one block of it, in view; anim glides there (0.6 s)
      cv: the scrolling ground · zs: the drawing (scaled with a transform) · bar / mm: zoom bar and minimap elements
      parts: selector of the blocks the minimap draws · skip: selector a drag never starts on (text fields)
      home (optional): the element a first visit centres on, fitted but not under 75%; without it the first visit fits
@@ -27,8 +28,20 @@ window.BoardCanvas=function(o){var CV=o.cv,ZS=o.zs,MM=o.mm,PCT=o.bar.querySelect
   function zoomTo(z,cx,cy){z=clamp(z);if(z===Z)return;if(cx==null){cx=CV.clientWidth/2;cy=CV.clientHeight/2}
     var a=at(),x=a.x+cx/Z,y=a.y+cy/Z;Z=z;apply();go(x-cx/Z,y-cy/Z);save()}
   // the whole drawing in view: centred across, centred down when it fits, else from its top
-  function fit(keep){var w=ZS.offsetWidth,h=ZS.offsetHeight;if(!w||!h)return;var cw=CV.clientWidth,ch=CV.clientHeight;
-    Z=clamp(Math.min(1,(cw-16)/w,(ch-16)/h));apply();CV.scrollLeft=ROOM+(w*Z-cw)/2;CV.scrollTop=ROOM+(h*Z<ch?(h*Z-ch)/2:-8);if(keep!==false)save()}
+  function fit(keep,anim){var w=ZS.offsetWidth,h=ZS.offsetHeight;if(!w||!h)return;var cw=CV.clientWidth,ch=CV.clientHeight,z=clamp(Math.min(1,(cw-16)/w,(ch-16)/h));
+    glide(z,(w*z-cw)/2/z,(h*z<ch?(h*z-ch)/2:-8)/z,anim,keep!==false)}
+  // one block (an opened igloo) in view: fitted but not under 60 % (smaller, the cards' text goes), centred across,
+  // centred down when it fits, else from its top
+  function show(el,anim){var R=ZS.getBoundingClientRect(),r=el.getBoundingClientRect();if(!r.width)return;var cw=CV.clientWidth,ch=CV.clientHeight,
+      bx=(r.left-R.left)/Z,by=(r.top-R.top)/Z,bw=r.width/Z,bh=r.height/Z,z=clamp(Math.max(.6,Math.min(1,(cw-48)/bw,(ch-112)/bh)));
+    // 72 px at the top leaves the 「전체 보기」 bar clear of the room
+    glide(z,bx+bw/2-cw/z/2,bh*z>ch-112?by-72/z:by+bh/2-(ch+40)/z/2,anim,true)}
+  // move the view to zoom z with its top left at (x, y) in drawing units; anim eases there, else at once
+  var GL=0;
+  function glide(z,x,y,anim,keep){var a=at(),z0=Z,id=++GL;
+    if(!anim){Z=z;apply();go(x,y);if(keep)save();return}
+    var t0=0;requestAnimationFrame(function f(t){if(id!==GL)return;t0=t0||t;var q=Math.min(1,(t-t0)/600),e=1-Math.pow(1-q,3);
+      Z=z0+(z-z0)*e;apply();go(a.x+(x-a.x)*e,a.y+(y-a.y)*e);if(q<1)requestAnimationFrame(f);else if(keep)save()})}
   function mini(){if(!MM)return;var w=ZS.offsetWidth,h=ZS.offsetHeight;if(!w||!h)return;var s=Math.min(144/w,104/h),ox=8,oy=8,R=ZS.getBoundingClientRect(),out="";
     [].forEach.call(ZS.querySelectorAll(o.parts),function(e){var r=e.getBoundingClientRect();if(!r.width)return;
       out+='<span style="left:'+(ox+(r.left-R.left)/Z*s)+'px;top:'+(oy+(r.top-R.top)/Z*s)+'px;width:'+Math.max(2,r.width/Z*s)+'px;height:'+Math.max(2,r.height/Z*s)+'px"></span>'});
@@ -67,5 +80,5 @@ window.BoardCanvas=function(o){var CV=o.cv,ZS=o.zs,MM=o.mm,PCT=o.bar.querySelect
   // the click that ends a drag opens nothing
   CV.addEventListener("click",function(e){if(dragged){dragged=false;e.preventDefault();e.stopPropagation()}},true);
   CV.addEventListener("dragstart",function(e){e.preventDefault()});
-  return {paint:paint,fit:fit,zoom:function(){return Z}}};
+  return {paint:paint,fit:fit,show:show,zoom:function(){return Z}}};
 })();

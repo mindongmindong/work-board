@@ -40,10 +40,14 @@ function ring(kind){wake().catch(function(){});setTimeout(function(){if(!ctx||ct
   if(navigator.locks)navigator.locks.request(AT,go);else go()},150)}
 function feedKind(x){var d=x.dir||"";if(x.fail)return "error";
   if(/^팀원 →/.test(d))return x.kind==="알림"?"error":"";return ""}
-function check(d){ // {feed, items, live}: every read of the board
+// how many of a card's workers the board shows: an Orca worker counts once the live record knows it, so its sound comes
+// when its room does; a read that failed keeps the count of before
+function crew(it,L,was){if(!it.dispatch||L&&L.agents==="plain")return (it.dispatch||it.workers||[]).length;if(!L||L.ok===false)return was?was.w:0;
+  var on=(L.workers||[]).map(function(w){return w.dispatch});return it.dispatch.filter(function(x){return on.indexOf(x)>=0}).length}
+function check(d){ // {feed, items, live}: every read of the board, called when the page has drawn it
   var L=d.live;if(L){def=!!L.sound;files=L.sound_files||{};songs=L.music_files||[]}draw();music();var ni={},nc={},nf={},hit=[],k,off=offs();
   Object.keys(d.feed||{}).forEach(function(no){(d.feed[no]||[]).forEach(function(x){var g=feedKind(x);if(g&&x.id)ni[x.id+(x.fail?"!":"")]=g})});
-  (d.items||[]).forEach(function(it){nc[it.no]={s:it.state,q:it.decide?JSON.stringify(it.decide):"",w:(it.dispatch||it.workers||[]).length}});
+  (d.items||[]).forEach(function(it){nc[it.no]={s:it.state,q:it.decide?JSON.stringify(it.decide):"",w:crew(it,L,cards&&cards[it.no])}});
   ((L&&L.prs)||[]).forEach(function(p){if(p.check==="검사 실패")nf[p.id]=1});
   if(ids){for(k in ni)if(!ids[k])hit.push(ni[k]);
     for(k in nc){var a=cards[k],b=nc[k];if(!a){if(b.s==="run")hit.push("start");continue}

@@ -191,10 +191,7 @@ def agent_report(body):
                 it["phase_at"] = stamp
                 moved = True
             if typ == "done" and it.get("state") == "run":
-                it["state"] = "ready"
-                it["since"] = stamp
-                it["short"] = "팀원 끝냄: " + text[:120]
-                it["phase"] = stage_of(it, ks)
+                worker_ended(it, ks, text[:120], stamp)
                 moved = True
             if moved:
                 data["updated"] = stamp
@@ -331,6 +328,15 @@ def collect_rooms(agents, workers=()):
     if wt is None or ts is None:
         return None
     wts = [w for w in (wt.get("result") or {}).get("worktrees", []) if not w.get("isArchived")]
+    # a worker's child worktree belongs to its parent's igloo: follow parentWorktreeId up while the parent is still listed
+    par = {w.get("id"): w.get("parentWorktreeId") for w in wts}
+
+    def top_of(wid):
+        seen = set()
+        while par.get(wid) in par and wid not in seen:
+            seen.add(wid)
+            wid = par[wid]
+        return wid
     terms = (ts.get("result") or {}).get("terminals", [])
     pane = lambda t: f"{t.get('tabId')}:{t.get('leafId')}"
     lead = lead_handle()
@@ -360,7 +366,7 @@ def collect_rooms(agents, workers=()):
         own = {id(a) for a in rest[:nw.get(wid, 0)]}
         who = lambda a: "lead" if is_lead(a) else "worker" if id(a) in own else ""
         out.append({"id": wid, "name": w.get("displayName") or folder, "folder": folder,
-                    "branch": (w.get("branch") or "").replace("refs/heads/", ""), "lead": bool(home) and wid == home,
+                    "branch": (w.get("branch") or "").replace("refs/heads/", ""), "lead": bool(home) and wid == home, "top": top_of(wid),
                     "project": repos.get(wid.split("::")[0]) or (folder if w.get("isMainWorktree") else ""),
                     "sessions": [{"title": a.get("title") or "", "state": a.get("state") or "", "who": who(a)} for a in mine],
                     "terms": sum(1 for t in terms if t.get("worktreeId") == wid and t.get("verdict") == "live" and pane(t) not in panes)})
@@ -656,7 +662,7 @@ def collect():
 
 
 # Mail between lead and workers lands on the card it is about (orca mode): a card lists its workers in "dispatch";
-# each message to or from one is kept in feed.json, and a worker_done moves a 하는 중 card to 합치기 기다림.
+# each message to or from one is kept in feed.json, and a worker_done moves a 하는 중 card to ready (「팀장 확인 중」).
 FEED = os.path.join(HERE, "feed.json")
 KEEP = 100  # messages kept per card: the chat panel shows the whole talk
 
@@ -842,10 +848,7 @@ def sync_mail():
                 it["phase_at"] = local_time(m.get("created_at") or "")
                 moved = True
             if m.get("type") == "worker_done" and it.get("state") == "run" and not mine and local_time(m.get("created_at") or "") > (it.get("since") or ""):
-                it["state"] = "ready"
-                it["since"] = now_iso()
-                it["short"] = "팀원 끝냄: " + orca_words(m.get("subject") or "")
-                it["phase"] = stage_of(it, ks)
+                worker_ended(it, ks, orca_words(m.get("subject") or ""), now_iso())
                 moved = True
         if moved:
             data["updated"] = now_iso()
@@ -948,7 +951,7 @@ def sync_cards(live):
                 if n in open_prs:
                     # code: 조사 · 고치기 → 검사; screen also from 시안 · 허락
                     k = kind_of(it, ks)
-                    if open_prs[n].get("check") in ("검사 중", "검사 통과") and it.get("state") == "run" and "검사" in k["steps"] and stage_of(it, ks) in k["steps"][1:k["steps"].index("검사")]:
+                    if open_prs[n].get("check") in ("검사 중", "검사 통과") and "검사" in k["steps"] and stage_of(it, ks) in k["steps"][1:k["steps"].index("검사")]:
                         it["phase"] = "검사"
                         it["phase_at"] = stamp
                         moved = True
@@ -1118,8 +1121,12 @@ def sync_decided_pages():
                                 "subject": "결정 페이지에서 답함 (팀장 창)", "decide": q})
 
 
+WAKE = threading.Event()  # a card got another worker: the workers and rooms are read again now, not at the next half minute
+
+
 def collector():
     while True:
+        WAKE.clear()
         for job in (reload_links, sync_mail, sync_notes, sync_now, sync_window_answers):
             try:
                 job()
@@ -1137,7 +1144,7 @@ def collector():
         if old is None or {k: v for k, v in old.items() if k != "at"} != live:
             live["at"] = now_iso()
             write_json(LIVE, live)
-        time.sleep(30)
+        WAKE.wait(30)
 
 
 # Per card, when its words last changed (the board's 「마지막 기록 N분 전」). Edits come straight into status.json from
@@ -1177,7 +1184,7 @@ def note_worktime(items, stages, now):
 # The kinds of work and their steps live in kinds.json beside this file; the pages read the same file (kinds.js).
 # A card without "kind" is "code".
 KINDS_FILE = os.path.join(HERE, "kinds.json")
-CODE_KIND = {"steps": ["접수", "조사", "고치기", "검사", "병합 대기", "합침", "끝남"], "run": "고치기", "wait": ["병합 대기"], "pr": True}
+CODE_KIND = {"steps": ["접수", "조사", "고치기", "검사", "합침", "끝남"], "run": "고치기", "wait": [], "pr": True}
 
 
 def kinds():
@@ -1195,9 +1202,17 @@ def kind_of(it, ks=None):
 
 def phase_ok(k, phase):
     """A step a card can be put on by its phase or a worker's [step] report: one of its kind's steps between the first
-    and the last, except the ones the state and the PR decide (병합 대기 · 합침)."""
+    and the last, except the one the PR decides (합침)."""
     s = k["steps"]
-    return phase in s[1:-1] and phase not in ("병합 대기", "합침")
+    return phase in s[1:-1] and phase != "합침"
+
+
+def worker_ended(it, ks, words, stamp):
+    """A worker of a card at work reported its end: the card keeps its step and reads 「팀장 확인 중」, whatever kind of work it is."""
+    it["phase"] = stage_of(it, ks)
+    it["state"] = "ready"
+    it["since"] = stamp
+    it["short"] = "팀원 끝냄: " + words
 
 
 # A PR kind's card counts as merged when its short line says so: 「<env> 배포」 for an environment a branch reaches at
@@ -1210,20 +1225,18 @@ def shipped(it, k):
 
 
 def stage_of(it, ks=None):
-    """The step a card is at, as the graph draws it (code: 접수 → 조사 → 고치기 → 검사 → 병합 대기 → 합침 → 끝남)."""
+    """The step a card is at, as the graph draws it (code: 접수 → 조사 → 고치기 → 검사 → 합침 → 끝남).
+    ready (its worker ended, the lead looks at it) stays at the step the work was on."""
     k = kind_of(it, ks)
     s = k["steps"]
     st = it.get("state")
     if st == "done":
         return s[-1]
-    if st == "ready":
-        if it.get("phase") in k["wait"] and phase_ok(k, it["phase"]):
-            return it["phase"]  # waiting for the person at an earlier step (허락), not at the last one
-        return "병합 대기" if "병합 대기" in s else s[-2]
     if shipped(it, k):
         return "합침" if "합침" in s else s[-1]  # a kind without 합침 ends at its merge
-    if st == "run":
-        return it["phase"] if phase_ok(k, it.get("phase")) else k["run"]
+    if st in ("run", "ready"):
+        p = "검사" if it.get("phase") == "병합 대기" else it.get("phase")  # no step any more: such a card is at 검사
+        return p if phase_ok(k, p) else k["run"]
     return s[0]
 
 
@@ -1313,13 +1326,17 @@ def note_outputs(items, now):
 
 
 def toucher():
-    last = None
+    last = crew = None
     while True:
         try:
             m = os.path.getmtime(STATUS)
             if m != last:
                 last = m
                 items = json.load(open(STATUS))["items"]
+                now_crew = {str(d) for it in items for d in it.get("dispatch") or []}
+                if crew is not None and now_crew - crew:
+                    WAKE.set()
+                crew = now_crew
                 try:
                     seen = json.load(open(TOUCHED))
                 except Exception:
@@ -1586,13 +1603,14 @@ def subagents_of(f):
     return out[:6]
 
 
-MACHINES = {}  # transcript → {"pos": read up to here, "run": {tool use id: [what, start, end at the latest]}}
+MACHINES = {}  # transcript → {"pos": read up to here, "run": {tool use id: [what, start, end at the latest, task id]}}
 MACHINE_BACK = 64 * 1024 * 1024
 
 
 def machines_of(f):
     """Commands this session left running in the background (a server, a wait for a check): what each does and since when.
-    Read on from the last place; one ends with its task notification, or at its own time limit (a restart tells nothing)."""
+    Read on from the last place; one ends with its task notification, when the session stops it itself (no notification then),
+    or at its own time limit (a restart tells nothing)."""
     ep = lambda t: datetime.datetime.strptime(t[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone.utc).timestamp()
     try:
         with LOCK:
@@ -1607,7 +1625,8 @@ def machines_of(f):
             m["pos"] += len(data)
             for l in data.split(b"\n"):
                 begun, over = b'"run_in_background"' in l, b"<tool-use-id>" in l
-                if not (begun or over) or b'"type":"api-request' in l[:80]:
+                told = b"running in background with ID: " in l or b"Successfully stopped task: " in l
+                if not (begun or over or told) or b'"type":"api-request' in l[:80]:
                     continue
                 try:
                     r = json.loads(l)
@@ -1619,8 +1638,18 @@ def machines_of(f):
                         i = x.get("input") if isinstance(x, dict) and x.get("type") == "tool_use" and x.get("name") == "Bash" else None
                         if i and i.get("run_in_background") is True:
                             t = ep(r["timestamp"])
-                            m["run"][x["id"]] = [str(i.get("description") or "명령 실행")[:80], t, t + min(float(i.get("timeout") or 1800000) / 1000, 7200)]
+                            m["run"][x["id"]] = [str(i.get("description") or "명령 실행")[:80], t, t + min(float(i.get("timeout") or 1800000) / 1000, 7200), ""]
                 elif r.get("type") in ("user", "queue-operation"):
+                    for x in c if told and isinstance(c, list) else []:
+                        if not (isinstance(x, dict) and x.get("type") == "tool_result"):
+                            continue
+                        s = x["content"] if isinstance(x.get("content"), str) else json.dumps(x.get("content"), ensure_ascii=False)
+                        k = re.search(r"running in background with ID: (\w+)", s)
+                        if k and x.get("tool_use_id") in m["run"]:
+                            m["run"][x["tool_use_id"]][3] = k.group(1)
+                        k = re.search(r"Successfully stopped task: (\w+)", s)
+                        if k:
+                            m["run"] = {i: v for i, v in m["run"].items() if v[3] != k.group(1)}
                     s = l.decode("utf-8", "replace")
                     for n in re.findall(r"<task-notification>.*?</task-notification>", s, re.S):
                         k = re.search(r"<tool-use-id>([^<]+)<", n)
