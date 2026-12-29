@@ -27,8 +27,9 @@
 .o3h i{position:absolute;left:27%;top:20%;width:46%;height:58%;border-radius:45%;pointer-events:auto;cursor:pointer}
 .o3h.lit canvas{filter:brightness(1.14)}
 .o3t .t3{border:0;font-family:inherit;pointer-events:auto;cursor:pointer;transform:translate(-50%,-100%) scale(var(--g));transform-origin:50% 100%}
-/* someone on foot: the name alone, under the cards of those who sit */
-.o3t .t3.walk{z-index:-1}
+/* someone on foot: the name alone, stepping up over the cards it would cover */
+.o3t .t3.walk{transform:translate(-50%,calc(-100% - var(--up,0px))) scale(var(--g))}
+.o3 .off{visibility:hidden}
 .o3t .t3[hidden]{display:none}
 .o3t .t3:disabled{cursor:default}
 .o3t .t3.to-r{transform:translate(-18px,-100%) scale(var(--g));transform-origin:18px 100%}
