@@ -148,7 +148,8 @@ What happens:
 
 - Every report lands on the card's talk and records the worker's last report time.
 - `status` with a tag moves a `run` card to that step.
-- `done` moves a `run` card to `ready` (병합 대기) and tells you (section 3).
+- `done` moves a `run` card to `ready` (병합 대기) and tells you (section 3); a card still before 고치기 (a mock, an
+  investigation) stays at its step with 「팀장이 확인하는 중」, because there is nothing to merge yet.
 - `ask` tells you (section 3). Answer the worker in its own window; the board does not carry answers to workers.
 - The worker's name is its worktree folder (or `BOARD_WHO`). A worker that has not reported for `quiet_minutes`
   (config, default 15) shows as resting (「조용함」).
@@ -167,7 +168,7 @@ Newer Orca versions keep that report as a note on the worker's task instead of m
 30 s) and puts it on the card: the step, `short` and the talk. So the card follows the worker without you.
 
 Then add the worker's dispatch id to the card's `dispatch` list: every mail to or from that worker shows on the card,
-and its `worker_done` moves a `run` card to `ready`.
+and its `worker_done` moves a `run` card as `done` does in section 2.
 
 ## 3. Talk from the board
 

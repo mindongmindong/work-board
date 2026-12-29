@@ -191,10 +191,7 @@ def agent_report(body):
                 it["phase_at"] = stamp
                 moved = True
             if typ == "done" and it.get("state") == "run":
-                it["state"] = "ready"
-                it["since"] = stamp
-                it["short"] = "팀원 끝냄: " + text[:120]
-                it["phase"] = stage_of(it, ks)
+                worker_ended(it, ks, text[:120], stamp)
                 moved = True
             if moved:
                 data["updated"] = stamp
@@ -836,10 +833,7 @@ def sync_mail():
                 it["phase_at"] = local_time(m.get("created_at") or "")
                 moved = True
             if m.get("type") == "worker_done" and it.get("state") == "run" and not mine and local_time(m.get("created_at") or "") > (it.get("since") or ""):
-                it["state"] = "ready"
-                it["since"] = now_iso()
-                it["short"] = "팀원 끝냄: " + orca_words(m.get("subject") or "")
-                it["phase"] = stage_of(it, ks)
+                worker_ended(it, ks, orca_words(m.get("subject") or ""), now_iso())
                 moved = True
         if moved:
             data["updated"] = now_iso()
@@ -1196,6 +1190,21 @@ def phase_ok(k, phase):
     and the last, except the ones the state and the PR decide (병합 대기 · 합침)."""
     s = k["steps"]
     return phase in s[1:-1] and phase not in ("병합 대기", "합침")
+
+
+def worker_ended(it, ks, words, stamp):
+    """A worker of a card at work reported its end. A fix is then ready to merge. Before the kind's 고치기 step there is
+    nothing to merge yet (a mock, an investigation): the card stays at its step and the lead looks at the result."""
+    k = kind_of(it, ks)
+    s = k["steps"]
+    it["since"] = stamp
+    if "고치기" in s and s.index(stage_of(it, ks)) < s.index("고치기"):
+        it["phase"] = stage_of(it, ks)
+        it["short"] = "팀장이 확인하는 중: " + words
+        return
+    it["state"] = "ready"
+    it["short"] = "팀원 끝냄: " + words
+    it["phase"] = stage_of(it, ks)
 
 
 # A PR kind's card counts as merged when its short line says so: 「<env> 배포」 for an environment a branch reaches at
