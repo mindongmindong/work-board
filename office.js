@@ -48,6 +48,7 @@ function screen(o){var k=o.kind;
   // the person's turn (a choice, a task of their own, or another card of this seat that asks) in the words of the top count
   if(o.held||k==="hand"||o.ask)return ["확인할 것","mine"];
   if(o.bad)return [o.step,"bad"];
+  if(o.it&&o.it.state==="ready")return ["팀장 확인","off"];
   if(k==="rest")return [o.step,o.step==="합침"||o.step==="끝남"?"done":"off"];
   return [o.step,"on"]}
 
@@ -181,7 +182,7 @@ function layers(live){var all=(D&&D.items)||[],of={};live.forEach(function(x,i){
   return {at:at,rows:rows,cols:cols}}
 // a card row's state word on a worker seat: what is being done, else why it waits
 function jobWord(d){if(d.kind==="hand")return ["결정 기다림","warn"];if(d.it&&d.it.answered&&d.kind!=="work")return ["답함 · 반영 기다림",""];if(d.held)return ["직접 할 일","warn"];if(d.bad)return ["검사 실패","danger"];
-  if(d.kind==="work")return [(d.step?d.step+" ":"")+"하는 중",""];if(d.calm)return ["할 일 없음",""];if(d.it&&d.it.state==="ready")return [d.step||"병합 대기",""];return ["대기",""]}
+  if(d.kind==="work")return [(d.step?d.step+" ":"")+"하는 중",""];if(d.calm)return ["할 일 없음",""];if(d.it&&d.it.state==="ready")return ["팀장 확인 중",""];return ["대기",""]}
 // the card a live worker works for: its dispatch in a card's list (put-away cards too), a card naming its folder
 // (who · workers), the card of another live worker in the same folder, or a title that starts with the card number
 function cardOfWorker(w){var all=(D&&D.items)||[],folder=String(w.folder||""),hit=null;
@@ -339,9 +340,8 @@ function fxRun(w,kind){if(HIT||!w)return;var seat=w.querySelector(".seat"),svg=s
 function render(){if(HIT){HITRE=1;return}if(away()){DIRTY=1;return}DIRTY=0;
   document.body.classList.toggle("noplay",!LV||LV.play===false);var ds=desks(),my=mine(),c={work:0,rest:0,hand:0,empty:0};ds.forEach(function(d){c[d.kind]++});
   // the top line: every card counted once, in the state its room shows (the person's turn first)
-  var IA=items().filter(function(it){return it.state!=="done"}),cr=IA.filter(function(it){return it.state==="ready"&&my.indexOf(it)<0}).length,
-      cw=IA.filter(function(it){return it.state==="run"&&my.indexOf(it)<0}).length,ct=IA.filter(function(it){return it.state==="todo"}).length;
-  setHtml($("sum"),'<span><i class="lg work"></i>하는 중 <b>'+cw+'</b></span><span><i class="lg rest"></i>병합 대기 <b>'+cr+'</b></span><span class="'+(my.length?"red":"")+'"><i class="lg hand"></i>확인할 것 <b>'+my.length+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+ct+'</b></span>');
+  var IA=items().filter(function(it){return it.state!=="done"}),cw=IA.filter(function(it){return (it.state==="run"||it.state==="ready")&&my.indexOf(it)<0}).length,ct=IA.filter(function(it){return it.state==="todo"}).length;
+  setHtml($("sum"),'<span><i class="lg work"></i>하는 중 <b>'+cw+'</b></span><span class="'+(my.length?"red":"")+'"><i class="lg hand"></i>확인할 것 <b>'+my.length+'</b></span><span><i class="lg empty"></i>시작 전 <b>'+ct+'</b></span>');
   var lm=leadMail(),um=leadMail(/^사용자 → 팀장/),busy=c.work+c.hand>0,now=Date.now();
   // the user's word newer than the lead's last answer: the bubble says it is being answered, not the old answer
   var wait=um&&(!lm||um.m.at>lm.m.at)&&now-Date.parse(um.m.at)<30*60e3;if(wait)busy=true;

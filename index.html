@@ -228,8 +228,8 @@ body{padding-bottom:150px}
 <script src="deps.js"></script>
 <script src="graph.js"></script>
 <script>
-var GROUPS=[["wait","내 차례","오래 기다린 순"],["run","하는 중",""],["ready","합치기 기다림",""],["todo","시작 전",""],["ship","반영됨",""],["done","완료",""]];
-var NAME={wait:"내 차례(결정)",user:"내 차례(작업)",todo:"시작 전",run:"하는 중",ready:"합치기 기다림",done:"완료"};
+var GROUPS=[["wait","내 차례","오래 기다린 순"],["run","하는 중",""],["todo","시작 전",""],["ship","반영됨",""],["done","완료",""]];
+var NAME={wait:"내 차례(결정)",user:"내 차례(작업)",todo:"시작 전",run:"하는 중",ready:"팀장 확인 중",done:"완료"};
 var open={},last=null,LIVE=null,TOUCH={},FEED={},STG={},dragNo=null,dragging=false,SEL=0;
 var TABS=["office","kanban","graph"],VIEW=localStorage.getItem("boardTab");if(TABS.indexOf(VIEW)<0)VIEW="office";
 var shutDone=localStorage.getItem("boardDoneOpen")!=="1";
@@ -250,7 +250,7 @@ function shipped(it){return BoardKinds.shipped(it)}
 function held(it){return !it.answered&&(it.state==="wait"||it.state==="user"||!!it.decide)}
 function heldWord(it){return it.decide||it.state==="wait"?"결정":"직접 할 일"}
 // a finished worker on a kind without a PR (local · research · deploy) has nothing to merge: it stays in 하는 중
-function keyOf(it){return !it.answered&&(it.state==="wait"||it.state==="user")?"wait":shipped(it)?"ship":it.state==="ready"&&!BoardKinds.of(it).pr?"run":it.state}
+function keyOf(it){return !it.answered&&(it.state==="wait"||it.state==="user")?"wait":shipped(it)?"ship":it.state==="ready"?"run":it.state}
 // the list and the kanban put every card waiting on the person under 내 차례, also one still in work with a decision asked
 function groupOf(it){return it.state!=="done"&&held(it)?"wait":keyOf(it)}
 function t(it){return Date.parse(it.since||it.added||"")||0}
@@ -281,16 +281,15 @@ function autoItems(k){var L=LIVE;if(!L)return [];var r=[];
   var have={};(last?last.items:[]).forEach(function(it){if(it.state==="run")have[String(it.title).replace(/\s/g,"")]=1;BoardKinds.workersOf(it).forEach(function(x){have[x]=1})}); // a worker that already has its own card shows once
   if(k==="run"){(L.workers||[]).forEach(function(w){if(!w.idle&&!have[w.dispatch]&&!have[String(w.title).replace(/\s/g,"")])r.push(["팀원",w.title,""])});
     (L.pipes||[]).forEach(function(p){r.push(["배포 #"+p.no,p.name,p.branch])})}
-  // a PR whose check still runs is 하는 중; one whose check ended waits for its merge
-  (L.prs||[]).forEach(function(p){if((p.check==="검사 중")===(k==="run"))r.push(["PR #"+p.id,p.title,"→ "+p.dest+" · "+p.check])});return r}
+  (L.prs||[]).forEach(function(p){if(k==="run")r.push(["PR #"+p.id,p.title,"→ "+p.dest+" · "+p.check])});return r}
 function kcard(it,k){var mine=k==="wait",q=quiet(it),tc=lastAt(it),f=lastFeed(it),K=BoardKinds.of(it);
   return '<div class="card'+(SEL===it.no?" sel":"")+'" draggable="true" data-no="'+it.no+'" data-dep-from="'+it.no+'">'+BoardDeps.head(it,last.items)+'<div class="ct"><span class="no">'+it.no+'</span><span class="tt">'+esc(it.title)+(K.tag?'<span class="kd">'+esc(K.tag)+'</span>':'')+'</span>'+(BoardOpened.left(it).length?'<span class="bd sm '+(held(it)?'warning':'danger')+'" style="margin:0" title="아직 안 열어 본 결과물이 있습니다.">안 봄</span>':'')+'<span class="age">'+esc(mine?waited(it):"")+'</span>'+(k==="done"?'<button type="button" class="b ghost sm hide" data-hide="'+it.no+'" title="화면에서 치웁니다. 카드는 지워지지 않습니다.">치우기</button>':'')+'</div>'+BoardDeps.marks(it,last.items)+
    (mine?'<span class="bd warning">'+heldWord(it)+' 기다림</span><div class="ln">'+esc(clean(it.decide||it.short||""))+'</div>'+acts(it):'')+
    // what is going on in plain words, then the step and since when; the last record and the newest mail are in the tooltip
-   (k==="run"||k==="ready"||k==="todo"?(it.short?'<div class="ln">'+esc(clean(it.short))+'</div>':'')+
+   (k==="run"||k==="todo"?(it.short?'<div class="ln">'+esc(clean(it.short))+'</div>':'')+
      (k==="run"?'<div class="ln sub" title="'+esc((tc?"마지막 기록 "+ago(tc):"")+(f?"\n"+f.dir+" · "+clean(f.subject):""))+'">'+esc(stepOf(it))+(t(it)?' · '+hm(t(it))+' 시작':'')+BoardKinds.workedHtml(it.no)+(q?' · 조용함':'')+'</div>':''):'')+marks(it)+more(it)+'</div>'}
 function drawKanban(d){var E=BoardKinds.envs(),go=E.filter(function(e){return !e.waits})[0],wt=E.filter(function(e){return e.waits})[0];
-  document.getElementById("cols").innerHTML=GROUPS.map(function(g){var k=g[0],its=d.items.filter(function(it){return groupOf(it)===k}).sort(k==="wait"?SORT_OLD:SORT_ADDED),au=k==="run"||k==="ready"?autoItems(k):[];
+  document.getElementById("cols").innerHTML=GROUPS.map(function(g){var k=g[0],its=d.items.filter(function(it){return groupOf(it)===k}).sort(k==="wait"?SORT_OLD:SORT_ADDED),au=k==="run"?autoItems(k):[];
     var name=k==="ship"?(go?go.name+" 반영":"반영됨")+(wt?" · "+wt.name+" 기다림":""):g[1];
     var head='<div class="colh">'+esc(name)+'<span>'+(its.length+au.length)+'</span>'+(k==="done"&&!shutDone&&its.length?'<span class="ca"><button type="button" class="b ghost sm" data-hideall="1">모두 치우기</button><button type="button" class="b ghost sm" data-fold="1">접기</button></span>':"")+'</div>';
     if(k==="done"&&shutDone)return '<div class="col shut" data-zone="done" data-state="done">'+head+(its.length?'<button type="button" class="b out sm" data-fold="0">펼치기</button>':'<div class="empty">없음</div>')+awayBox()+'</div>';
@@ -415,7 +414,7 @@ BoardSound.mount(document.getElementById("snd"),document.getElementById("sndpop"
   addEventListener("blur",function(){if(!p.hidden)shut()}); // a press inside the office frame
   addEventListener("storage",draw);draw()})();
 // tabs: 사무실 (first) · 칸반 · 그래프; the last one picked is remembered. 내 차례 lives in the chat panel (chat.js)
-var SUB={office:"",graph:"할 일마다 한 줄 · 병합 대기에서 같은 PR · 가지 · 배포 환경으로 모임",kanban:"왼쪽에서 오른쪽으로 진행 · 카드를 끌어 다른 칸으로 옮길 수 있습니다"}
+var SUB={office:"",graph:"할 일마다 한 줄 · 검사에서 같은 PR · 가지 · 배포 환경으로 모임",kanban:"왼쪽에서 오른쪽으로 진행 · 카드를 끌어 다른 칸으로 옮길 수 있습니다"}
 function showView(){[].forEach.call(document.querySelectorAll(".view"),function(v){v.hidden=v.dataset.v!==VIEW});
   [].forEach.call(document.querySelectorAll(".tabrow [data-view]"),function(b){b.setAttribute("aria-selected",b.dataset.view===VIEW)});
   document.getElementById("teamsub").textContent=SUB[VIEW];

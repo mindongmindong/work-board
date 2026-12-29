@@ -563,7 +563,7 @@ html[data-theme="dark"] .igbadge{color:#1F1300}
 .job .s2 .wkt::before{content:none}
 .job .s2 .prl{white-space:nowrap}
 .job .s2 .wkt:not(:empty)+.prl::before{content:" · "}
-/* the step names stay on one line each (「병합 대기」), a little tighter than the segments */
+/* the step names stay on one line each, a little tighter than the segments */
 .job .stn{font-size:10.5px;letter-spacing:-.02em}
 .job .stn span{overflow:visible}
 /* zoomed out under 60 %: the steps and the tags go (their room stays, so no card moves), the card's number · title ·

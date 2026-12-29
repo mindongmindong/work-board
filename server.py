@@ -653,7 +653,7 @@ def collect():
 
 
 # Mail between lead and workers lands on the card it is about (orca mode): a card lists its workers in "dispatch";
-# each message to or from one is kept in feed.json, and a worker_done moves a 하는 중 card to 합치기 기다림.
+# each message to or from one is kept in feed.json, and a worker_done moves a 하는 중 card to ready (「팀장 확인 중」).
 FEED = os.path.join(HERE, "feed.json")
 KEEP = 100  # messages kept per card: the chat panel shows the whole talk
 
@@ -936,7 +936,7 @@ def sync_cards(live):
                 if n in open_prs:
                     # code: 조사 · 고치기 → 검사; screen also from 시안 · 허락
                     k = kind_of(it, ks)
-                    if open_prs[n].get("check") in ("검사 중", "검사 통과") and it.get("state") == "run" and "검사" in k["steps"] and stage_of(it, ks) in k["steps"][1:k["steps"].index("검사")]:
+                    if open_prs[n].get("check") in ("검사 중", "검사 통과") and "검사" in k["steps"] and stage_of(it, ks) in k["steps"][1:k["steps"].index("검사")]:
                         it["phase"] = "검사"
                         it["phase_at"] = stamp
                         moved = True
@@ -1169,7 +1169,7 @@ def note_worktime(items, stages, now):
 # The kinds of work and their steps live in kinds.json beside this file; the pages read the same file (kinds.js).
 # A card without "kind" is "code".
 KINDS_FILE = os.path.join(HERE, "kinds.json")
-CODE_KIND = {"steps": ["접수", "조사", "고치기", "검사", "병합 대기", "합침", "끝남"], "run": "고치기", "wait": ["병합 대기"], "pr": True}
+CODE_KIND = {"steps": ["접수", "조사", "고치기", "검사", "합침", "끝남"], "run": "고치기", "wait": [], "pr": True}
 
 
 def kinds():
@@ -1187,24 +1187,17 @@ def kind_of(it, ks=None):
 
 def phase_ok(k, phase):
     """A step a card can be put on by its phase or a worker's [step] report: one of its kind's steps between the first
-    and the last, except the ones the state and the PR decide (병합 대기 · 합침)."""
+    and the last, except the one the PR decides (합침)."""
     s = k["steps"]
-    return phase in s[1:-1] and phase not in ("병합 대기", "합침")
+    return phase in s[1:-1] and phase != "합침"
 
 
 def worker_ended(it, ks, words, stamp):
-    """A worker of a card at work reported its end. A fix is then ready to merge. Before the kind's 고치기 step there is
-    nothing to merge yet (a mock, an investigation): the card stays at its step and the lead looks at the result."""
-    k = kind_of(it, ks)
-    s = k["steps"]
-    it["since"] = stamp
-    if "고치기" in s and s.index(stage_of(it, ks)) < s.index("고치기"):
-        it["phase"] = stage_of(it, ks)
-        it["short"] = "팀장이 확인하는 중: " + words
-        return
-    it["state"] = "ready"
-    it["short"] = "팀원 끝냄: " + words
+    """A worker of a card at work reported its end: the card keeps its step and reads 「팀장 확인 중」, whatever kind of work it is."""
     it["phase"] = stage_of(it, ks)
+    it["state"] = "ready"
+    it["since"] = stamp
+    it["short"] = "팀원 끝냄: " + words
 
 
 # A PR kind's card counts as merged when its short line says so: 「<env> 배포」 for an environment a branch reaches at
@@ -1217,17 +1210,16 @@ def shipped(it, k):
 
 
 def stage_of(it, ks=None):
-    """The step a card is at, as the graph draws it (code: 접수 → 조사 → 고치기 → 검사 → 병합 대기 → 합침 → 끝남)."""
+    """The step a card is at, as the graph draws it (code: 접수 → 조사 → 고치기 → 검사 → 합침 → 끝남).
+    ready (its worker ended, the lead looks at it) stays at the step the work was on."""
     k = kind_of(it, ks)
     s = k["steps"]
     st = it.get("state")
     if st == "done":
         return s[-1]
-    if st == "ready":
-        return "병합 대기" if "병합 대기" in s else s[-2]
     if shipped(it, k):
         return "합침" if "합침" in s else s[-1]  # a kind without 합침 ends at its merge
-    if st == "run":
+    if st in ("run", "ready"):
         return it["phase"] if phase_ok(k, it.get("phase")) else k["run"]
     return s[0]
 

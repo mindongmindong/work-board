@@ -149,7 +149,7 @@ window.boardOpenMine=function(){if(!OPEN)setOpen(true);setMode("mine");var b=$("
 window.boardMine=function(){draw()};
 
 /* the card of a card room: one line under the head (drawCard) */
-var STATE={wait:"내 차례",user:"내 차례",todo:"시작 전",run:"하는 중",ready:"합치기 기다림",done:"완료"};
+var STATE={wait:"내 차례",user:"내 차례",todo:"시작 전",run:"하는 중",ready:"팀장 확인 중",done:"완료"};
 function stepOf(it){var B=window.BoardKinds;if(!B)return "";var s=B.shown(it);return (it.state==="wait"||it.state==="user")&&s.indexOf(it.phase)>0?it.phase:B.stageOf(it)}
 // the card's worker: one name everywhere (server /people joins cards that share a worker), else what the card says
 function owner(it){var w=window.BoardKinds&&BoardKinds.workerOf?BoardKinds.workerOf(it.no):"";if(w)return w;
