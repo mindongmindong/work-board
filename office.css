@@ -517,7 +517,8 @@ html[data-theme="dark"] .igm .igm-b{fill:#8994A3;stroke:#B4BDC9}
 @keyframes igspin{to{transform:rotate(360deg)}}
 @keyframes mchb{50%{opacity:.25}}
 .igmh{position:absolute;z-index:3;width:24px;height:30px;cursor:help}
-.igml{position:absolute;z-index:3;padding:0 4px;border-radius:4px;background:var(--ds-color-surface-overlay);font-size:11px;line-height:14px;white-space:nowrap;color:var(--ds-color-text-subtlest);pointer-events:none}
+/* the same small tag as a helper's */
+.igml{position:absolute;z-index:3;transform:translateX(-50%);padding:2px 6px;border:1px solid var(--ds-color-border-base);border-radius:8px;background:var(--ds-color-surface-overlay);font-size:11.5px;line-height:14px;font-weight:500;white-space:nowrap;color:var(--ds-color-text-base);pointer-events:none}
 /* the room's name on a small wooden plate at the top of the card */
 .plate{position:absolute;z-index:3;left:50%;top:8px;transform:translateX(-50%);display:block;max-width:140px;height:24px;padding:0 10px;box-sizing:border-box;
   border:1px solid var(--ig-plate-line);border-radius:6px;background:var(--ig-plate);color:var(--ig-plate-ink);font-size:12px;line-height:22px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -525,15 +526,22 @@ html[data-theme="dark"] .igm .igm-b{fill:#8994A3;stroke:#B4BDC9}
 .front .desk.lead .plate{top:6px}
 /* a guest (another session in the room) is bigger than a helper; resting it is faded and its tag says 「쉬는 세션」 */
 .igh.guest.rest{opacity:.55}
-.igtag.guest{max-width:72px;transform:translateX(-100%)}
-.igtag.guest.wide{max-width:120px}
+.igtag.guest{transform:translateX(-100%)}
 .floor .desk.seat .memo{z-index:4}
-/* a helper's tag: one line right under it, cut when long, the whole on hover */
-.igtag{position:absolute;z-index:3;transform:translateX(-50%);max-width:60px;padding:2px 6px;box-sizing:border-box;border:1px solid var(--ds-color-border-base);border-radius:8px;
-  background:var(--ds-color-surface-overlay);font-size:11.5px;line-height:14px;font-weight:500;color:var(--ds-color-text-base);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+/* what stands there, one word at its feet; what it does is in .aides */
+.igtag{position:absolute;z-index:3;transform:translateX(-50%);padding:2px 6px;box-sizing:border-box;border:1px solid var(--ds-color-border-base);border-radius:8px;
+  background:var(--ds-color-surface-overlay);font-size:11.5px;line-height:14px;font-weight:500;color:var(--ds-color-text-base);white-space:nowrap;text-align:center}
 /* the one walking out: its tag ends at the door's right edge, so it stays inside the card */
-.igtag.out{transform:translateX(-100%);max-width:74px;color:var(--ds-color-text-subtle)}
-.igtag.more{max-width:none;pointer-events:none}
+.igtag.out{transform:translateX(-100%);color:var(--ds-color-text-subtle)}
+.igtag.more{pointer-events:none}
+/* what the helpers, the other sessions and the machines of a room do: whole sentences, the card grows with them */
+.aides{display:flex;flex-direction:column;gap:6px;margin:4px 12px 4px;padding-top:12px;border-top:1px solid var(--ds-color-border-subtle);text-align:left;word-break:keep-all}
+.aide{display:grid;grid-template-columns:28px minmax(0,1fr) auto;column-gap:8px;font-size:13px;line-height:18px;color:var(--ds-color-text-base)}
+.aide b{font-weight:600;color:var(--ds-color-text-subtle)}
+.aide>span{overflow-wrap:anywhere}
+.aide i{font-style:normal;white-space:nowrap;color:var(--ds-color-text-subtle)}
+.aide.off,.aide.off b{color:var(--ds-color-text-subtlest)}
+.seat .aides{margin:12px 0 0}
 /* the room that waits for the person: an orange edge and a 「확인할 것」 mark, first to the eye */
 .floor .desk.seat.igwait{border:2px solid var(--ds-color-border-warning,#F59E0B);box-shadow:0 0 0 4px color-mix(in srgb,var(--ds-color-border-warning,#F59E0B) 22%,transparent)}
 .igbadge{position:absolute;z-index:4;right:14px;top:44px;height:24px;padding:0 10px;border-radius:12px;background:var(--ds-color-bg-warning-bold,#F59E0B);color:#fff;font-size:13px;line-height:24px;font-weight:700}
@@ -554,7 +562,7 @@ html[data-theme="dark"] .igbadge{color:#1F1300}
 /* zoomed out under 60 %: the steps and the tags go (their room stays, so no card moves), the card's number · title ·
    state grow over the same box */
 .job .jf{display:none}
-html.far .job .pg,html.far .igtag,html.far .igml,html.far .job .s2,html.far .job .t,html.far .job .s{visibility:hidden}
+html.far .job .pg,html.far .aides,html.far .igtag,html.far .igml,html.far .job .s2,html.far .job .t,html.far .job .s{visibility:hidden}
 html.far .floor .desk.seat .name .no,html.far .job.on .n{transform:scale(1.35);transform-origin:left top}
 html.far .igbadge{transform:scale(1.35);transform-origin:right top}
 html.far .plate{transform:translateX(-50%) scale(1.25);transform-origin:center top}

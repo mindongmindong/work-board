@@ -1577,13 +1577,14 @@ def subagents_of(f):
     return out[:6]
 
 
-MACHINES = {}  # transcript → {"pos": read up to here, "run": {tool use id: [what, start, end at the latest]}}
+MACHINES = {}  # transcript → {"pos": read up to here, "run": {tool use id: [what, start, end at the latest, task id]}}
 MACHINE_BACK = 64 * 1024 * 1024
 
 
 def machines_of(f):
     """Commands this session left running in the background (a server, a wait for a check): what each does and since when.
-    Read on from the last place; one ends with its task notification, or at its own time limit (a restart tells nothing)."""
+    Read on from the last place; one ends with its task notification, when the session stops it itself (no notification then),
+    or at its own time limit (a restart tells nothing)."""
     ep = lambda t: datetime.datetime.strptime(t[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone.utc).timestamp()
     try:
         with LOCK:
@@ -1598,7 +1599,8 @@ def machines_of(f):
             m["pos"] += len(data)
             for l in data.split(b"\n"):
                 begun, over = b'"run_in_background"' in l, b"<tool-use-id>" in l
-                if not (begun or over) or b'"type":"api-request' in l[:80]:
+                told = b"running in background with ID: " in l or b"Successfully stopped task: " in l
+                if not (begun or over or told) or b'"type":"api-request' in l[:80]:
                     continue
                 try:
                     r = json.loads(l)
@@ -1610,8 +1612,18 @@ def machines_of(f):
                         i = x.get("input") if isinstance(x, dict) and x.get("type") == "tool_use" and x.get("name") == "Bash" else None
                         if i and i.get("run_in_background") is True:
                             t = ep(r["timestamp"])
-                            m["run"][x["id"]] = [str(i.get("description") or "명령 실행")[:80], t, t + min(float(i.get("timeout") or 1800000) / 1000, 7200)]
+                            m["run"][x["id"]] = [str(i.get("description") or "명령 실행")[:80], t, t + min(float(i.get("timeout") or 1800000) / 1000, 7200), ""]
                 elif r.get("type") in ("user", "queue-operation"):
+                    for x in c if told and isinstance(c, list) else []:
+                        if not (isinstance(x, dict) and x.get("type") == "tool_result"):
+                            continue
+                        s = x["content"] if isinstance(x.get("content"), str) else json.dumps(x.get("content"), ensure_ascii=False)
+                        k = re.search(r"running in background with ID: (\w+)", s)
+                        if k and x.get("tool_use_id") in m["run"]:
+                            m["run"][x["tool_use_id"]][3] = k.group(1)
+                        k = re.search(r"Successfully stopped task: (\w+)", s)
+                        if k:
+                            m["run"] = {i: v for i, v in m["run"].items() if v[3] != k.group(1)}
                     s = l.decode("utf-8", "replace")
                     for n in re.findall(r"<task-notification>.*?</task-notification>", s, re.S):
                         k = re.search(r"<tool-use-id>([^<]+)<", n)
