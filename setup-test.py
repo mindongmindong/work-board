@@ -62,7 +62,7 @@ class New(unittest.TestCase):
         self.board, self.proj = os.path.join(self.home, "work-board"), os.path.join(self.home, "my project")
         for d in (self.home, self.fake, b, self.proj):
             os.makedirs(d)
-        files = subprocess.run(["git", "-C", SRC, "ls-files", "-co", "--exclude-standard"], capture_output=True, text=True).stdout.split("\n")
+        files = subprocess.run(["git", "-C", SRC, "ls-files", "-z", "-co", "--exclude-standard"], capture_output=True, text=True).stdout.split("\0")
         for f in files:
             if f and not f.startswith("art/"):
                 shutil.copy(os.path.join(SRC, f), self.mk(os.path.join(self.board, f)))

@@ -437,7 +437,10 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 .todo.zero h2{font-size:13px;line-height:18px;font-weight:500;color:var(--ds-color-text-subtle)}
 .todo h2 .c{box-sizing:border-box;min-width:20px;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning);font-size:13px;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
 .todo .tl{min-height:0;overflow:auto}
-.todo h3{margin:0;padding:12px 8px 4px;font-size:13px;line-height:18px;font-weight:500;color:var(--ds-color-text-subtle)}
+.todo .all{margin-left:auto;height:24px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;line-height:18px;font-weight:500;color:var(--ds-color-text-subtle);cursor:pointer}
+.todo .all:hover{background:var(--ds-color-fill-subtle-hover)}
+.todo .all:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.todo .tl{padding-top:8px}
 .todo .tr{box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:8px;border:0;border-radius:var(--ds-shape-radius-100);background:none;font:inherit;text-align:left;text-decoration:none;cursor:pointer;color:var(--ds-color-text-strong)}
 .todo .tr:hover{background:var(--ds-color-fill-subtle-hover)}
 .todo .tr:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
@@ -447,12 +450,13 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 .todo .t1{font-size:14px;line-height:20px}
 .todo .t2{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
 .todo .nb{flex:none;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-danger-subtle);color:var(--ds-color-text-danger);font-size:12px;line-height:20px;font-weight:500}
+.todo .nb.ask{background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning)}
+.todo .nb+.nb{margin-left:-8px}
 
 /* a report carried on foot (office.js carry): the card's own edge cuts the walker */
 .walkbox{position:absolute;box-sizing:border-box;overflow:hidden;border-radius:var(--ds-shape-radius-150) var(--ds-shape-radius-150) 0 0}
-.walker{position:absolute;left:0;top:0;width:88px;height:88px;background-size:880px 88px;background-repeat:no-repeat;transform-origin:50% 100%;will-change:transform}
+.walker{position:absolute;left:0;top:0;will-change:transform}.walker svg{display:block;overflow:visible}
 .handed{position:absolute;left:-13px;top:-13px;width:26px;height:26px}
-html[data-theme="dark"] .walker{filter:drop-shadow(0 0 1px var(--ds-color-neutral-300))}
 
 /* 때리기 · 칭찬하기 (office.js fxRun): two small round buttons at a seat's top right (the room's plate is in the middle), always shown, and the play's parts */
 .dwrap .hbtns{position:absolute;top:8px;right:8px;z-index:3;display:flex;gap:4px}
@@ -460,26 +464,24 @@ html[data-theme="dark"] .walker{filter:drop-shadow(0 0 1px var(--ds-color-neutra
 .dwrap .hbtns button{width:26px;height:26px;padding:0;text-align:center;border:1px solid var(--ds-color-border-subtle);border-radius:999px;background:var(--ds-color-bg-base);color:var(--ds-color-text-base);font:inherit;font-size:13px;line-height:24px;cursor:pointer}
 .dwrap .hbtns button:hover{border-color:var(--ds-color-border-strong)}
 .dwrap .hbtns button:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
-.hcry,.hjoy,.hfl,.hht text{opacity:0}
-.hit-cry .hcry,.hit-joy .hjoy{opacity:1}
-.hbody,.hdesk,.hmon,.hfl{transform-box:view-box}
-.hbody{transform-origin:110px 108px}.hdesk{transform-origin:46px 120px}.hmon{transform-origin:114px 100px}
-.hfl.r{transform-origin:131px 96px}.hfl.l{transform-origin:89px 96px}
-.hht text{transform-box:fill-box;transform-origin:center}
-.hit-cry .hst{stroke-dasharray:3 2;animation:hflow .45s linear infinite}
-.hit-cry .htd{animation:hdrop .7s ease-in infinite}.hit-cry .htd+.htd{animation-delay:.35s}
-@keyframes hflow{to{stroke-dashoffset:-5}}
-@keyframes hdrop{0%{opacity:0;transform:translateY(0)}20%{opacity:1}100%{opacity:0;transform:translateY(14px)}}
-.hsay{position:absolute;left:50%;top:40px;transform:translateX(-50%);z-index:4;background:var(--ds-color-bg-base);border:1px solid var(--ds-color-border-subtle);border-radius:10px;padding:2px 10px;font-size:12.5px;line-height:20px;white-space:nowrap;box-shadow:0 2px 6px rgba(0,0,0,.08);opacity:0;transition:opacity .15s;pointer-events:none}
-.hsay.on{opacity:1}
-.hpow{position:absolute;left:58%;top:64px;z-index:4;font-size:40px;pointer-events:none;opacity:0}
-@media (prefers-reduced-motion:reduce){.hit-cry .hst,.hit-cry .htd{animation:none}.hit-cry .htd{opacity:1}}
-.hlow{display:none}.hit-on .hlow{display:inline}
-
-/* 팀장: headset flies off on 때리기 */
-.hhs{opacity:0;transform-box:view-box;transform-origin:110px 62px}.hit-on .hhs{opacity:1}
-.seat.lead .hmon{transform-origin:102px 100px}.seat.lead .hdesk{transform-origin:32px 120px}
-
+/* the play itself (play.js): the word sits under the name plate and the number, over the monitor's top; play.js sets its right edge */
+.fxsay{position:absolute;right:calc(100% - 170px);top:61px;z-index:4;padding:2px 8px;border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-100);background:var(--ds-color-surface-overlay);color:var(--ds-color-text-strong);font-size:12px;line-height:18px;font-weight:500;white-space:nowrap;opacity:0;pointer-events:none}
+.fxsay.on{opacity:1}
+.fxsay::after{content:"";position:absolute;right:10px;bottom:-4px;width:6px;height:6px;border:solid var(--ds-color-border-base);border-width:0 1px 1px 0;background:inherit;transform:rotate(45deg)}
+/* what comes down in front of the room: over its name plate and marks, cut at the card's own edge */
+.fxtop{position:absolute;inset:0;z-index:5;overflow:hidden;border-radius:inherit;pointer-events:none}
+.floor .desk.seat .fxtop svg{position:absolute;margin:0}
+.desk .fxf image{filter:none!important}
+/* the one penguin (penguin.js). On a dark card a thin light line goes round it, at the desk, in a play and on foot alike */
+html[data-theme="dark"] :is(.desk .pg,.walker .pg){filter:drop-shadow(0 0 2.7px var(--ds-color-neutral-300))} /* the penguin is drawn at .37 */
+html[data-theme="dark"] .fxh{filter:drop-shadow(0 0 1px var(--ds-color-neutral-300))}
+.pg-work .pg-w{animation:pgtype .36s ease-in-out infinite alternate}.pg-work .pg-w.r{animation-delay:-.36s}
+.pg-rest .pg,.pg-check .pg-lens,.pg-check .pg-w.l{animation:pgbreathe 1.8s ease-in-out infinite alternate}
+.pg-hand .pg-w.r{transform-origin:48px 183px;animation:pgwave .5s ease-in-out infinite alternate}
+@keyframes pgtype{from{translate:0 -2.5px}to{translate:0 2.5px}}
+@keyframes pgbreathe{from{translate:0 0}to{translate:0 2.5px}}
+@keyframes pgwave{from{rotate:3deg}to{rotate:-5deg}}
+@media (prefers-reduced-motion:reduce){.pg,.pg *{animation:none!important}}
 /* the sky's line (sky.js BoardSky.chip): place, sunrise, sunset and the moon, small at the top right, left of the zoom box (the bottom left covered the cards) */
 .skychip{position:absolute;right:236px;top:22px;z-index:3;padding:2px 10px;border-radius:999px;background:color-mix(in srgb,var(--ds-color-surface-overlay) 85%,transparent);font-size:12px;line-height:20px;color:var(--ds-color-text-subtle);pointer-events:none;white-space:nowrap}
 .skychip:empty{display:none}

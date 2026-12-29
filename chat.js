@@ -94,10 +94,10 @@ function pick(no,focus){no=+no||0;delete TA.dataset.alt;if(CONV!==no){DRAFT[CONV
   if(window.boardSelect)window.boardSelect(no);
   if(MODE!=="conv")setMode("conv");else draw(true);toBottom(true);markSeen();pollLog();if(focus){if(!OPEN)setOpen(true);TA.focus()}}
 
-/* 내 차례: 결정 · 직접 할 일, 오래 기다린 순 (현황판의 「내 차례」 목록이 하던 일) */
+/* 내 차례: 결정 · 직접 할 일, 가장 먼저 볼 것부터 (BoardFirst, 현황판의 「내 차례」 목록이 하던 일) */
 function held(it){return it.state!=="done"&&!it.answered&&(it.state==="wait"||it.state==="user"||!!it.decide)}
 function since(it){return Date.parse(it.since||it.added||"")||0}
-function mine(){return items().filter(held).sort(function(a,b){return since(a)-since(b)||a.no-b.no})}
+function mine(){var all=items();return all.filter(held).sort(window.BoardFirst?BoardFirst(all):function(a,b){return since(a)-since(b)||a.no-b.no})}
 function waited(it){var x=since(it);if(!x)return "";var a=new Date(x),b=new Date();a.setHours(0,0,0,0);b.setHours(0,0,0,0);var d=Math.round((b-a)/864e5);return d<=0?"오늘":d+"일째"}
 function heldWord(it){return it.decide||it.state==="wait"?"결정":"직접 할 일"}
 function clean(s){return String(s||"").replace(/\bctx_[0-9a-f]+\b/g,"").replace(/\b[0-9a-f]{7,40}\b/g,"").replace(/[ \t]{2,}/g," ").trim()}
@@ -150,7 +150,7 @@ window.boardMine=function(){draw()};
 
 /* the card of a card room: one line under the head (drawCard) */
 var STATE={wait:"내 차례",user:"내 차례",todo:"시작 전",run:"하는 중",ready:"팀장 확인 중",done:"완료"};
-function stepOf(it){var B=window.BoardKinds;if(!B)return "";var s=B.shown(it);return (it.state==="wait"||it.state==="user")&&s.indexOf(it.phase)>0?it.phase:B.stageOf(it)}
+function stepOf(it){var B=window.BoardKinds;if(!B)return "";var s=B.shown(it);return (it.state==="wait"||it.state==="user")&&s.indexOf(B.phase(it))>0?B.phase(it):B.stageOf(it)}
 // the card's worker: one name everywhere (server /people joins cards that share a worker), else what the card says
 function owner(it){var w=window.BoardKinds&&BoardKinds.workerOf?BoardKinds.workerOf(it.no):"";if(w)return w;
   return (it.workers||[]).join(", ")||clean(it.who).replace(/^팀원\s*/,"").replace(/\s*\(\d+번과 같은 일꾼\)/,"")}

@@ -45,7 +45,7 @@ function choices(it){var d=String((it&&(it.decide||it.decided))||"").trim();if(!
 // /worker-live "plan"), else the card's kind steps up to the step its worker last reported (phase). {steps:[{text,status}], i (1-based, the step being done), n, now, own}
 // null when there is nothing to go by: a card whose worker has not reported a step is not drawn as being on one
 function progress(it,live){var p=live&&live.plan,own=!!(p&&p.length)&&it.state!=="ready";
-  if(!own){var ks=of(it).steps,cur=it.state==="ready"?stageOf(it):it.phase||it.step,k=ks.indexOf(cur),fin=it.state==="done";if(k<1||it.state==="todo")return null;
+  if(!own){var ks=of(it).steps,cur=it.state==="ready"?stageOf(it):phase(it)||it.step,k=ks.indexOf(cur),fin=it.state==="done";if(k<1||it.state==="todo")return null;
     p=ks.map(function(t,j){return {text:t,status:fin||j<k?"completed":j===k?"in_progress":"pending"}})}
   var at=-1;p.forEach(function(s,j){if(at<0&&s.status==="in_progress")at=j});
   if(at<0){at=p.filter(function(s){return s.status==="completed"}).length;if(at>=p.length)at=p.length-1}
@@ -72,12 +72,14 @@ function shipRe(){return SHIP||(SHIP=new RegExp("(?:^|[·,.→]\\s*)(?:"+["운�
 function of(it){return K[(it&&it.kind)||"code"]||K.code||CODE}
 // merged or deployed (server.py SHIPPED): only kinds that go through a PR
 function shipped(it){return it.state==="run"&&of(it).pr&&shipRe().test(it.short||"")}
+// a card's own step. 「병합 대기」 is no step any more: a card that still carries it is at 검사, the last one before its merge
+function phase(it){return it.phase==="병합 대기"?"검사":it.phase}
 // the step a card is at: done = last, a PR kind past its merge = 합침,
 // run and ready (its worker ended, the lead looks at it: 「팀장 확인 중」, user 12-29) = its phase when that is one of its kind's own working steps, otherwise the kind's "run" step; anything else = the first step
-function stageOf(it){var k=of(it),s=k.steps,last=s[s.length-1];
+function stageOf(it){var k=of(it),s=k.steps,last=s[s.length-1],ph=phase(it);
   if(it.state==="done")return last;
   if(shipped(it))return s.indexOf("합침")>=0?"합침":last; // a kind without 합침 ends at its merge
-  if(it.state==="run"||it.state==="ready")return (s.indexOf(it.phase)>0&&it.phase!==last&&it.phase!=="합침")?it.phase:k.run;
+  if(it.state==="run"||it.state==="ready")return (s.indexOf(ph)>0&&ph!==last&&ph!=="합침")?ph:k.run;
   return s[0]}
 // the steps the graph draws on a card's line: a PR kind stops at 검사 (합침 goes on to the PR column), done cards are not drawn
 function shown(it){var k=of(it);return k.steps.filter(function(x){return x!=="끝남"&&x!=="합침"})}
@@ -105,7 +107,7 @@ function workedHtml(no){return '<span class="wkt" data-wkt="'+(+no)+'" title="�
 function wktDraw(){[].forEach.call(document.querySelectorAll("[data-wkt]"),function(x){var v=worked(x.getAttribute("data-wkt"));if(x.textContent!==v)x.textContent=v})}
 function wktLoad(){if(!document.hidden)fetch("worktime.json?"+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(j){if(j){WT=j;wktDraw()}}).catch(function(){})}
 if(typeof document!=="undefined"){wktLoad();setInterval(wktLoad,15000)}
-return {stepLabel:stepLabel,stepW:stepW,worked:worked,workedHtml:workedHtml,choices:choices,progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
+return {stepLabel:stepLabel,stepW:stepW,worked:worked,workedHtml:workedHtml,choices:choices,progress:progress,settle:settle,artBase:function(){return (ARTM&&ARTM.base)||"art/penguin/"},workerOf:workerOf,lookIdx:lookIdx,lookStem:lookStem,face:face,art:art,link:link,envs:function(){return ENVS},load:load,of:of,shipped:shipped,stageOf:stageOf,phase:phase,shown:shown,workersOf:workersOf,isWait:isWait,away:away,topic:topic,all:function(){return K}}})();
 // any link on a board page that names a file on this Mac (cards, the 서류함, links inside the talk) is pointed at the
 // board's /file/ before the click goes on, and opens in a new tab (the browser refuses file:// from an http page
 // without a word); the page's own click handling (read marks) still runs
@@ -124,3 +126,21 @@ window.BoardOpened=(function(){var M=null;
       fetch("opened",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hrefs:hs})}).catch(function(){})},
     left:function(it){var s={};return (it.links||[]).filter(function(l){if(!forUser(l)||s[l.href]||BoardOpened.is(l.href))return false;s[l.href]=1;return true})}
   }})();
+
+// the open cards that wait for card n ("after", deps.js), straight or through another
+window.BoardHeld=function(n,all){var got={},go=[n];while(go.length){var t=go.pop();(all||[]).forEach(function(c){if(c.no!==n&&!got[c.no]&&c.state!=="done"&&BoardDeps.live(c,all).indexOf(t)>=0){got[c.no]=1;go.push(c.no)}})}
+  return Object.keys(got).map(Number).sort(function(a,b){return a-b})};
+// the one order of the cards that wait for the person's word, everywhere: the card most others wait for, then the longest waiting
+window.BoardFirst=function(all){return function(a,b){var x=a.since||"",y=b.since||"";return BoardHeld(b.no,all).length-BoardHeld(a.no,all).length||(x<y?-1:x>y?1:a.no-b.no)}};
+/* 확인할 것: one row per card, whether it waits for the person's word (ask), has results not opened yet (left, newest
+   first) or both. What to look at first is on top (user 12-23): a word waited for, the card more open cards wait for
+   ("after", deps.js; the row says which), open work before finished; then the longest waited for a word, the newest
+   for a result. The office shows it as a box on the ground, the other views in the top bar: the same list, never both. */
+window.BoardTodo=function(items){var K=BoardKinds,all=items||[],first=BoardFirst(all);
+  return (items||[]).filter(function(it){return !K.topic(it)}).map(function(it){
+    var ask=!K.away(it)&&!it.answered&&(it.state==="wait"||it.state==="user"||((it.state==="run"||it.state==="ready")&&!!it.decide)),
+      left=BoardOpened.left(it).sort(function(a,b){return (a.at||"")<(b.at||"")?1:-1}),past=!ask&&it.state==="done",l=left[0],
+      hold=it.state==="done"?[]:BoardHeld(it.no,all),
+      say=ask?(typeof it.decide==="string"&&it.decide?it.decide:it.short||(it.state==="user"?"직접 할 일":"정해 주세요")):l?(l.label||"보기")+(left.length>1?" 외 "+(left.length-1)+"개":""):"";
+    return {it:it,ask:ask,left:left,past:past&&!!l,hold:hold.length,say:say+(hold.length?" · "+hold.join(", ")+"번이 기다림":""),at:l&&l.at||it.since||""}}).filter(function(x){return x.ask||x.left.length})
+    .sort(function(a,b){return (b.ask-a.ask)||(a.past-b.past)||(b.hold-a.hold)||(a.ask?first(a.it,b.it):a.at<b.at?1:a.at>b.at?-1:b.it.no-a.it.no)})};

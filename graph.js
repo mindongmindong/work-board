@@ -12,7 +12,7 @@ function drawGraph(root,d,L,SG){
   var all=d.items.filter(function(it){return it.state!=="done"&&!BoardKinds.topic(it)});
   function held(it){return !it.answered&&(it.state==="wait"||it.state==="user"||!!it.decide)}
   // a waiting card stays on the step it reached (its phase), otherwise its kind's first step
-  function stepOf(it){var s=BoardKinds.shown(it);return (it.state==="wait"||it.state==="user")&&s.indexOf(it.phase)>0?it.phase:stageOf(it)}
+  function stepOf(it){var s=BoardKinds.shown(it);return (it.state==="wait"||it.state==="user")&&s.indexOf(BoardKinds.phase(it))>0?BoardKinds.phase(it):stageOf(it)}
   var deploys=all.filter(function(it){return it.env}),tasks=all.filter(function(it){return !it.env});
   var prs={};((L&&L.prs)||[]).forEach(function(p){prs[p.id]=p});
   var edges=[],prN=[],brN=[],enN=[],seenB={},seenE={};

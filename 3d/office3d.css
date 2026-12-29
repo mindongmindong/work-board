@@ -1,0 +1,148 @@
+/* 사무실 「3D」 보기 (3d/office3d.js). The name cards are plan.css .t3; the numbers of places are in 자리.json. */
+.dimseg{display:inline-flex;align-items:center;gap:2px}
+.zb .dimseg button[aria-pressed="true"]{background:var(--ds-color-fill-subtle-hover);font-weight:600;color:var(--ds-color-text-strong)}
+.zb .dimseg button:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+/* the bar is wider by the two view buttons */
+.ocvw .skychip{right:328px}
+@media (max-width:900px){.ocvw .skychip{right:16px;top:60px}}
+/* the 2D office stays laid out behind, so it opens again where it was */
+.on3d>.cv,.on3d>.mm{visibility:hidden!important}
+.on3d>.cv *{animation-play-state:paused!important}
+.o3{position:absolute;inset:0;overflow:hidden;background:#dfe9f2}
+.o3[hidden]{display:none}
+.o3[data-time="dawn"]{background:#ead9dc}.o3[data-time="dusk"]{background:#a98a93}.o3[data-time="night"]{background:#16243c}
+.o3v{position:absolute;inset:0;overflow:hidden;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.o3v.pan{cursor:grabbing}
+.o3w{position:absolute;left:0;top:0;transform-origin:0 0;--g:1}
+.o3w.mv{will-change:transform}
+.o3b,.o3p,.o3t{position:absolute;inset:0}
+.o3p,.o3t{pointer-events:none}
+.o3g{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s;-webkit-user-drag:none}
+.o3g.on{opacity:1}
+.o3g.on:first-child{transition:none}
+.o3s{position:absolute}
+.o3p,.o3t{isolation:isolate}
+.o3h{position:absolute;width:var(--cell);height:var(--cellh);transform:translate(-50%,-50%)}
+.o3h canvas{display:block;width:100%;height:100%}
+.o3h i{position:absolute;left:27%;top:20%;width:46%;height:58%;border-radius:45%;pointer-events:auto;cursor:pointer}
+.o3h.lit canvas{filter:brightness(1.14)}
+.o3t .t3{border:0;font-family:inherit;pointer-events:auto;cursor:pointer;transform:translate(-50%,-100%) scale(var(--g));transform-origin:50% 100%}
+/* someone on foot: the name alone, stepping up over the cards it would cover */
+.o3t .t3.walk{transform:translate(-50%,calc(-100% - var(--up,0px))) scale(var(--g))}
+.o3 .off{visibility:hidden}
+.o3t .t3[hidden]{display:none}
+.o3t .t3:disabled{cursor:default}
+.o3t .t3.to-r{transform:translate(-18px,-100%) scale(var(--g));transform-origin:18px 100%}
+.o3t .t3.to-l{transform:translate(calc(-100% + 18px),-100%) scale(var(--g));transform-origin:calc(100% - 18px) 100%}
+.o3t .t3:hover,.o3t .t3.lit{background:var(--ds-color-surface-raised,var(--ds-color-surface-overlay));box-shadow:0 0 0 1px var(--ds-color-border-strong),var(--ds-effect-shadow-md);z-index:5}
+.o3t .t3.sel{box-shadow:0 0 0 2px var(--ds-color-border-inverse,var(--ds-color-text-strong)),var(--ds-effect-shadow-sm)}
+.o3t .t3:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px;z-index:5}
+.o3t .t3.sys:not(.work) i{display:none}
+.o3w.near .t3{max-width:122px}
+.o3w.tight .t3 .j{display:block;max-width:100%;white-space:nowrap;text-overflow:ellipsis}
+.o3w.tight .t3{max-width:112px}
+.o3w.tight .t3.rest,.o3w.tight .t3.sys,.o3w.tight .t3:not(:has(.j)){max-width:none}
+/* the line at the lower left and what it opens */
+.o3f{position:absolute;left:16px;bottom:16px;display:flex;align-items:center;gap:2px;height:32px;padding:0 6px;border-radius:var(--ds-shape-radius-100);background:var(--ds-color-surface-overlay);box-shadow:0 0 0 1px var(--ds-color-border-subtle),var(--ds-effect-shadow-sm);font-size:13px;color:var(--ds-color-text-subtle)}
+.o3f[hidden]{display:none}
+.o3f button{height:24px;padding:0 6px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;color:var(--ds-color-text-base);cursor:pointer}
+.o3f button:hover,.o3f button[aria-expanded="true"]{background:var(--ds-color-fill-subtle-hover)}
+.o3f button:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.o3l{position:absolute;left:16px;bottom:56px;z-index:4;box-sizing:border-box;width:320px;max-width:calc(100% - 32px);max-height:min(420px,calc(100% - 72px));overflow:auto;padding:4px;border-radius:var(--ds-shape-radius-100);background:var(--ds-color-surface-overlay);box-shadow:0 0 0 1px var(--ds-color-border-subtle),var(--ds-effect-shadow-md);font-size:13px;line-height:18px;color:var(--ds-color-text-base)}
+.o3l[hidden]{display:none}
+.o3l:focus{outline:none}
+.o3h2{padding:8px 8px 4px;font-weight:600;color:var(--ds-color-text-strong)}
+.o3h2 span{margin-left:4px;font-weight:500;color:var(--ds-color-text-subtle)}
+.o3r{display:flex;flex-direction:column;align-items:flex-start;gap:2px;width:100%;padding:8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;text-align:left;box-sizing:border-box}
+button.o3r{cursor:pointer}
+button.o3r:hover{background:var(--ds-color-fill-subtle-hover)}
+.o3r:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.o3r b{font-weight:500;color:var(--ds-color-text-strong)}
+.o3r span{color:var(--ds-color-text-subtle)}
+.o3n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--ds-color-text-subtle);pointer-events:none}
+.o3n:empty{display:none}
+.o3m{display:none}
+.on3d>.todo .o3m{display:block;align-self:flex-start;height:28px;margin:4px 0 0 8px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;font-weight:500;color:var(--ds-color-text-subtle);cursor:pointer}
+.on3d>.todo .o3m:hover{background:var(--ds-color-fill-subtle-hover)}
+.on3d>.todo .o3m:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.on3d>.todo:not(.o3all) .tr:nth-child(n+3){display:none}
+.on3d>.todo.o3few:not(.o3all){width:auto;flex-direction:row;align-items:center;padding:8px}
+.on3d>.todo.o3few:not(.o3all) :is(.tl,.all){display:none}
+.on3d>.todo.o3few:not(.o3all) .o3m{margin:0}
+@media (prefers-reduced-motion:reduce){.o3g{transition:none}}
+
+/* what the 2D seat marks beside the name: a failed check, something to do oneself, a fix waiting to be merged */
+.t3 u{color:var(--ds-color-text-danger);font-weight:600;text-decoration:none}
+/* 팀장 확인 중: in words where the names have room, a short mark where they stand close (the card and the label say it whole) */
+.t3 em.ready{display:none;padding:0 3px;background:var(--ds-color-bg-neutral-subtle);color:var(--ds-color-text-subtle)}
+.o3w.snug .t3.rdy em.ready{display:inline-block}
+.o3w.snug .t3.rdy .j{display:none}
+.t3 em.own{background:var(--ds-color-bg-warning-bold,#F59E0B);color:#1F1300}
+/* who waits for whom */
+.o3x{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.o3x path{fill:none;stroke:var(--ds-color-fill-brand);stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 2px #fff)}
+.o3x marker path{fill:var(--ds-color-fill-brand);stroke:none}
+/* the card beside someone (its rows are office.css .job, as in the 2D seat) */
+.o3c{position:absolute;z-index:6;box-sizing:border-box;width:320px;max-width:calc(100% - 16px);max-height:calc(100% - 16px);overflow:auto;padding:12px;display:flex;flex-direction:column;gap:10px;border-radius:var(--ds-shape-radius-150);background:var(--ds-color-surface-overlay);box-shadow:0 0 0 1px var(--ds-color-border-subtle),var(--ds-effect-shadow-md);font-size:13px;line-height:18px;color:var(--ds-color-text-base)}
+.o3c[hidden]{display:none}
+.o3c .ct{display:flex;align-items:center;gap:6px;min-height:28px}
+.o3c :is(.plate,.igbadge){position:static;transform:none;min-width:0}
+.o3c .plate{max-width:none;flex:0 1 auto}
+.o3c .igbadge{flex:none;height:22px;line-height:22px;font-size:12px;padding:0 8px}
+.o3c .cn{min-width:0;font-size:14px;font-weight:600;color:var(--ds-color-text-strong)}
+.o3c .hbtns{display:flex;gap:4px;margin-left:auto;flex:none}
+.o3c .hbtns button{width:32px;height:32px;padding:0;border:1px solid var(--ds-color-border-subtle);border-radius:999px;background:var(--ds-color-bg-base);font:inherit;font-size:16px;line-height:30px;text-align:center;cursor:pointer}
+.o3c .hbtns button:hover{border-color:var(--ds-color-border-strong);background:var(--ds-color-fill-subtle-hover)}
+.o3c button:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:1px}
+.o3c .bub{position:static;width:auto;padding:8px 12px;border-radius:var(--ds-shape-radius-100)}
+.o3c .bub::before,.o3c .bub::after{content:none}
+.o3c .bub .s,.o3c .bub .lvnow{display:block;overflow:visible;white-space:normal;-webkit-line-clamp:none}
+.o3c .bub.typing .s{display:flex}
+.o3c .jobs{display:flex;flex-direction:column;gap:4px}
+.o3c .job{position:relative;padding:8px 4px}
+.o3c .job:hover{background:var(--ds-color-fill-subtle-hover)}
+.o3c .job .n{position:static;display:inline-block;margin-bottom:4px;min-width:32px;height:24px;line-height:24px;font-size:14px;transform:none}
+.o3c .job :is(.t,.s){display:block;overflow:visible;-webkit-line-clamp:none}
+.o3c .job :is(.t,.s,.s2,.pg),.o3c .job .pg *{visibility:visible}
+.o3c .cs{display:flex;flex-direction:column;align-items:center;gap:4px;width:100%;padding:8px 4px;border:0;border-radius:var(--ds-shape-radius-100);background:none;font:inherit;text-align:center;color:var(--ds-color-text-subtle)}
+.o3c button.cs{cursor:pointer}
+.o3c button.cs:hover{background:var(--ds-color-fill-subtle-hover)}
+.o3c .cs :is(.name,.role,.it){display:block;font-size:16px;line-height:24px;font-weight:600;color:var(--ds-color-text-strong)}
+.o3c .cs .name .no{margin-right:8px;font-variant-numeric:tabular-nums}
+.o3c .cs :is(.line,.tl,.is,.iw){display:block;font-size:14px;line-height:20px}
+.o3c .cs .bd{margin-right:8px}
+.o3c .cs .memo{position:static}
+.o3c .cs .memo b{display:inline;margin-right:4px}
+.o3c .dmk{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}
+.o3c .aides{display:flex;align-self:stretch;width:100%;box-sizing:border-box;margin:4px 0 0;padding:8px 4px 0}
+/* the helpers, one row each like the sessions and the machines; the small penguins stand in the room */
+.o3c .kids{display:flex;flex-direction:column;gap:6px;padding:8px 4px 0;border-top:1px solid var(--ds-color-border-subtle);word-break:keep-all}
+.o3c .kr{display:contents}
+.o3c .kids .kr::before,.o3c .kids .kr::after,.o3c .kids .kr .kid::before{content:none}
+.o3c .kid{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;width:auto;padding:0;border:0;border-radius:0;background:none;text-align:left}
+.o3c .kidp{display:none}
+.o3c :is(.kw,.kt){margin:0;font-size:13px;line-height:18px}
+.o3c .cr{display:flex;justify-content:space-between;gap:12px}
+.o3c .cr b{font-weight:500;color:var(--ds-color-text-strong)}
+
+/* 때리기 · 칭찬하기: the name steps back while the fist is there; the words stand beside the head */
+.o3z,.o3say{position:absolute;pointer-events:none}
+.o3z{transform:translate(-50%,-50%);z-index:5}
+.o3z[hidden],.o3say[hidden]{display:none}
+.o3t .t3.fx{opacity:0}
+.o3say{z-index:6;transform:translate(0,-50%) scale(var(--g));transform-origin:0 50%;padding:3px 9px;border-radius:var(--ds-shape-radius-100);background:var(--ds-color-surface-overlay);box-shadow:0 0 0 1px var(--ds-color-border-base),var(--ds-effect-shadow-sm);color:var(--ds-color-text-strong);font-size:12px;line-height:18px;font-weight:500;white-space:nowrap}
+.o3say::before{content:"";position:absolute;left:-4px;top:50%;width:7px;height:7px;margin-top:-3px;background:inherit;box-shadow:-1px 1px 0 var(--ds-color-border-base);transform:rotate(45deg)}
+.o3say.left{transform:translate(-100%,-50%) scale(var(--g));transform-origin:100% 50%}
+.o3say.left::before{left:auto;right:-4px;box-shadow:1px -1px 0 var(--ds-color-border-base)}
+.o3say.under{transform:translate(-50%,0) scale(var(--g));transform-origin:50% 0}
+.o3say.under::before{left:50%;top:-4px;margin:0 0 0 -3px;box-shadow:-1px -1px 0 var(--ds-color-border-base)}
+
+/* the lists at the lower left: a card's row, its number and 치우기 */
+.o3rr{display:flex;align-items:center;gap:4px}
+.o3rr .o3r{flex:1;min-width:0}
+.o3r .no{margin-right:4px;font-variant-numeric:tabular-nums;color:var(--ds-color-text-subtlest)}
+.o3r .bd{margin-right:6px}
+.o3hide{flex:none;height:28px;padding:0 8px;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-075);background:none;font:inherit;color:var(--ds-color-text-base);cursor:pointer}
+.o3hide:hover{background:var(--ds-color-fill-subtle-hover)}
+.o3hide:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.o3sh{position:absolute;z-index:7;transform:translate(-50%,-50%) scale(var(--g));pointer-events:none}

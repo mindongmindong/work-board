@@ -841,6 +841,12 @@ def sync_mail():
                 it["phase"] = tag.group(1)
                 it["phase_at"] = local_time(m.get("created_at") or "")
                 moved = True
+            # new work handed to a member whose card stood on a waiting step (푸시 · 허락): it works again, it does not rest
+            k = kind_of(it, ks)
+            if m.get("type") == "handoff" and mine and it.get("state") in ("run", "ready") and it.get("phase") in k["wait"] and local_time(m.get("created_at") or "") > (it.get("phase_at") or ""):
+                it["phase"] = k["run"]
+                it["phase_at"] = local_time(m.get("created_at") or "")
+                moved = True
             if m.get("type") == "worker_done" and it.get("state") == "run" and not mine and local_time(m.get("created_at") or "") > (it.get("since") or ""):
                 worker_ended(it, ks, orca_words(m.get("subject") or ""), now_iso())
                 moved = True
@@ -1229,7 +1235,8 @@ def stage_of(it, ks=None):
     if shipped(it, k):
         return "합침" if "합침" in s else s[-1]  # a kind without 합침 ends at its merge
     if st in ("run", "ready"):
-        return it["phase"] if phase_ok(k, it.get("phase")) else k["run"]
+        p = "검사" if it.get("phase") == "병합 대기" else it.get("phase")  # no step any more: such a card is at 검사
+        return p if phase_ok(k, p) else k["run"]
     return s[0]
 
 
@@ -1268,7 +1275,8 @@ def page_kind(h):
 # Which card links the person has really opened: a press on the board (POST /opened), or the page itself, on screen for
 # two seconds in a browser window of its own (SEEN_JS, put into a /file/ page). The board counts the rest as 「안 본 것」.
 OPENED = os.path.join(HERE, "opened.json")
-SEEN_JS = b"""<script>(function(){var n=0,t=setInterval(function(){if(document.visibilityState==="visible"&&document.hasFocus()&&++n>=4){clearInterval(t);fetch("/opened",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hrefs:[location.pathname+location.search]})})}},500)})()</script>"""
+# Both the address the page was opened with and the one it shows now: a page may rewrite its own ?query.
+SEEN_JS = b"""<script>(function(){var e=performance.getEntriesByType("navigation")[0],u=e?new URL(e.name):location,n=0,t=setInterval(function(){if(document.visibilityState==="visible"&&document.hasFocus()&&++n>=4){clearInterval(t);fetch("/opened",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({hrefs:[u.pathname+u.search,location.pathname+location.search]})})}},500)})()</script>"""
 # The board's viewer shows a /file/ page in a sandbox without an origin, where reading document.cookie or localStorage
 # throws and a page built from the product's own code stays blank. There they get a stand-in that lives with the page.
 BOX_JS = b"""<script>(function(){try{void document.cookie}catch(e){var c={};Object.defineProperty(document,"cookie",{configurable:true,get:function(){return Object.keys(c).map(function(k){return k+"="+c[k]}).join("; ")},set:function(v){var p=String(v).split(";")[0],i=p.indexOf("="),k=p.slice(0,i).trim();if(/max-age=(0|-)/i.test(v))delete c[k];else c[k]=p.slice(i+1).trim()}})}
