@@ -430,7 +430,11 @@ function tick(){[].forEach.call(LOG.querySelectorAll(".lv-time[data-tid]"),funct
 function cardWorkers(){var it=CONV&&MODE==="conv"&&!DEMO?item(CONV):null;if(!it||!window.BoardKinds)return [];var ids=BoardKinds.workersOf(it);
   return ((window.LIVE&&window.LIVE.workers)||[]).filter(function(w){return w.dispatch&&ids.indexOf(w.dispatch)>=0})}
 // a working member at the bottom of its card room, in the same group look as the talk (avatar · name · body)
-function wkHtml(){if(logDisps().length)return logRun()?'<div class="grp"><div class="lv" role="status" aria-label="팀원이 작업 중"><div class="lv-now"><span class="spin" aria-hidden="true"></span><span>작업 중…</span></div></div></div>':"";
+function wkHtml(){if(logDisps().length){if(!logRun())return "";
+    // what the worker does right now, in words: its newest described step (a step without a description says nothing)
+    var ds=logDisps().filter(function(d){return WLOG[d]&&WLOG[d].run}),d=ds[ds.length-1],x=wkSaid(WLOG[d].items||[]).pop(),w=WKS.filter(function(k){return k.d===d})[0],L=w&&w.data;
+    return '<div class="grp"><div class="src">'+avatar("wk","",CONV)+'<span class="who">'+CONV+'번 팀원</span>'+(on(L)?'<span class="lv-time" data-tid="chWkBody'+WKS.indexOf(w)+'">'+e(took(L))+'</span>':"")+'</div>'+
+      '<div class="lv" role="status" aria-label="팀원이 지금 하는 일"><div class="lv-now"><span class="spin" aria-hidden="true"></span><span>'+e(x?wkLine(x):"작업 중…")+'</span></div></div></div>'}
   return WKS.map(function(w,i){return on(w.data)?'<div class="grp"><div class="src">'+avatar("wk",w.name,CONV)+'<span class="who">'+e(w.name)+'</span></div><div class="lv" id="chWkBody'+i+'" role="status" aria-label="'+e("팀원 "+w.name+"이 하는 일")+'"></div></div>':""}).join("")}
 function wkSig(){return WKS.map(function(w){return w.d+(on(w.data)?"1":"0")}).join(",")+(logRun()?"R":"")}
 /* 팀원 작업 기록: 일하는 팀원이 있는 카드 방에서, 그 팀원이 실제로 한 도구 호출을 메일 · 답 사이에 시간 순으로 (GET /worker-log?d=<dispatch>,
@@ -451,15 +455,18 @@ function withLog(list){var end={};list.forEach(function(x){if(who(x)==="mail"&&x
   all.sort(function(a,b){var p=a[0].at||"",q=b[0].at||"";return p<q?-1:p>q?1:a[1]-b[1]||a[2]-b[2]});
   var out=[],g=null;all.forEach(function(r){var x=r[0];if(!x._w){g=null;out.push(x);return}var img=x._w.t==="img";
     if(!g||g._img!==img||g._d!==x._d){g={_g:[],_img:img,_d:x._d,at:x.at,id:"wk-"+x._w.id};out.push(g)}g._g.push(x._w);g.body=wkLabel(g)});return out}
+function wkSaid(l){return l.filter(function(x){return x.t!=="img"&&x.x})}
+function wkLine(x){return x.t==="cmd"?x.x:(WKW[x.t]||WKW.tool)[2]+" · "+x.x}
 function wkLabel(g){if(g._img)return "그림 "+g._g.length+"장 봄";var n={},order=[];g._g.forEach(function(x){if(!n[x.t]){n[x.t]=0;order.push(x.t)}n[x.t]++});
   return order.map(function(t){var w=WKW[t]||WKW.tool;return w[0]+" "+n[t]+w[1]}).join(" · ")}
 function wkGroupHtml(g,last){var run=last&&logRun();
   if(g._img)return '<div class="grp wkg"><div class="lv"><div class="lv-imgs" aria-label="'+e(g.body)+'">'+g._g.map(function(x){var u="worker-log/img?d="+encodeURIComponent(g._d)+"&i="+encodeURIComponent(x.id);
     return '<a href="'+e(u)+'" target="_blank" rel="noopener" data-view title="'+e(x.x||"그림")+'"><img src="'+e(u)+'" alt="'+e(x.x||"팀원이 본 그림")+'" loading="lazy" data-try="0"><span class="nf">'+e(x.x||"그림")+'</span></a>'}).join("")+'</div></div></div>';
-  var o=!!WLX[g.id];
+  // folded, the run still going shows its last three described steps, so the room says what the worker does without a press
+  var o=!!WLX[g.id],l=o?g._g:run?wkSaid(g._g).slice(-4,-1):[];
   return '<div class="grp wkg"><div class="lv"><div class="lv-group'+(run?" run":"")+'"><button type="button" class="lv-tools msgf" tabindex="-1" data-wlx="'+e(g.id)+'" aria-expanded="'+o+'">'+IC.tools+'<span class="l">'+e(g.body)+'</span>'+
     (run?'':'<span class="ok" aria-hidden="true">✓</span>')+'<span class="c" aria-hidden="true">'+(o?"▾":"▸")+'</span><time>'+e(hhmm(g.at))+'</time></button>'+
-    (o?'<ul class="lv-items">'+g._g.map(function(x){var w=WKW[x.t]||WKW.tool;return "<li>"+e(x.x?(x.t==="cmd"?x.x:w[2]+" · "+x.x):w[2])+"</li>"}).join("")+'</ul>':"")+'</div></div></div>'}
+    (l.length?'<ul class="lv-items">'+l.map(function(x){return "<li>"+e(x.x?wkLine(x):(WKW[x.t]||WKW.tool)[2])+"</li>"}).join("")+'</ul>':"")+'</div></div></div>'}
 function pollLog(){if(document.hidden)return;logDisps().forEach(function(d){getLive("worker-log?d="+encodeURIComponent(d)).then(function(j){if(!j||!j.ok)return;
   var sig=function(v){var n=v&&v.items||[];return v?v.run+"/"+n.length+"/"+(n.length?n[n.length-1].id:""):""},was=sig(WLOG[d]);WLOG[d]=j;if(sig(j)!==was)drawConv(true)})})}
 setInterval(pollLog,3000);
