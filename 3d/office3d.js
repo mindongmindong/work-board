@@ -192,7 +192,9 @@ function label(){var op=O.opened()||{};FOLK.forEach(function(f){var q=P[f.id];if
     put(q.tag,(f.st==="hand"?"ask":f.st)+(sel?" sel":"")+(rdy?" rdy":""),card(f.name+(f.hs>2?tail:""),f.ask,job,q.spot?f.mark:null),f.name+" · "+WORD[f.st]+(f.job?" · "+f.job:"")+(f.mark?" · "+f.mark[0]:"")+(f.ask?" · 정할 것 "+f.ask:"")+tail);q.el.classList.toggle("sel",!!sel)});
   var my=O.mine().filter(function(it){return O.inIg(it.no)}).length,L=O.lead(),hp=O.helpers().filter(function(h){return h.run}).length,b=P.boss,l=P.lead;
   if(b)put(b.tag,(my?"ask":"rest")+(op.t==="tray"?" sel":""),card("사장",my,""),"사장 자리 · "+(my?"확인할 것 "+my:"확인할 것 없음"));
-  if(l&&!l.el.hidden){kids(l,helpersOf(O.leadGuests(),O.helpers().filter(function(h){return h.run}),"lead"));l.st=L.on?"work":"rest";put(l.tag,l.st+(O.leadSel()||op.t==="lead"?" sel":""),card("팀장"+(hp?" · 조수 "+hp:""),0,L.on&&l.spot?cut(L.say,20):""),"팀장 자리 · "+(L.on?L.say||"일하는 중":"쉬는 중"));if(l.spot&&!l.walk&&!l.fx){var ps=seated(l);if(ps!==l.ps){l.ps=ps;l.f=0}}}
+  var mg=O.igMgr(),mt=mg&&O.clean(mg.s.title||"")||"관리 세션";
+  if(l&&!l.el.hidden&&mg){kids(l,[]);l.st=mg.s.state==="working"?"work":"rest";put(l.tag,l.st+(op.t==="lead"?" sel":""),card(mt,0,""),mt+" 자리 · 관리 세션 · "+(l.st==="work"?"일하는 중":"쉬는 중"));if(l.spot&&!l.walk&&!l.fx){var ps=seated(l);if(ps!==l.ps){l.ps=ps;l.f=0}}}
+  else if(l&&!l.el.hidden){kids(l,helpersOf(O.leadGuests(),O.helpers().filter(function(h){return h.run}),"lead"));l.st=L.on?"work":"rest";put(l.tag,l.st+(O.leadSel()||op.t==="lead"?" sel":""),card("팀장"+(hp?" · 조수 "+hp:""),0,L.on&&l.spot?cut(L.say,20):""),"팀장 자리 · "+(L.on?L.say||"일하는 중":"쉬는 중"));if(l.spot&&!l.walk&&!l.fx){var ps=seated(l);if(ps!==l.ps){l.ps=ps;l.f=0}}}
   var rd=O.READ(),nw=O.outs().filter(function(o){return !rd[o.href]&&O.inIg(o.no)}).length,F={};J["자리"].forEach(function(s){if(s["이름표"])F[s["이름"]]=s});
   put(fixed("cab",F["서류함"]["이름표"],F["서류함"]["이름표쪽"]),"sys",card("서류함"+(nw?" · 안 본 것 "+nw:""),0,""),"서류함"+(nw?" · 안 본 것 "+nw:""));
   var ms=O.machines().length+FOLK.reduce(function(n,f){return n+f.ms},0),pipe=(O.live().pipes||[])[0],sv=fixed("server",F["서버"]["이름표"],F["서버"]["이름표쪽"]);
@@ -367,7 +369,7 @@ VP.addEventListener("pointermove",function(e){if(!drag||e.pointerId!==drag.id)re
 ["pointerup","pointercancel","lostpointercapture"].forEach(function(n){VP.addEventListener(n,function(){if(drag&&drag.on)VP.classList.remove("pan");drag=null})});
 // 3D cards answer here; a press must not reach the 2D office's own page-wide clicks
 VP.addEventListener("click",function(e){if(dragged){dragged=false;e.preventDefault();e.stopPropagation();return}var t=e.target.closest("[data-id]");if(!t){shut();if(POP)pop(POP);return}if(!/^more|server/.test(t.dataset.id)&&e.detail)shut();var id=t.dataset.id,q=P[id],from=q?q.tag:t;
-  if(id==="boss")O.openPanel({t:"tray",id:0},from);else if(id==="lead")O.openPanel({t:"lead",id:0},from);else if(id==="cab")O.openPanel({t:"cab",id:0},from);else if(id==="moreDesk")pop("desk",from);else if(id==="moreSofa")pop("sofa",from);else if(q&&q.info&&q.info.key)O.openPanel({t:"desk",id:q.info.key},from)});
+  if(id==="boss")O.openPanel({t:"tray",id:0},from);else if(id==="lead"){if(!O.igMgr())O.openPanel({t:"lead",id:0},from)}else if(id==="cab")O.openPanel({t:"cab",id:0},from);else if(id==="moreDesk")pop("desk",from);else if(id==="moreSofa")pop("sofa",from);else if(q&&q.info&&q.info.key)O.openPanel({t:"desk",id:q.info.key},from)});
 VP.addEventListener("mouseover",function(e){var t=e.target.closest("[data-id]");if(t&&!/^more/.test(t.dataset.id))point(t.dataset.id);else if(t||CID)leave()});VP.addEventListener("mouseout",function(e){if(!e.relatedTarget||!VP.contains(e.relatedTarget))leave()});
 TAGS.addEventListener("focusin",function(e){var t=e.target.closest(".t3");if(t&&t.matches(":focus-visible")&&!/^more/.test(t.dataset.id))open3(t.dataset.id)});
 // a name card reached by the keyboard comes into view
@@ -385,7 +387,7 @@ document.addEventListener("keydown",function(e){if(e.key!=="Escape"||!ON||!POP)r
 var VK=null,INSIDE=false,IGL=null,VS=1,VMORE=[];
 function seen(q){return q&&!q.el.hidden?q:null}
 // the lead sits only in the lead's igloo
-function lead3(){var l=P.lead;if(!l)return;var off=!!VK&&VK!=="lead";if(l.el.hidden===off)return;l.el.hidden=l.tag.hidden=off;nokids(l);l.kk=""}
+function lead3(){var l=P.lead;if(!l)return;var off=!!VK&&VK!=="lead"&&!O.igMgr();if(l.el.hidden===off)return;l.el.hidden=l.tag.hidden=off;nokids(l);l.kk=""}
 function igloo(){var k=O.igOpen()||"";if(k===VK)return;var from=VK;VK=k;
   var anim=from!==null&&!RM.matches&&!away()&&!!IGL,node;shut();over3();if(POP==="igs")pop(POP);CVW.classList.toggle("o3out",!k);
   if(k){Object.keys(P).forEach(function(id){if(id!=="boss"&&id!=="lead")drop(P[id])});ERRAND=[];FIRST=true;INSIDE=true;lead3();
@@ -404,7 +406,7 @@ function dive(node,inn){var r=ROOT.getBoundingClientRect(),a=node.querySelector(
   var img=node.querySelector("img"),o={duration:T,easing:E},l=[VWL.animate(kv,o),VIL.animate(ko,{duration:T}),img.animate(kd,o),VP.animate(kp,o)];ROOT._dive=l;
   l[3].onfinish=function(){if(ROOT._dive!==l)return;ROOT._dive=null;ROOT.classList.remove("dive");VIL.hidden=INSIDE;VP.style.visibility=INSIDE?"":"hidden"}}
 function night(){return TIME==="night"}
-function vtime(){if(!IGL)return;VGR.src=ART+"village-"+(night()?"night":"day")+".webp";[].forEach.call(VIS.children,function(n){if(n!==SANTA)vimg(n)});santa3();if(AMB)occ()}
+function vtime(){if(!IGL)return;VGR.src=ART+"village-"+(night()?"night":"day")+".webp";[].forEach.call(VIS.children,vimg);if(AMB)occ()}
 function vimg(n){var s=ART+"igloo-"+(night()?"night":"day")+(n._lit?"-lit":"")+".webp",i=n.querySelector("img");if(i.getAttribute("src")!==s)i.src=s}
 // the island fits the view whole; the sea goes on past its edges in the island's own colour
 function vfit(){if(!IGL||!ON)return;var V=IGL.village,w=V.w/V.pxm,h=V.h/V.pxm,W0=ROOT.clientWidth,H0=ROOT.clientHeight;if(!W0||!H0)return;
@@ -426,18 +428,17 @@ function village(){if(!IGL||!ON)return;if(!VWL.style.width)vfit();var V=IGL.vill
   gs.forEach(function(g){var at=g.lead?V.lead:V.others[n];if(!g.lead){if(!at){VMORE.push(g);return}n++}keep[g.key]=1;igPut(igNode(g.key),at,at[2]||1,g)});
   is.slice(0,V.isles.length).forEach(function(p,i){var last=i===V.isles.length-1&&is.length>V.isles.length,g=last?{name:"다른 프로젝트 "+(is.length-i),sub:is.slice(i).map(function(x){return x.name}).join(" · ")}:p,k="isle:"+i;
     keep[k]=1;igPut(igNode(k),V.isles[i],V.isles[i][2],{name:g.name,sub:g.sub,lit:!!p.busy&&!last},true)});
-  keep.santa=1;santa3();[].slice.call(VIS.children).forEach(function(c){if(!keep[c.dataset.ig])c.remove()});if(!VK)foot();oGo()}
+  [].slice.call(VIS.children).forEach(function(c){if(!keep[c.dataset.ig])c.remove()});if(!VK)foot();oGo()}
 function focusIg(k){var n=igNode(k,true),b=n&&n.querySelector(".o3gl");if(b)b.focus({preventScroll:true})}
 VIL.addEventListener("click",function(e){var n=e.target.closest(".o3gi");if(!n||ROOT.classList.contains("dive"))return;e.stopPropagation();if(n.dataset.isle){pop("isles",n.querySelector(".o3gl"));return}O.igEnter(n.dataset.ig)});
 
-/* ---------- the island's sea and Santa's house (user 12-29) ----------
+/* ---------- the island's sea (user 12-29) ----------
    Two orcas swim round the island: one in front between the near icebergs, one far behind. Each is under water most of
    the time (a dim shape), then shows its fin, now and then its back with a breath, and goes down again. Pictures:
    3d/art/orca3d.webp (Blender, 16 headings × under water · back up · fin, 3d/art/ambient.json); the ice in front of
    them is drawn again over them (orca-occ-*.webp, the island with its sea cut out), so an orca behind an iceberg is
-   hidden by it. One frame loop, only while the island is on screen. Santa's house stands on the island between the
-   igloos; pressed, it opens the window of ambient.js (BoardSanta). */
-var AMB=null,ORC=[],ORAF=0,OLAST=0,OT0=performance.now(),SANTA=null,
+   hidden by it. One frame loop, only while the island is on screen. */
+var AMB=null,ORC=[],ORAF=0,OLAST=0,OT0=performance.now(),
   VOA=el("div","o3oa"),VOT=el("img","o3oc"),VOB=el("div","o3oa"),VOC=el("img","o3oc"),VOF=el("div","o3oa");
 [VOA,VOT,VOB,VOC,VOF].forEach(function(e){e.setAttribute("aria-hidden","true");VWL.insertBefore(e,VIS)});VOT.alt=VOC.alt="";VOT.draggable=VOC.draggable=false;
 function vpx(u,w,z){var V=IGL.village;return [V.w/2+u*V.pxm,V.h/2-((w-6)*Math.sin(36*Math.PI/180)+(z-V.z)*Math.cos(36*Math.PI/180))*V.pxm]}
@@ -463,13 +464,6 @@ function oLive(){return ON&&!INSIDE&&!VIL.hidden&&!document.hidden&&!RM.matches&
 function oFrame(now){ORAF=0;if(!oLive())return;ORAF=requestAnimationFrame(oFrame);if(now-OLAST<40)return;OLAST=now;var t=(now-OT0)/1000;ORC.forEach(function(o){orca(o,t)})}
 // still pictures for reduced motion: the front orca shows its fin, the back one is under water
 function oGo(){if(!AMB||!IGL||!ON)return;orcas();occ();if(RM.matches){orca(ORC[0],10.5-ORC[0].off+20);orca(ORC[1],40);return}if(!ORAF&&oLive())ORAF=requestAnimationFrame(oFrame)}
-function santa3(){if(!AMB||!IGL)return;var V=IGL.village,H=AMB.house,k=.9,f=V.pxm/H.pxm*k,p=vpx(0,6.4,V.z);
-  if(!SANTA){SANTA=el("div","o3xm",VIS);SANTA.dataset.ig="santa";SANTA.innerHTML='<img alt="" draggable="false"><span class="o3gs" aria-hidden="true"><i></i><i></i><i></i></span><button type="button" class="o3sb" aria-label="산타 집"><span aria-hidden="true">산타 집</span></button>';
-    SANTA.querySelector("button").addEventListener("click",function(e){e.stopPropagation();if(window.BoardSanta)BoardSanta.open(this)})}
-  else if(SANTA.parentNode!==VIS)VIS.appendChild(SANTA);
-  SANTA.style.cssText="left:"+vpc(p[0]-H.at[0]*f,V.w)+";top:"+vpc(p[1]-H.at[1]*f,V.h)+";width:"+vpc(H.w*f,V.w)+";height:"+vpc(H.h*f,V.h)+";z-index:"+Math.round(p[1]);
-  var g=SANTA.querySelector(".o3gs");g.style.left=(H.chim[0]/H.w*100).toFixed(1)+"%";g.style.top=(H.chim[1]/H.h*100).toFixed(1)+"%";
-  var s=ART+"santa-house-"+(night()?"night":"day")+".webp",i=SANTA.querySelector("img");if(i.getAttribute("src")!==s)i.src=s}
 fetch(ART+"ambient.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){AMB=j;village()},function(){});
 document.addEventListener("visibilitychange",function(){if(ON)oGo()});RM.addEventListener("change",function(){if(ON)oGo()});
 

@@ -353,6 +353,31 @@ def collect_rooms(agents, workers=()):
     lead_pane = next((pane(t) for t in terms if lead and t.get("handle") == lead), "")
     lead_sid = lead.split(":")[-1] if lead and lead.startswith("orca_session_id:") else ""
     is_lead = lambda a: (lead_sid and a.get("orcaSessionId") == lead_sid) or (lead_pane and a.get("paneKey") == lead_pane)
+    # each worktree tree's managing session sits at its igloo's lead desk, except in the tree where the ledger's lead is live.
+    # The managing session is the one that runs Orca workers: not a worker itself (worker-list of every Run names the
+    # workers' terminals), in the tree's top worktree, while the tree has a live worker. A title starting with 🧭 also
+    # counts, and settles a tie; then the newest.
+    ow = (sh_json(ORCA, "orchestration", "worker-list", "--json") or {}).get("result", {}).get("workers", [])
+    lw = [w for w in ow if w.get("liveness") == "live"]
+    wh = {w.get("terminal") for w in lw}
+    wpanes = {pane(t) for t in terms if t.get("handle") in wh}
+    wtops = {top_of(w.get("workspace") or "") for w in lw}
+    lt = {top_of(a.get("worktreeId") or "") for a in agents if is_lead(a)}
+    mgr = {}
+    for a in agents:
+        wid = a.get("worktreeId") or ""
+        t = top_of(wid)
+        if wid not in par or t in lt or is_lead(a) or a.get("paneKey") in wpanes:
+            continue
+        runs = wid == t and t in wtops
+        mark = (a.get("title") or "").startswith("🧭")
+        if not runs and not mark:
+            continue
+        k = (runs, mark, a.get("updatedAt") or 0)
+        if t not in mgr or k > mgr[t][0]:
+            mgr[t] = (k, a)
+    mgr = {t: v[1] for t, v in mgr.items()}
+    mids = {id(a) for a in mgr.values()}
     nw = {}
     for w in workers:
         if w.get("path") and not w.get("finished"):
@@ -362,9 +387,9 @@ def collect_rooms(agents, workers=()):
         wid, path = w.get("id") or "", w.get("path") or ""
         folder = path.rstrip("/").rsplit("/", 1)[-1]
         mine = [a for a in agents if (a.get("worktreeId") or "") == wid]
-        rest = sorted((a for a in mine if not is_lead(a)), key=lambda a: a.get("updatedAt") or 0, reverse=True)
+        rest = sorted((a for a in mine if not is_lead(a) and id(a) not in mids), key=lambda a: a.get("updatedAt") or 0, reverse=True)
         own = {id(a) for a in rest[:nw.get(wid, 0)]}
-        who = lambda a: "lead" if is_lead(a) else "worker" if id(a) in own else ""
+        who = lambda a: "lead" if is_lead(a) else "manager" if id(a) in mids else "worker" if id(a) in own else ""
         out.append({"id": wid, "name": w.get("displayName") or folder, "folder": folder,
                     "branch": (w.get("branch") or "").replace("refs/heads/", ""), "lead": bool(home) and wid == home, "top": top_of(wid),
                     "project": repos.get(wid.split("::")[0]) or (folder if w.get("isMainWorktree") else ""),

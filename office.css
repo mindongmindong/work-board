@@ -714,6 +714,7 @@ html[data-theme="dark"] .iglab .cnt span.k{color:#1F1300}
 /* the lead tree's empty rooms (and the project's idle worktrees) lie in a pile inside the lead's igloo, under its seats */
 .igin .emptyzone{position:static;margin-top:56px}
 .igseats{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-start;gap:96px 24px}
+.igin>.front+.igseats{margin-top:96px} /* the igloo's managing session at the lead desk, a row above the others */
 .igseats .igempty{margin:24px 0 0;font-size:14px;line-height:20px;color:var(--ds-color-text-subtle)}
 .igseats .desk{align-items:center;text-align:center}
 .igseats .bub{left:0;bottom:calc(100% + 12px)}

@@ -291,7 +291,7 @@ function render(){if(HIT){HITRE=1;return}if(away()){DIRTY=1;return}DIRTY=0;
   var lb=wait?roomOpen(0)||roomOpen(um.no)?"":bubble({who:"팀장",note:"답 쓰는 중",no:um.no,html:'<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="lvnow">'+esc((/[가-힣]/.test(liveNow()||"")?liveNow():"")||"사장 말을 읽고 답을 쓰는 중")+'</span>',cls:"typing",keep:true}):
     lm&&now-Date.parse(lm.m.at)<BUB_GONE&&!wasRead(lm.no,lm.m.at)&&lm.m.at>chatLS("chatSeenAll","")?bubble({who:"팀장",at:lm.m.at,no:lm.no,html:esc(clean(lm.m.subject))}):"";
   var tl=wait?"답 쓰는 중":busy?"일하는 중":"쉬는 중";
-  setHtml($("leadzone"),'<div class="dwrap">'+lb+'<button type="button" class="desk seat lead'+(leadSel()?" sel":"")+'" data-lead="1"'+(leadSel()?' aria-current="true"':'')+' aria-label="팀장 자리 · '+tl+'">'+
+  var lmg=igMgr("lead");setHtml($("leadzone"),lmg?mgrSeat(lmg):'<div class="dwrap">'+lb+'<button type="button" class="desk seat lead'+(leadSel()?" sel":"")+'" data-lead="1"'+(leadSel()?' aria-current="true"':'')+' aria-label="팀장 자리 · '+tl+'">'+
     leadSvg(busy,lhs)+plate(leadRoom())+igTags(lhs,machines(),4)+'<span class="role">팀장</span><span class="tl">'+tl+'</span>'+aides(lhs,machines())+'</button>'+(ART&&ART.rig&&ART.lead?FXBTN:"")+'</div>');
   // an org chart on an endless ground: the work in one row under the lead, today's finished desks in one row below
   var live=seats(ds.filter(function(d){return !d.over})),over=ds.filter(function(d){return d.over}).map(function(d){return {one:d}});
@@ -583,7 +583,7 @@ function homeProject(){var l=leadRoom(),R=rooms();if(l&&l.project)return l.proje
 // the lead's project's rooms no seat stands in: with a session at work a room of its own (open), else 빈방 (empty)
 // all: every igloo's rooms (the 3D view has them in one room)
 function homeRooms(all){var R=rooms(),out={open:[],empty:[]};if(!R.length)return out;var h=homeProject(),l=leadRoom(),lt=leadTop();
-  R.forEach(function(r){if(r.project!==h||r===l||CLAIMED[r.id])return;var t=topOf(r);if(all||t===lt)(roomLit(r)?out.open:out.empty).push(r);else if(!IGBIG[t])out.empty.push(r)});return out}
+  R.forEach(function(r){if(r.project!==h||r===l||CLAIMED[r.id])return;var t=topOf(r);r=noMgr(r);if(all||t===lt)(roomLit(r)?out.open:out.empty).push(r);else if(!IGBIG[t])out.empty.push(r)});return out}
 // why an empty room may still matter: what was left on in it
 function keepWhy(r){return r.terms?["켜 둔 기계 "+r.terms]:[]}
 // a room's name on its plate: the lead's is 「팀장 방」, a name that is a branch shows its folder (the branch on hover)
@@ -618,7 +618,7 @@ function igGroups(){var G={};rooms().forEach(function(r){var t=topOf(r);(G[t]=G[
 function igHash(s){var n=0;s=String(s);for(var i=0;i<s.length;i++)n=(n*31+s.charCodeAt(i))>>>0;return n.toString(36)}
 // the penguins of the sessions at work in some rooms: the lead's own, a card worker's seat look, else the room's guest look
 function winStems(rs){var out=[];rs.forEach(function(r){var ss=(r.sessions||[]).filter(function(s){return LIVEST[s.state]}),own=ss[ss.length-1];
-  ss.forEach(function(s){out.push(s.who==="lead"?ART&&ART.lead:s.who==="worker"&&ROOMSTEM[r.id]?ROOMSTEM[r.id]:s===own?stemOf(r.name):stemOf(clean(s.title||"")||"세션"))})});return out.filter(Boolean)}
+  ss.forEach(function(s){out.push(s.who==="lead"||s.who==="manager"?ART&&ART.lead:s.who==="worker"&&ROOMSTEM[r.id]?ROOMSTEM[r.id]:s===own?stemOf(r.name):stemOf(clean(s.title||"")||"세션"))})});return out.filter(Boolean)}
 // a closed big igloo: snow blocks in rows with staggered joints; a chimney behind it, the round window on the left
 function bigDome(key,lit,stems){var y=206,id=igHash(key),path="M14 "+y+" C14 70 90 10 180 10 C270 10 346 70 346 "+y+" Z",b=ART&&(ART.base||"art/penguin/"),wx=92,wy=128,
     s='<svg class="igdome" viewBox="0 0 360 220" aria-hidden="true"><g class="igchim"><rect x="250" y="8" width="26" height="60" rx="2" class="igch-b"/><path d="M250 26H276M250 44H276M263 11V26M256 26V44M270 26V44" class="igch-l"/><rect x="246" y="2" width="34" height="9" rx="2" class="igch-t"/></g>';
@@ -657,11 +657,11 @@ function igDraw(my){var R=rooms(),plain=!R.length,G=igGroups(),lt=leadTop(),l=le
     var st=igStats(g.rooms,nos,my),open=OPENIG===t,plateT=top.folder||top.name,
       // inside: its seats, then a card for each room with a window open and no seat, else a quiet line
       inner=xs.map(function(x){return x.jobs?'<div class="unit">'+workerSeat(x)+'</div>':'<div class="dwrap">'+cardSeat(x.one)+'</div>'}).join("")+ // as in #team: a worker is a unit (its desk, then its helpers' small cards)
-        g.rooms.filter(function(r){return !CLAIMED[r.id]&&(r.sessions||[]).length}).map(function(r){return '<div class="dwrap">'+roomCard(r)+'</div>'}).join("");
+        g.rooms.map(noMgr).filter(function(r){return !CLAIMED[r.id]&&r.sessions.length}).map(function(r){return '<div class="dwrap">'+roomCard(r)+'</div>'}).join(""),mg=igMgr(t);
     IGLIST.push({key:t,label:plateT,name:top.name,project:top.project||"",chips:st.chips,lit:st.lit,tip:roomTip(top)});
     if(!inner){var tm=0;g.rooms.forEach(function(r){tm+=r.terms||0});inner='<p class="igempty">'+esc("세션 없음"+(tm?" · 켜 둔 기계 "+tm:""))+'</p>'}
     return '<section class="bigig'+(open?" open":"")+'" data-ig="'+esc(t)+'" aria-label="'+esc(plateT+" 이글루")+'"><div class="igout">'+bigOut(t,top,st,winStems(g.rooms))+'</div>'+
-      '<div class="igin"><span class="igdl">'+esc(plateT+" · "+top.name)+'</span><div class="igboss"></div><div class="igseats">'+inner+'</div><span class="rdoor" aria-hidden="true"></span></div></section>'}).join(""));
+      '<div class="igin"><span class="igdl">'+esc(plateT+" · "+top.name)+'</span><div class="igboss"></div>'+(mg?'<div class="front"><div class="lrow"><section class="leadzone" aria-label="관리 세션 자리">'+mgrSeat(mg)+'</section></div></div>':'')+'<div class="igseats">'+inner+'</div><span class="rdoor" aria-hidden="true"></span></div></section>'}).join(""));
   // an igloo that is gone (its worktree removed) leaves the person in the overview
   if(!plain&&OPENIG&&!igEl(OPENIG)){OPENIG="";igSave()}
   igApply();
@@ -678,7 +678,11 @@ function igEl(k){return document.querySelector('.bigig[data-ig="'+CSS.escape(k)+
 // the 2D and the 3D view share the open igloo
 function igOpenKey(){return rooms().length?OPENIG:"lead"}
 // the rooms of the open igloo with a session at work and no seat (the 3D view seats them as the 2D one does)
-function igRooms(){var k=igOpenKey();if(k==="lead")return homeRooms().open;var g=k&&igGroups()[k];return g?g.rooms.filter(function(r){return !CLAIMED[r.id]&&(r.sessions||[]).length}):[]}
+function igRooms(){var k=igOpenKey();if(k==="lead")return homeRooms().open;var g=k&&igGroups()[k];return g?g.rooms.map(noMgr).filter(function(r){return !CLAIMED[r.id]&&r.sessions.length}):[]}
+// an igloo's managing session (server rooms[].sessions who "manager": a 🧭 session) sits at its lead desk; its room keeps the rest
+function igMgr(k){var t=k==="lead"?leadTop():k,m=null;if(t)rooms().forEach(function(r){if(topOf(r)===t)(r.sessions||[]).forEach(function(s){if(s.who==="manager")m={r:r,s:s}})});return m}
+function noMgr(r){return Object.assign({},r,{sessions:(r.sessions||[]).filter(function(s){return s.who!=="manager"})})}
+function mgrSeat(m){return '<div class="dwrap">'+roomCard(Object.assign({},m.r,{sessions:[m.s]}),"관리 세션",ART&&ART.lead)+'</div>'}
 function dim3(){return document.querySelector(".ocvw").classList.contains("on3d")}
 function igApply(){FAR();var k=igOpenKey();[].forEach.call(document.querySelectorAll(".bigig"),function(b){b.classList.toggle("open",b.dataset.ig===k)});
   var on=!!rooms().length&&!!OPENIG,b=$("igbar");b.hidden=!on;$("floor").classList.toggle("inig",on);if(on){var e=igEl(OPENIG),p=e&&e.querySelector(".plate");$("igbarn").textContent=(p?p.textContent:"")+" 이글루 안"}}
@@ -770,10 +774,10 @@ function aides(hs,ms){var R=(hs||[]).map(function(h){return {k:"세션",t:h.t,w:
 // the session a room is named after: the one at work, else the last
 function sessionOf(r){return (r.sessions||[]).filter(function(x){return LIVEST[x.state]}).pop()||(r.sessions||[]).slice(-1)[0]||{}}
 // a room with a window open and no card (another project's, or one of this project the board has no card for)
-function roomCard(r){var lit=roomLit(r),ss=sessionOf(r),
+function roomCard(r,w,stem){var lit=roomLit(r),ss=sessionOf(r),
     st=!lit?"쉬는 중":ss.state==="working"?"일하는 중":"답 기다림",t=clean(ss.title||""),gs=guestsOf(r,ss);
-  return '<div class="desk seat iroom'+(lit?" on":"")+'" role="group" aria-label="'+esc(roomLabel(r)+" · 사장이 연 세션 · "+(t?t+" · ":"")+st)+'">'+roomScene({lit:lit,stem:stemOf(r.name),state:lit?"work":"rest",mon:["",lit?"on":"off"],kind:lit?"work":"rest",hs:gs})+plate(r)+igTags(gs,[])+
-    '<span class="iw">사장이 연 세션</span>'+(t?'<span class="it">'+esc(t)+'</span>':'')+'<span class="is">'+st+'</span>'+aides(gs,[])+'</div>'}
+  return '<div class="desk seat iroom'+(lit?" on":"")+'" role="group" aria-label="'+esc(roomLabel(r)+" · "+(w||"사장이 연 세션")+" · "+(t?t+" · ":"")+st)+'">'+roomScene({lit:lit,stem:stem||stemOf(r.name),state:lit?"work":"rest",mon:["",lit?"on":"off"],kind:lit?"work":"rest",hs:gs})+plate(r)+igTags(gs,[])+
+    '<span class="iw">'+(w||"사장이 연 세션")+'</span>'+(t?'<span class="it">'+esc(t)+'</span>':'')+'<span class="is">'+st+'</span>'+aides(gs,[])+'</div>'}
 
 /* ---------- 빈방: one pile right of the lead; its list opens under it ---------- */
 var EOPEN=false;
@@ -900,11 +904,11 @@ if(DEMO)Promise.all([BoardKinds.load(),ARTP]).then(function(){demo(DEMO)});
 // inside the board page (embed) that page says when to read, so its sound comes with this picture and not before it
 else{setInterval(load,30000);load();window.boardLoad=load;if(parent===window||!/[?&]embed=1\b/.test(location.search))try{new EventSource("events").onmessage=load}catch(e){}}
 // for the 3D view (3d/office3d.js): the same data and the same ways to open a talk
-window.BoardOffice={ready:function(){return !!D},desks:desks,seats:seats,seatLive:seatLive,memberOf:memberOf,clean:clean,rooms:rooms,homeRooms:function(){return homeRooms()},igRooms:igRooms,igOpen:igOpenKey,inIg:inIg,igloos:function(){return IGLIST},isles:function(){return ISLIST},igEnter:igEnter,igLeave:igLeave,
+window.BoardOffice={ready:function(){return !!D},desks:desks,seats:seats,seatLive:seatLive,memberOf:memberOf,clean:clean,rooms:rooms,homeRooms:function(){return homeRooms()},igRooms:igRooms,igMgr:function(){return igMgr(igOpenKey())},igOpen:igOpenKey,inIg:inIg,igloos:function(){return IGLIST},isles:function(){return ISLIST},igEnter:igEnter,igLeave:igLeave,
   igFocus:function(){if(!IGLATER||!OC)return;IGLATER=0;var e=OPENIG?igEl(OPENIG):null,box=e&&e.querySelector(".igin");if(box)OC.show(box,false);else if(rooms().length)OC.fit(true,false)},onFor:onFor,homeProject:homeProject,roomLabel:roomLabel,mine:mine,outs:outs,READ:READ,
   helpers:function(){return helpers()},machines:function(){return machines()},live:function(){return LV||{}},lead:function(){return LEADS},leadSel:leadSel,away:away,openPanel:openPanel,
   // the seat of one person as the 2D office draws it: the 3D hover card is made of its words and buttons
-  seatHtml:function(t,x){var z={lead:"leadzone",boss:"entry",cab:"cabzone"}[t];return z?($(z)._h||"")+(t==="lead"?kids(helpers(),ART&&ART.lead):""):x.room?roomCard(x.room):x.jobs?workerSeat(x):cardSeat(x.one)},
+  seatHtml:function(t,x){var z={lead:"leadzone",boss:"entry",cab:"cabzone"}[t],mg=t==="lead"&&igMgr(igOpenKey());if(mg)return mgrSeat(mg);return z?($(z)._h||"")+(t==="lead"?kids(helpers(),ART&&ART.lead):""):x.room?roomCard(x.room):x.jobs?workerSeat(x):cardSeat(x.one)},
   // what someone is doing now, in the words of the 2D card (its own title when there is nothing to say yet)
   now:function(d){return wkNow(d)||merged(d.it&&d.it.short?clean(d.it.short):"").text},seatLine:seatLine,hide:function(no){setHidden(no,true)},guests:function(x){return x.room?guestsOf(x.room,sessionOf(x.room)):guestsOf(roomOfSeat(x))},leadGuests:function(){return guestsOf(leadRoom())},stemOf:stemOf,roomTip:roomTip,sessWord:sessWord,
   waits:function(){return D?BoardDeps.pairs(items(),D.items||[]):[]},opened:function(){return PANEL},base:function(){return ART&&ART.base},repaint:function(){if(D)render()}};

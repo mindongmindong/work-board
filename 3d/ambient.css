@@ -1,4 +1,4 @@
-/* ambient.css: the 2D office's orcas and Santa's house, and the Santa window both views open (3d/ambient.js, user 12-29) */
+/* ambient.css: the 2D office's orcas (3d/ambient.js, user 12-29) */
 .orca2{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .ocvw.on3d .orca2{display:none}
 .orca2 .b1{fill:#fbfdfe}.orca2 .b2{fill:#cfe2ee}.orca2 .b3{fill:#e6f3f9;opacity:.35}
@@ -7,50 +7,3 @@ html[data-theme="dark"] .orca2 .b1{fill:#34495f}html[data-theme="dark"] .orca2 .
 .orca2 .o2r{fill:none;stroke:#fff;stroke-width:2.5}
 html[data-theme="dark"] .orca2 .o2s circle{fill:#cfd9e6}html[data-theme="dark"] .orca2 .o2r{stroke:#9fb2c8}
 
-/* Santa's house in the snow left of the lead's igloo */
-.santa2{position:absolute;right:calc(50% + 200px);bottom:6px;width:150px;aspect-ratio:214/203;padding:0;border:0;background:none;cursor:pointer;z-index:1}
-.santa2 img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:transform .2s,filter .2s}
-.santa2 .dk,html[data-theme="dark"] .santa2 .lt{display:none}
-html[data-theme="dark"] .santa2 .dk{display:block}
-.santa2:hover img,.santa2:focus-visible img{transform:translateY(-2px);filter:drop-shadow(0 6px 8px rgba(10,40,70,.25))}
-.santa2:focus-visible{outline:2px solid var(--ds-color-border-focused,#4C9AFF);outline-offset:4px;border-radius:12px}
-.santa2 .tip{position:absolute;left:50%;bottom:-8px;transform:translate(-50%,100%);padding:2px 9px;border-radius:999px;background:var(--ds-color-surface-overlay);box-shadow:0 0 0 1px var(--ds-color-border-subtle);font-size:12px;line-height:18px;color:var(--ds-color-text-subtle);white-space:nowrap;opacity:0;transition:opacity .15s}
-.santa2:hover .tip,.santa2:focus-visible .tip{opacity:1}
-.igout:empty~.santa2,.bigig.open .santa2{display:none}
-.santa2-s{position:absolute;width:0;height:0}
-.santa2-s i{position:absolute;left:-7px;top:-10px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 40% 40%,rgba(255,255,255,.95),rgba(236,242,250,.7) 60%,rgba(236,242,250,0) 72%);opacity:0;animation:ambsmk 3.6s ease-out infinite}
-.santa2-s i:nth-child(2){animation-delay:1.2s}.santa2-s i:nth-child(3){animation-delay:2.4s}
-html[data-theme="dark"] .santa2-s i{background:radial-gradient(circle at 40% 40%,rgba(215,224,238,.75),rgba(190,200,218,.5) 60%,rgba(190,200,218,0) 72%)}
-@keyframes ambsmk{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:.9}100%{opacity:0;transform:translate(10px,-34px) scale(1.9)}}
-
-/* the Santa window: opens like a door from the house that was pressed */
-.santap{position:fixed;inset:0;z-index:10000;display:grid;place-items:center;pointer-events:none}
-.santap[hidden]{display:none}
-.santap-c{pointer-events:auto;position:relative;width:min(320px,92vw);padding:22px 20px 18px;border-radius:18px;background:var(--ds-color-surface-overlay);box-shadow:0 0 0 1px var(--ds-color-border-subtle),0 18px 48px rgba(10,30,60,.28);text-align:center;color:var(--ds-color-text-base)}
-.santap.pic .santap-c{width:auto;max-width:min(92vw,960px)}
-.santap-x{position:absolute;right:8px;top:8px;width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--ds-color-text-subtle);font-size:20px;line-height:30px;cursor:pointer;z-index:2}
-.santap-x:hover{background:var(--ds-color-bg-subtle,rgba(0,0,0,.06))}
-.santap-x:focus-visible{outline:2px solid var(--ds-color-border-focused,#4C9AFF)}
-.santap-st{position:relative;perspective:800px;border-radius:12px;overflow:hidden}
-.santap-pg{width:226px;height:200px;margin:0 auto;background:url("art/santa-penguin.webp") 0 0/300% 100% no-repeat;animation:santawave 1.6s infinite steps(1,end)}
-@keyframes santawave{0%{background-position:0 0}25%{background-position:50% 0}50%{background-position:0 0}75%{background-position:100% 0}}
-.santap-pic{display:block;max-width:100%;max-height:70vh;object-fit:contain;margin:0 auto}
-.santap-pic[hidden],.santap-pg[hidden]{display:none}
-.santap-dr{display:none;position:absolute;inset:0;pointer-events:none}
-.santap-dr i{position:absolute;top:0;bottom:0;width:50%;background:repeating-linear-gradient(90deg,#9a6440 0 20px,#875536 20px 22px);box-shadow:inset 0 0 0 3px #6e4329}
-.santap-dr i:first-child{left:0;transform-origin:0 50%}
-.santap-dr i+i{right:0;transform-origin:100% 50%}
-.santap-dr i::after{content:"";position:absolute;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:#e2b94e}
-.santap-dr i:first-child::after{right:10px}.santap-dr i+i::after{left:10px}
-.santap-say{position:relative;display:inline-block;margin:12px 0 0;padding:8px 16px;border-radius:14px;background:#d93b3b;color:#fff;font-size:16px;font-weight:700;line-height:22px}
-.santap-say::before{content:"";position:absolute;left:50%;top:-7px;margin-left:-7px;border:7px solid transparent;border-top:0;border-bottom-color:#d93b3b}
-.santap.in .santap-c{animation:santapop .3s cubic-bezier(.3,1.3,.5,1)}
-.santap.in .santap-dr{display:block}
-.santap.in .santap-dr i:first-child{animation:santadl .7s .15s ease-in forwards}
-.santap.in .santap-dr i+i{animation:santadr .7s .15s ease-in forwards}
-.santap.in .santap-say{animation:santasay .35s .7s both}
-@keyframes santapop{from{transform:scale(.4);opacity:0}to{transform:none;opacity:1}}
-@keyframes santadl{to{transform:rotateY(-105deg);opacity:0}}
-@keyframes santadr{to{transform:rotateY(105deg);opacity:0}}
-@keyframes santasay{from{transform:translateY(6px) scale(.8);opacity:0}to{transform:none;opacity:1}}
-@media (prefers-reduced-motion:reduce){.santap-pg{animation:none;background-position:50% 0}.santa2-s i{animation:none;opacity:.8;transform:translate(4px,-14px)}.santa2-s i+i{display:none}.santa2 img{transition:none}}
