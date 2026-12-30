@@ -292,6 +292,10 @@ body{background:var(--ds-color-bg-base)}
 html.embed .page{padding-top:0}
 body.popen .page{padding-right:400px}
 .ocvw{flex:1;min-height:0}
+/* the ground lies on the canvas frame, not on the scrolling canvas, so the orcas (3d/ambient.js) can swim between it and the drawing;
+   it stays put while the drawing moves, as before */
+.ocvw{background-color:var(--ds-color-bg-subtlest);background-image:var(--board-ground);background-size:cover;background-position:center;background-repeat:no-repeat}
+.ocvw>.cv{background:none}
 .ocvw .zs{padding:0}
 .floor{position:relative;display:flex;flex-direction:column;align-items:center;width:max-content;min-width:1040px;padding:48px 64px 96px;margin:0;border:0;border-radius:0;background:none;overflow:visible}
 .front{display:flex;flex-direction:column;align-items:center;gap:56px;padding:0;margin:0;border:0}

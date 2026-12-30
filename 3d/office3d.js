@@ -63,7 +63,8 @@ var BOXES={};
 // the outlines in front of someone at p (own = the seat they sit in, already right in the picture)
 function front(p,own){var c=at(p[0],p[1],(p[2]||0)+.5),out=[];Object.keys(FRONT).forEach(function(n){if(n===own)return;var f=FRONT[n],s=seats.filter(function(x){return x.name===n})[0];if(s&&s.spare&&!s.who)return;
     if(c[0]+.6<f.x||c[0]-.6>f.x+f.w||c[1]+.85<f.y||c[1]-.85>f.y+f.h)return;
-    if((BOXES[n]||[]).some(function(b){return b.x0>=p[0]-.05||b.y0>=p[1]-.05}))out.push(f)});return out}
+    // glass: one picture for every pane, so a pane counts only when it is not wholly behind on the other axis
+    if((BOXES[n]||[]).some(function(b){return n==="유리"?b.x0>=p[0]-.05&&b.y1>=p[1]-.05||b.y0>=p[1]-.05&&b.x1>=p[0]-.05:b.x0>=p[0]-.05||b.y0>=p[1]-.05}))out.push(f)});return out}
 
 /* ---------- pictures: only the ones in use, in the size in use ---------- */
 function img(name){var k=name+TIER;if(!IMG[k]){var i=IMG[k]=new Image();i.decoding="async";i.src=ART+name+TIER+".webp";i.onload=function(){i.ok=true;for(var id in P)P[id].last=""};i.onerror=function(){delete IMG[k]}}return IMG[k]}
@@ -403,7 +404,7 @@ function dive(node,inn){var r=ROOT.getBoundingClientRect(),a=node.querySelector(
   var img=node.querySelector("img"),o={duration:T,easing:E},l=[VWL.animate(kv,o),VIL.animate(ko,{duration:T}),img.animate(kd,o),VP.animate(kp,o)];ROOT._dive=l;
   l[3].onfinish=function(){if(ROOT._dive!==l)return;ROOT._dive=null;ROOT.classList.remove("dive");VIL.hidden=INSIDE;VP.style.visibility=INSIDE?"":"hidden"}}
 function night(){return TIME==="night"}
-function vtime(){if(!IGL)return;VGR.src=ART+"village-"+(night()?"night":"day")+".webp";[].forEach.call(VIS.children,function(n){vimg(n)})}
+function vtime(){if(!IGL)return;VGR.src=ART+"village-"+(night()?"night":"day")+".webp";[].forEach.call(VIS.children,function(n){if(n!==SANTA)vimg(n)});santa3();if(AMB)occ()}
 function vimg(n){var s=ART+"igloo-"+(night()?"night":"day")+(n._lit?"-lit":"")+".webp",i=n.querySelector("img");if(i.getAttribute("src")!==s)i.src=s}
 // the island fits the view whole; the sea goes on past its edges in the island's own colour
 function vfit(){if(!IGL||!ON)return;var V=IGL.village,w=V.w/V.pxm,h=V.h/V.pxm,W0=ROOT.clientWidth,H0=ROOT.clientHeight;if(!W0||!H0)return;
@@ -418,16 +419,59 @@ function igPut(n,at,k,g,isle){var V=IGL.village,S=IGL.igloo,FW=V.w/V.pxm,FH=V.h/
   var d=q(".o3gd",S.at[0]-215,S.top[1]-14);d.style.width=(430/S.w*100).toFixed(2)+"%";d.style.height=((S.door[1]+24-S.top[1])/S.h*100).toFixed(2)+"%";
   n.classList.toggle("isle",!!isle);n.classList.toggle("lit",!!g.lit);n.classList.toggle("lead",!!g.lead);if(isle)n.dataset.isle="1";n._lit=!!g.lit;vimg(n);
   var b=n.querySelector(".o3gl"),h=isle?'<b>'+esc(g.name)+'</b><small>'+esc(g.sub||"다른 프로젝트")+'</small>':
-    '<span class="pl"><i aria-hidden="true"></i>'+esc(g.label)+'</span><b>'+esc(g.name)+'</b><small>'+esc((g.project||"이름 없는 프로젝트")+" 프로젝트")+'</small><span class="cnt">'+g.chips.map(function(c){return '<span class="'+c[0]+'">'+esc(c[1])+'</span>'}).join("")+'</span>',
+    '<span class="pl"><i aria-hidden="true"></i>'+esc(g.label)+'</span><b>'+esc(g.name)+'</b><small>'+esc(g.project?g.project+" 프로젝트":"이름 없는 프로젝트")+'</small><span class="cnt">'+g.chips.map(function(c){return '<span class="'+c[0]+'">'+esc(c[1])+'</span>'}).join("")+'</span>',
     lab=isle?g.name+" · "+(g.sub||"")+" · 목록 보기":g.label+" 이글루 들어가기 · "+g.chips.map(function(c){return c[1]}).join(" · ");
   if(b._h!==h){b._h=h;b.innerHTML=h}if(b.getAttribute("aria-label")!==lab)b.setAttribute("aria-label",lab);b.title=isle?"":g.tip||""}
 function village(){if(!IGL||!ON)return;if(!VWL.style.width)vfit();var V=IGL.village,gs=O.igloos(),is=O.isles(),keep={},n=0;VMORE=[];
   gs.forEach(function(g){var at=g.lead?V.lead:V.others[n];if(!g.lead){if(!at){VMORE.push(g);return}n++}keep[g.key]=1;igPut(igNode(g.key),at,at[2]||1,g)});
   is.slice(0,V.isles.length).forEach(function(p,i){var last=i===V.isles.length-1&&is.length>V.isles.length,g=last?{name:"다른 프로젝트 "+(is.length-i),sub:is.slice(i).map(function(x){return x.name}).join(" · ")}:p,k="isle:"+i;
     keep[k]=1;igPut(igNode(k),V.isles[i],V.isles[i][2],{name:g.name,sub:g.sub,lit:!!p.busy&&!last},true)});
-  [].slice.call(VIS.children).forEach(function(c){if(!keep[c.dataset.ig])c.remove()});if(!VK)foot()}
+  keep.santa=1;santa3();[].slice.call(VIS.children).forEach(function(c){if(!keep[c.dataset.ig])c.remove()});if(!VK)foot();oGo()}
 function focusIg(k){var n=igNode(k,true),b=n&&n.querySelector(".o3gl");if(b)b.focus({preventScroll:true})}
 VIL.addEventListener("click",function(e){var n=e.target.closest(".o3gi");if(!n||ROOT.classList.contains("dive"))return;e.stopPropagation();if(n.dataset.isle){pop("isles",n.querySelector(".o3gl"));return}O.igEnter(n.dataset.ig)});
+
+/* ---------- the island's sea and Santa's house (user 12-29) ----------
+   Two orcas swim round the island: one in front between the near icebergs, one far behind. Each is under water most of
+   the time (a dim shape), then shows its fin, now and then its back with a breath, and goes down again. Pictures:
+   3d/art/orca3d.webp (Blender, 16 headings × under water · back up · fin, 3d/art/ambient.json); the ice in front of
+   them is drawn again over them (orca-occ-*.webp, the island with its sea cut out), so an orca behind an iceberg is
+   hidden by it. One frame loop, only while the island is on screen. Santa's house stands on the island between the
+   igloos; pressed, it opens the window of ambient.js (BoardSanta). */
+var AMB=null,ORC=[],ORAF=0,OLAST=0,OT0=performance.now(),SANTA=null,
+  VOA=el("div","o3oa"),VOT=el("img","o3oc"),VOB=el("div","o3oa"),VOC=el("img","o3oc"),VOF=el("div","o3oa");
+[VOA,VOT,VOB,VOC,VOF].forEach(function(e){e.setAttribute("aria-hidden","true");VWL.insertBefore(e,VIS)});VOT.alt=VOC.alt="";VOT.draggable=VOC.draggable=false;
+function vpx(u,w,z){var V=IGL.village;return [V.w/2+u*V.pxm,V.h/2-((w-6)*Math.sin(36*Math.PI/180)+(z-V.z)*Math.cos(36*Math.PI/180))*V.pxm]}
+function vpc(v,t){return (v/t*100).toFixed(3)+"%"}
+function occ(){var V=IGL.village,t=night()?"night":"day";[[VOT,"top"],[VOC,"bot"]].forEach(function(x){var b=AMB.occ[x[1]],s=ART+"orca-occ-"+t+"-"+x[1]+".webp";
+  if(x[0].getAttribute("src")!==s)x[0].src=s;x[0].style.cssText="left:"+vpc(b[0],V.w)+";top:"+vpc(b[1],V.h)+";width:"+vpc(b[2],V.w)+";height:"+vpc(b[3],V.h)})}
+function orcas(){if(ORC.length)return;var V=IGL.village,O3=AMB.orca3;
+  // the front one round the two near icebergs (behind them on its far side), the back one beyond the far icebergs
+  ORC=[{cu:2,cw:-11.2,ru:13.5,rw:2.6,w:.085,ph:1,off:3,mid:-11.8,k:.9},{cu:-2,cw:24.2,ru:14,rw:1.3,w:-.075,ph:.5,off:12,back:true,k:.8}].map(function(o){
+    var f=V.pxm/O3.pxm*o.k;o.el=el("div","o3o",o.back?VOA:VOF);o.el.innerHTML='<i></i><i></i><i></i><span class="o3sp"><b></b><b></b><b></b></span><span class="o3rp"></span>';
+    o.el.style.width=vpc(O3.w*f,V.w);o.el.style.height=vpc(O3.h*f,V.h);o.f=f;o.i=o.el.querySelectorAll("i");o.sp=o.el.querySelector(".o3sp");o.rp=o.el.querySelector(".o3rp");o.fr=-1;o.was=0;return o})}
+function sm3(a,b,x){var t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)}
+function orca(o,t){var V=IGL.village,O3=AMB.orca3,th=o.ph+o.w*t,c=Math.cos(th),s=Math.sin(th),u=o.cu+o.ru*c,w=o.cw+o.rw*s,
+    a=Math.atan2(o.rw*c*o.w,-o.ru*s*o.w)*180/Math.PI,fr=((Math.round(a/22.5)%16)+16)%16,p=vpx(u,w,-0.35),
+    q=((t+o.off)%20)/20,fin=sm3(.42,.5,q)*(1-sm3(.85,.92,q)),up=sm3(.62,.67,q)*(1-sm3(.76,.81,q));
+  o.el.style.left=vpc(p[0]-O3.at[0]*o.f,V.w);o.el.style.top=vpc(p[1]-O3.at[1]*o.f,V.h);o.el.style.transform="rotate("+(Math.sin(t*1.6+o.ph)*1.5).toFixed(2)+"deg)";
+  if(fr!==o.fr){o.fr=fr;for(var r=0;r<3;r++)o.i[r].style.backgroundPosition=(fr/15*100).toFixed(3)+"% "+(r*50)+"%";var b=O3.blow[fr];
+    o.sp.style.left=o.rp.style.left=(b[0]/O3.w*100).toFixed(1)+"%";o.sp.style.top=o.rp.style.top=(b[1]/O3.h*100).toFixed(1)+"%"}
+  o.i[0].style.opacity=(.24*(1-up)).toFixed(3);o.i[1].style.opacity=up.toFixed(3);o.i[2].style.opacity=(fin*(1-up)).toFixed(3);
+  if(up>.5&&o.was<=.5&&!RM.matches){o.el.classList.remove("blow");void o.el.offsetWidth;o.el.classList.add("blow")}o.was=up;
+  var box=o.back?VOA:w>o.mid?VOB:VOF;if(o.el.parentNode!==box)box.appendChild(o.el)}
+function oLive(){return ON&&!INSIDE&&!VIL.hidden&&!document.hidden&&!RM.matches&&!!AMB&&!!IGL}
+function oFrame(now){ORAF=0;if(!oLive())return;ORAF=requestAnimationFrame(oFrame);if(now-OLAST<40)return;OLAST=now;var t=(now-OT0)/1000;ORC.forEach(function(o){orca(o,t)})}
+// still pictures for reduced motion: the front orca shows its fin, the back one is under water
+function oGo(){if(!AMB||!IGL||!ON)return;orcas();occ();if(RM.matches){orca(ORC[0],10.5-ORC[0].off+20);orca(ORC[1],40);return}if(!ORAF&&oLive())ORAF=requestAnimationFrame(oFrame)}
+function santa3(){if(!AMB||!IGL)return;var V=IGL.village,H=AMB.house,k=.9,f=V.pxm/H.pxm*k,p=vpx(0,6.4,V.z);
+  if(!SANTA){SANTA=el("div","o3xm",VIS);SANTA.dataset.ig="santa";SANTA.innerHTML='<img alt="" draggable="false"><span class="o3gs" aria-hidden="true"><i></i><i></i><i></i></span><button type="button" class="o3sb" aria-label="산타 집"><span aria-hidden="true">산타 집</span></button>';
+    SANTA.querySelector("button").addEventListener("click",function(e){e.stopPropagation();if(window.BoardSanta)BoardSanta.open(this)})}
+  else if(SANTA.parentNode!==VIS)VIS.appendChild(SANTA);
+  SANTA.style.cssText="left:"+vpc(p[0]-H.at[0]*f,V.w)+";top:"+vpc(p[1]-H.at[1]*f,V.h)+";width:"+vpc(H.w*f,V.w)+";height:"+vpc(H.h*f,V.h)+";z-index:"+Math.round(p[1]);
+  var g=SANTA.querySelector(".o3gs");g.style.left=(H.chim[0]/H.w*100).toFixed(1)+"%";g.style.top=(H.chim[1]/H.h*100).toFixed(1)+"%";
+  var s=ART+"santa-house-"+(night()?"night":"day")+".webp",i=SANTA.querySelector("img");if(i.getAttribute("src")!==s)i.src=s}
+fetch(ART+"ambient.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(j){AMB=j;village()},function(){});
+document.addEventListener("visibilitychange",function(){if(ON)oGo()});RM.addEventListener("change",function(){if(ON)oGo()});
 
 /* ---------- on and off ---------- */
 function get(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})}

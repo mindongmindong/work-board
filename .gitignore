@@ -56,3 +56,5 @@
 !/art/antarctica/
 # the 3D office
 !/3d/
+# a Santa picture put in by hand (3d/ambient.js shows it); this computer's own, never tracked
+/3d/art/santa-pop.*

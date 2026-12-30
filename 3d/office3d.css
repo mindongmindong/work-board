@@ -195,3 +195,29 @@ html[data-theme="dark"] .o3gl .cnt span.k{color:#1F1300}
 /* while the camera flies no one is pressed, and the bar keeps only 2D · 3D on the island (there is nothing to zoom) */
 .o3.dive{pointer-events:none}
 .o3out .zb>button[data-z],.o3out .zb>i,.o3out .zb .dimseg>i{display:none}
+
+/* ---------- the island's sea and Santa's house (office3d.js, user 12-29) ---------- */
+.o3oa{position:absolute;inset:0;pointer-events:none}
+.o3oc{position:absolute;pointer-events:none;user-select:none}
+.o3o{position:absolute;pointer-events:none;transform-origin:50% 42%}
+.o3o i{position:absolute;inset:0;background:url("art/orca3d.webp") 0 0/1600% 300% no-repeat;opacity:0}
+.o3o i:first-child{filter:brightness(0) blur(1px)}
+.o3[data-time="night"] .o3o i+i{filter:brightness(.62) saturate(.8)}
+.o3[data-time="dusk"] .o3o i+i{filter:sepia(.3) saturate(1.15) hue-rotate(-14deg) brightness(.86)}
+.o3sp,.o3rp{position:absolute;width:0;height:0}
+.o3sp b{position:absolute;left:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,.9);opacity:0}
+.o3rp::before{content:"";position:absolute;left:-10px;top:-3px;width:20px;height:6px;border-radius:50%;border:1.5px solid rgba(255,255,255,.85);opacity:0}
+.o3o.blow .o3sp b{animation:o3blow 1.5s ease-out}
+.o3o.blow .o3sp b:nth-child(2){animation-delay:.08s;--dx:-7px}.o3o.blow .o3sp b:nth-child(3){animation-delay:.16s;--dx:7px}
+.o3o.blow .o3rp::before{animation:o3ring 2s ease-out}
+@keyframes o3blow{0%{opacity:.95;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(var(--dx,0),-26px) scale(2.2)}}
+@keyframes o3ring{0%{opacity:.8;transform:scale(.6)}100%{opacity:0;transform:scale(3.2)}}
+.o3xm{position:absolute}
+.o3xm img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:filter .2s,transform .2s}
+.o3xm .o3gs{display:block}
+.o3sb{position:absolute;left:14%;right:14%;top:6%;bottom:8%;padding:0;border:0;border-radius:12px;background:none;cursor:pointer;font:inherit}
+.o3sb span{position:absolute;left:50%;top:-4px;transform:translate(-50%,-100%);padding:3px 9px;border-radius:999px;background:var(--ds-color-surface-overlay);box-shadow:0 0 0 1px var(--ds-color-border-subtle),var(--ds-effect-shadow-md);font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);white-space:nowrap;opacity:0;transition:opacity .15s}
+.o3xm:hover img,.o3xm:focus-within img{transform:translateY(-1.5%);filter:brightness(1.06) drop-shadow(0 6px 8px rgba(10,40,70,.28))}
+.o3xm:hover .o3sb span,.o3sb:focus-visible span{opacity:1}
+.o3sb:focus-visible{outline:2px solid var(--ds-color-border-focused,#4C9AFF);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){.o3xm img{transition:none}}

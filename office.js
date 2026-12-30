@@ -636,10 +636,10 @@ function igStats(rs,nos,my){var w=0,t=0;rs.forEach(function(r){w+=(r.sessions||[
   var k=my.filter(function(it){return nos.indexOf(it.no)>=0}).length,c=[];
   if(w)c.push(["w","일하는 중 "+w]);if(nos.length)c.push(["","카드 "+nos.length]);if(!w&&!nos.length)c.push(["","세션 없음"]);if(t)c.push(["","켜 둔 기계 "+t]);if(k)c.push(["k","확인할 것 "+k]);
   return {lit:w>0,chips:c}}
-function bigOut(key,r,st,stems){var plateT=r.lead?"팀장 방":r.folder||r.name,txt=st.chips.map(function(c){return c[1]}).join(" · ");
+function bigOut(key,r,st,stems){var plateT=r.folder||r.name||(key==="lead"?"팀장 방":""),txt=st.chips.map(function(c){return c[1]}).join(" · ");
   return '<span class="plate" title="'+esc(roomTip(r))+'"><i aria-hidden="true"></i>'+esc(plateT)+'</span>'+bigDome(key,st.lit,stems)+
     '<button type="button" class="igdoor'+(st.lit?" lit":"")+'" data-enter="'+esc(key)+'" aria-label="'+esc(plateT+" 이글루 들어가기 · "+txt)+'">'+tunnel()+'<span class="tip">들어가기</span></button>'+
-    '<div class="iglab"><b title="'+esc(r.name)+'">'+esc(r.name)+'</b><small>'+esc((r.project||"이름 없는 프로젝트")+" 프로젝트")+'</small><span class="cnt">'+st.chips.map(function(c){return '<span class="'+c[0]+'">'+esc(c[1])+'</span>'}).join("")+'</span></div>'}
+    '<div class="iglab"><b title="'+esc(r.name)+'">'+esc(r.name)+'</b><small>'+esc(r.project?r.project+" 프로젝트":"이름 없는 프로젝트")+'</small><span class="cnt">'+st.chips.map(function(c){return '<span class="'+c[0]+'">'+esc(c[1])+'</span>'}).join("")+'</span></div>'}
 function igNos(x){return x.jobs?x.jobs.map(function(j){return j.no}):x.one.no&&!x.one.over?[x.one.no]:[]}
 function igDraw(my){var R=rooms(),plain=!R.length,G=igGroups(),lt=leadTop(),l=leadRoom()||{},el=$("iglead"),act=document.activeElement,foc=act&&act.dataset&&act.dataset.enter;
   el.classList.toggle("plain",plain);
@@ -648,8 +648,8 @@ function igDraw(my){var R=rooms(),plain=!R.length,G=igGroups(),lt=leadTop(),l=le
   var lnos=items().filter(function(it){return it.state!=="done"&&!away[it.no]}).map(function(it){return it.no}),lrs=(G[lt]||{rooms:l.id?[l]:[]}).rooms,lst=igStats(lrs,lnos,my);
   setHtml($("igleadout"),plain?"":bigOut("lead",l,lst,winStems(lrs)));
   // the same igloos for the 3D view (3d/office3d.js draws them on its own ground)
-  IGLIST=plain?[]:[{key:"lead",lead:true,label:"팀장 방",name:l.name||"",project:l.project||"",chips:lst.chips,lit:lst.lit,tip:roomTip(l)}];
-  setHtml($("igleaddl"),plain?"":esc("팀장 방 · "+(l.name||"")));
+  IGLIST=plain?[]:[{key:"lead",lead:true,label:l.folder||l.name||"팀장 방",name:l.name||"",project:l.project||"",chips:lst.chips,lit:lst.lit,tip:roomTip(l)}];
+  setHtml($("igleaddl"),plain?"":esc((l.folder||l.name||"팀장 방")+" · 팀장 있음"));
   // the other igloos: the lead's project first, then by name
   var ks=Object.keys(IGBIG).sort(function(a,b){var A=G[a].rooms[0],B=G[b].rooms[0],h=homeProject();return ((B.project===h)-(A.project===h))||String(A.project).localeCompare(B.project)||String(A.name).localeCompare(B.name)});
   setHtml($("ighead"),ks.length?"다른 이글루":"");

@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="office.css">
 <link rel="stylesheet" href="3d/plan.css">
 <link rel="stylesheet" href="3d/office3d.css">
+<link rel="stylesheet" href="3d/ambient.css">
 </head>
 <body>
 <div class="page">
@@ -21,10 +22,11 @@
     <a class="back" href="/">전체 현황판으로</a>
   </header>
   <div class="cvw ocvw">
+    <svg class="orca2" id="orca2" viewBox="0 0 1600 1000" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false"></svg>
     <div class="cv" id="ocv"><div class="zs" id="ozs">
       <main class="floor" id="floor">
         <div class="front" id="bossrow"><div class="lrow"><section class="entry" id="entry" aria-label="내 자리"></section><section class="cabzone" id="cabzone" aria-label="서류함"></section></div></div>
-          <section class="bigig" id="iglead" data-ig="lead" aria-label="팀장 이글루"><div class="igout" id="igleadout"></div>
+          <section class="bigig" id="iglead" data-ig="lead" aria-label="팀장 이글루"><div class="igout" id="igleadout"></div><button type="button" class="santa2" id="santa2" aria-label="산타 집"><img class="lt" src="3d/art/santa-house2-light.webp" alt="" draggable="false"><img class="dk" src="3d/art/santa-house2-dark.webp" alt="" draggable="false"><span class="santa2-s" aria-hidden="true"><i></i><i></i><i></i></span><span class="tip" aria-hidden="true">산타 집</span></button>
             <div class="igin"><span class="igdl" id="igleaddl"></span><div class="igboss"></div><div class="front"><div class="lrow"><section class="leadzone" id="leadzone" aria-label="팀장 자리"></section></div></div>
             <section class="team" id="team" aria-label="팀원 자리"></section><section class="emptyzone" id="emptyzone" aria-label="빈방"></section><span class="rdoor" aria-hidden="true"></span></div></section>
         <div class="igrow"><div class="ighead" id="ighead"></div><div class="igtown" id="igtown"></div></div>
@@ -60,5 +62,6 @@
 <script src="3d/plan.js"></script>
 <script src="3d/play3d.js"></script>
 <script src="3d/office3d.js"></script>
+<script src="3d/ambient.js"></script>
 </body>
 </html>
