@@ -12,7 +12,7 @@ var PIC=/\.(png|jpe?g|gif|webp|avif|bmp|svg)$/i,
 function href(a){var h=a.getAttribute("href")||"";return window.BoardKinds&&BoardKinds.link?BoardKinds.link(h):h}
 function isPic(a){if(!a||!a.getAttribute)return false;var u=href(a),p=u.split(/[?#]/)[0];
   try{p=decodeURIComponent(p)}catch(e){}
-  return PIC.test(p)||/^\/(lead|worker)-live\/img$/.test(p)}
+  return PIC.test(p)||/^\/((lead|worker)-live|helper-log)\/img$/.test(p)}
 function nameOf(a,u){var t=a.getAttribute("title")||"";if(t)return t;var im=a.querySelector("img"),al=im&&im.getAttribute("alt")||"";
   var p=u.split(/[?#]/)[0].split("/").pop()||"";try{p=decodeURIComponent(p)}catch(e){}
   return PIC.test(p)?p:(al||p||"그림")}

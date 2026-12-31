@@ -1,0 +1,30 @@
+/* 사무실 「3D」 branch layer (3d/branch3d.js) */
+.o3b .b3rug{position:absolute;pointer-events:none}
+.o3p .b3shelf{position:absolute;pointer-events:none}
+.o3t .b3tag{max-width:none}
+.o3t .b3tag .n{gap:5px}
+.o3t .b3tag i{width:8px;height:8px}
+.o3t .b3tag .c{font-weight:600;color:var(--ds-color-text-base);font-variant-numeric:tabular-nums}
+.o3c .b3d{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;margin:0;padding:10px 4px 0;border-top:1px solid var(--ds-color-border-subtle)}
+.o3c .b3d dt{color:var(--ds-color-text-subtle)}
+.o3c .b3d dd{margin:0;min-width:0;color:var(--ds-color-text-strong);overflow-wrap:anywhere}
+.o3c .b3m{font-family:var(--ds-font-mono);font-size:12px}
+.o3c .b3s{color:var(--ds-color-text-subtle)}
+.o3c .b3bad{color:var(--ds-color-text-danger);font-weight:600}
+.b3c{width:300px;gap:8px}
+.b3c .b3h{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:var(--ds-color-text-strong)}
+.b3c .b3h i{width:9px;height:9px;border-radius:50%}
+.b3c .b3h span{font-weight:500;color:var(--ds-color-text-subtle)}
+.b3c .b3r{display:flex;flex-direction:column;gap:2px;padding:6px 4px}
+.b3c .b3r b{font-weight:500;color:var(--ds-color-text-strong)}
+.b3c .b3r span{color:var(--ds-color-text-subtle)}
+.b3c .b3src{padding:0 4px;color:var(--ds-color-text-subtle)}
+.b3c .b3list{display:flex;flex-direction:column;max-height:340px;overflow:auto}
+.b3c .b3list .b3r+.b3r{border-top:1px solid var(--ds-color-border-subtle)}
+.o3t .t3.b3tag.sys i{display:block}
+.o3p .b3wall{position:absolute;pointer-events:none}
+.b3c .b3sub{margin-top:-4px;color:var(--ds-color-text-subtle);font-size:12px}
+.b3carry .o3t .t3:not(.b3walk):not(.b3to){opacity:.25}
+.b3carry .o3t .t3{transition:opacity .3s}
+@keyframes b3pop{0%{box-shadow:0 0 0 0 rgba(37,99,235,.55)}100%{box-shadow:0 0 0 12px rgba(37,99,235,0)}}
+.o3t .t3.b3tag.b3pop{animation:b3pop .9s ease-out 2}

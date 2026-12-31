@@ -175,3 +175,37 @@ html[data-theme="dark"]{--board-ground:url("art/antarctica/dark.svg")}
 
 /* sky.js at night under the light theme: the kanban heads, their 없음 and the graph legend sit straight on a dark sky, so they get a plate */
 html[data-sky-night] .colh,html[data-sky-night] .col>.empty,html[data-sky-night] .glegend{background:color-mix(in srgb,var(--ds-color-surface-overlay) 88%,transparent);border-radius:var(--ds-shape-radius-075);padding-left:8px;padding-right:8px}
+/* code to copy (md.js, the talk and the documents): a box with its buttons on top, long lines wrap; short code presses */
+.cbox{margin:4px 0 8px;background:var(--ds-color-bg-subtle);border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100);overflow:hidden}
+.cbox:last-child{margin-bottom:4px}
+.cbb{display:flex;justify-content:flex-end;gap:2px;padding:4px 4px 0}
+.cbt{height:24px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:500 12px/16px var(--ds-font-sans);color:var(--ds-color-text-subtle);cursor:pointer;white-space:nowrap}
+.cbt:hover{background:var(--ds-color-fill-subtle-hover);color:var(--ds-color-text-strong)}
+.cbt:active{background:var(--ds-color-fill-subtle-pressed)}
+.cbt:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.cbt.did,.cbt.did:hover{color:var(--ds-color-text-success)}
+.cbt.bad,.cbt.bad:hover{color:var(--ds-color-text-danger)}
+.cbt.trm{display:none}
+html.has-term .cbox[data-sh] .cbt.trm{display:inline-block}
+.cbox pre{margin:0;padding:0 12px 10px;font:12.5px/20px var(--ds-font-mono);color:var(--ds-color-text-strong);white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere;tab-size:4}
+.cbox pre code{font:inherit;background:none;padding:0;border-radius:0}
+code.cpy{cursor:pointer;position:relative;transition:background var(--ds-motion-duration-fast)}
+code.cpy:hover{box-shadow:0 0 0 1px var(--ds-color-border-strong)}
+code.cpy.did::after,code.cpy.bad::after{content:"복사됨";position:absolute;left:0;bottom:calc(100% + 4px);z-index:2;padding:4px 8px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-inverse);color:var(--ds-color-text-inverse);font:500 12px/16px var(--ds-font-sans);white-space:nowrap;pointer-events:none}
+code.cpy.bad::after{content:"복사 안 됨"}
+/* the terminal under the board (term.js) */
+#trm[hidden],#tdNew[hidden]{display:none}
+body.term-open .page{height:calc(100vh - var(--termh,320px))}
+body.term-open .viewer{bottom:var(--termh,320px)}
+.tdock{display:none;position:fixed;left:0;right:0;bottom:0;height:var(--termh,320px);z-index:11;flex-direction:column;background:var(--ds-color-bg-base);border-top:1px solid var(--ds-color-border-base)}
+body.term-open .tdock{display:flex}
+body.chat2.chat-open .tdock{right:var(--chatw)}
+body.chat2.chat-left.chat-open .tdock{right:0;left:var(--chatw)}
+.tdg{position:absolute;top:-4px;left:0;right:0;height:8px;cursor:row-resize;touch-action:none;z-index:1}
+.tdg:hover::after,.tdg:focus-visible::after,.term-drag .tdg::after{content:"";position:absolute;left:0;right:0;top:3px;height:2px;background:var(--ds-color-focus-ring)}
+.tdg:focus{outline:none}
+.term-drag iframe{pointer-events:none}
+.tdh{flex:none;display:flex;align-items:center;gap:12px;height:40px;padding:0 8px 0 20px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
+.tdh b{font-weight:600;color:var(--ds-color-text-strong)}
+.tdm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tdb{flex:1;min-height:0;width:100%;border:0;display:block}

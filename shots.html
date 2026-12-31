@@ -22,18 +22,21 @@ h1{font-size:20px;line-height:28px;font-weight:600;color:var(--ds-color-text-str
 <div id="out"></div>
 <script>
 // shots.html?d=<folder under features>&t=<title>: before/ and after/ (or bar-before/ · bar-after/) side by side by file name
-var q=new URLSearchParams(location.search),d=(q.get("d")||"").replace(/^\/+|\/+$/g,""),out=document.getElementById("out");
+// d comes with the address, so any site can write it: plain folder names only, and nothing of it is ever read as html
+var q=new URLSearchParams(location.search),d=(q.get("d")||"").replace(/^\/+|\/+$/g,"").split("/"),out=document.getElementById("out"),
+  fine=d.every(function(x){return /^[\p{L}\p{N}_][\p{L}\p{N}\p{M}_ .()~+-]*$/u.test(x)&&x.indexOf("..")<0});
 document.getElementById("h").textContent=q.get("t")||"전후 캡처";
-function list(sub){return fetch("/f/"+d+"/"+sub+"/").then(function(r){return r.ok?r.text():""}).then(function(h){
-  return (h.match(/href="([^"]+\.(png|jpe?g|gif|webp))"/gi)||[]).map(function(m){return decodeURIComponent(m.slice(6,-1))})}).catch(function(){return []})}
-function img(sub,f){return '<img loading="lazy" src="/f/'+d+'/'+sub+'/'+encodeURIComponent(f)+'">'}
+function at(sub,f){return "/f/"+d.concat(sub,f).map(encodeURIComponent).join("/")}
+function list(sub){return fetch(at(sub,"")).then(function(r){return r.ok?r.text():""}).then(function(h){
+  return (h.match(/href="([^"]+\.(png|jpe?g|gif|webp))"/gi)||[]).map(function(m){return decodeURIComponent(m.slice(6,-1))}).filter(function(n){return n.indexOf("/")<0})}).catch(function(){return []})}
+function el(tag,cls,text){var x=document.createElement(tag);if(cls)x.className=cls;if(text)x.textContent=text;return x}
+function cell(sub,word,f){var c=el("div","cell"),i=el("img");i.loading="lazy";i.src=at(sub,f);c.append(el("b","",word+" · "+f),i);return c}
 var pairs=[["before","after","고치기 전","고친 뒤"],["bar-before","bar-after","고치기 전","고친 뒤"]];
-Promise.all(pairs.map(function(p){return Promise.all([list(p[0]),list(p[1])])})).then(function(res){
-  var html="";
-  res.forEach(function(r,i){var p=pairs[i],b=r[0],a=r[1],names=Array.from(new Set(b.concat(a))).sort();
-    names.forEach(function(n){var hb=b.indexOf(n)>=0,ha=a.indexOf(n)>=0;
-      html+='<div class="row'+(hb&&ha?"":" one")+'">'+(hb?'<div class=cell><b>'+p[2]+' · '+n+'</b>'+img(p[0],n)+'</div>':"")+(ha?'<div class=cell><b>'+p[3]+' · '+n+'</b>'+img(p[1],n)+'</div>':"")+'</div>'})});
-  out.innerHTML=html||'<div class=none>이 폴더에 전후 캡처가 없습니다.</div>'});
+Promise.all(pairs.map(function(p){return fine?Promise.all([list(p[0]),list(p[1])]):[[],[]]})).then(function(res){
+  res.forEach(function(r,i){var p=pairs[i],b=r[0],a=r[1];
+    Array.from(new Set(b.concat(a))).sort().forEach(function(n){var hb=b.indexOf(n)>=0,ha=a.indexOf(n)>=0,row=el("div","row"+(hb&&ha?"":" one"));
+      if(hb)row.append(cell(p[0],p[2],n));if(ha)row.append(cell(p[1],p[3],n));out.append(row)})});
+  if(!out.firstChild)out.append(el("div","none","이 폴더에 전후 캡처가 없습니다."))});
 </script>
 </body>
 </html>

@@ -44,15 +44,18 @@ function feedKind(x){var d=x.dir||"";if(x.fail)return "error";
 // when its room does; a read that failed keeps the count of before
 function crew(it,L,was){if(!it.dispatch||L&&L.agents==="plain")return (it.dispatch||it.workers||[]).length;if(!L||L.ok===false)return was?was.w:0;
   var on=(L.workers||[]).map(function(w){return w.dispatch});return it.dispatch.filter(function(x){return on.indexOf(x)>=0}).length}
+// a card's questions, each by its words: "asks" (several to a card), else the older "decide" (review 207: asks rang nothing)
+function asked(it){var a=Array.isArray(it.asks)?it.asks.filter(function(x){return x&&(x.q||x.question)}).map(function(x){return String(x.q||x.question)}):[];
+  return a.length?a:it.decide?[JSON.stringify(it.decide)]:[]}
 function check(d){ // {feed, items, live}: every read of the board, called when the page has drawn it
   var L=d.live;if(L){def=!!L.sound;files=L.sound_files||{};songs=L.music_files||[]}draw();music();var ni={},nc={},nf={},hit=[],k,off=offs();
   Object.keys(d.feed||{}).forEach(function(no){(d.feed[no]||[]).forEach(function(x){var g=feedKind(x);if(g&&x.id)ni[x.id+(x.fail?"!":"")]=g})});
-  (d.items||[]).forEach(function(it){nc[it.no]={s:it.state,q:it.decide?JSON.stringify(it.decide):"",w:crew(it,L,cards&&cards[it.no])}});
+  (d.items||[]).forEach(function(it){nc[it.no]={s:it.state,q:asked(it),w:crew(it,L,cards&&cards[it.no])}});
   ((L&&L.prs)||[]).forEach(function(p){if(p.check==="검사 실패")nf[p.id]=1});
   if(ids){for(k in ni)if(!ids[k])hit.push(ni[k]);
     for(k in nc){var a=cards[k],b=nc[k];if(!a){if(b.s==="run")hit.push("start");continue}
       if(b.s!==a.s)hit.push({run:"start",done:"done",user:"decide"}[b.s]||"");else if(b.s==="run"&&b.w>a.w)hit.push("start");
-      if(b.q&&b.q!==a.q)hit.push("decide")}
+      if(b.q.some(function(x){return (a.q||[]).indexOf(x)<0}))hit.push("decide")} // a new question, not one taken away
     if(L&&fails)for(k in nf)if(!fails[k])hit.push("error")}
   ids=Object.assign(ids||{},ni);cards=nc;if(L)fails=nf;
   hit=hit.filter(function(h){return h&&off.indexOf(h)<0}).sort(function(a,b){return rank(b)-rank(a)});if(hit.length&&on())ring(hit[0])}

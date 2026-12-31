@@ -5,19 +5,25 @@ Two ways to learn about agents (config.json "agents"):
   and reach the lead by tmux or by the lead's Claude Code hooks (inbox-hook.py).
 - "orca": workers, their mail and the lead window are read from and sent through the Orca CLI.
 """
+import base64
 import datetime
+import errno
 import hashlib
 import html as _html
 import json
 import os
 import re
 import shlex
+import socket
 import subprocess
+import tempfile
 import threading
 import time
 import urllib.parse
 from concurrent.futures import ThreadPoolExecutor
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+
+import terminal
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 STATUS = os.path.join(HERE, "status.json")
@@ -51,6 +57,13 @@ def load_config():
         "play": c.get("play", True) is not False,
         # the board page's chime when work ends (sound.js): the start value, the speaker button changes it per browser
         "sound": c.get("sound", True) is not False,
+        # the terminal in the board page (terminal.py): off unless this machine turns it on; its address once it runs (another one at each start)
+        "terminal": c.get("terminal") is True,
+        # the office's 서류함 (2D seat, 3D crate, tag and sheets); false leaves it out and the 3D room shows the pictures painted without it
+        "cabinet": c.get("cabinet", True) is not False,
+        # the office as an igloo village (one igloo per top worktree); false keeps one office with everyone in it (2D and 3D)
+        "village": c.get("village", True) is not False,
+        "terminal_cwd": os.path.expanduser(c.get("terminal_cwd") or "~"),
         "orca": os.path.expanduser(c.get("orca") or "/Applications/Orca.app/Contents/Resources/bin/orca"),
         "twg": os.path.expanduser(c.get("twg") or "~/.local/bin/twg"),
         # Bitbucket is read with this token file (user:token, never printed); twg only when the file is missing
@@ -68,6 +81,8 @@ def load_config():
         "lead_log": os.path.expanduser(c.get("lead_log") or ""),
         # topic cards made at start (kinds.json "topic"); [] makes none
         "topics": c.get("topics") if isinstance(c.get("topics"), list) else None,
+        # the 3D office's 모음 (where work is merged, in order toward a deploy): [{"branch", "name", "shelf", "next"}]
+        "groups": [g for g in (c.get("groups") or []) if isinstance(g, dict) and g.get("branch")],
     }
 
 
@@ -97,11 +112,29 @@ def reload_links():
 
 
 def sh_json(*cmd):
+    """A command's JSON answer; None when it fails, hangs for a minute or answers {"ok": false, "error": ...}."""
     try:
-        out = subprocess.run(cmd, capture_output=True, text=True, timeout=60, env=ENV).stdout
-        return json.loads(out)
+        out = json.loads(subprocess.run(cmd, capture_output=True, text=True, timeout=60, env=ENV).stdout)
     except Exception:
         return None
+    return None if isinstance(out, dict) and out.get("ok") is False else out
+
+
+LAST_FAIL = {}
+
+
+def log_fail(what):
+    """Call in an except block: the traceback goes to server.log, once until that part fails in another way."""
+    import traceback
+    text = traceback.format_exc()
+    if LAST_FAIL.get(what) == text:
+        return
+    LAST_FAIL[what] = text
+    try:
+        with open(os.path.join(HERE, "server.log"), "a", encoding="utf-8") as f:
+            f.write(f"{now_iso()} {what}\n{text}")
+    except OSError:
+        pass
 
 
 def write_json(path, data, indent=1):
@@ -129,9 +162,8 @@ def worktree_list():
     repos = [root] if os.path.exists(os.path.join(root, ".git")) else [os.path.join(root, d) for d in sorted(os.listdir(root))
                                                                           if os.path.exists(os.path.join(root, d, ".git"))]
     for r in repos[:40]:
-        p = subprocess.run(["git", "-C", r, "worktree", "list", "--porcelain"], capture_output=True, text=True)
         path = None
-        for ln in p.stdout.splitlines():
+        for ln in (git(r, "worktree", "list", "--porcelain") or "").splitlines():
             if ln.startswith("worktree "):
                 path = ln[9:]
             elif ln.startswith("branch ") and path:
@@ -187,8 +219,7 @@ def agent_report(body):
             ks = kinds()
             tag = re.match(r"^\[([^\]]{1,12})\]", text)
             if tag and phase_ok(kind_of(it, ks), tag.group(1)) and it.get("state") == "run":
-                it["phase"] = tag.group(1)
-                it["phase_at"] = stamp
+                step_told(it, ks, tag.group(1), stamp)
                 moved = True
             if typ == "done" and it.get("state") == "run":
                 worker_ended(it, ks, text[:120], stamp)
@@ -228,18 +259,26 @@ def to_lead(no, subject, body):
     if CFG["deliver"] == "tmux":
         t = CFG["tmux_target"]
         line = subject + " — " + " ".join(body.split())
-        r = subprocess.run(["tmux", "send-keys", "-t", t, "-l", line], capture_output=True, text=True, env=ENV)
-        if r.returncode != 0:
+        try:
+            r = subprocess.run(["tmux", "send-keys", "-t", t, "-l", line], capture_output=True, text=True, env=ENV, timeout=SEND_WAIT or 30)
+            if r.returncode != 0:
+                return False
+            subprocess.run(["tmux", "send-keys", "-t", t, "Enter"], capture_output=True, env=ENV, timeout=SEND_WAIT or 30)
+        except subprocess.TimeoutExpired:
+            return None  # may be in the pane already (review 207c)
+        except (subprocess.SubprocessError, OSError):
             return False
-        subprocess.run(["tmux", "send-keys", "-t", t, "Enter"], capture_output=True, env=ENV)
         with LOCK:  # typed into the pane: the hook must not show it again
             n = sum(1 for _ in open(INBOX, encoding="utf-8"))
             open(CURSOR, "w").write(str(n))
         return True
     if CFG["notify"]:
         msg = "팀장에게 말 있음: " + subject[:80]
-        subprocess.run(["osascript", "-e", f"display notification {json.dumps(msg)} with title \"작업 현황판\""],
-                       capture_output=True, timeout=10)
+        try:  # only a notice: the words are in inbox.jsonl already
+            subprocess.run(["osascript", "-e", f"display notification {json.dumps(msg)} with title \"작업 현황판\""],
+                           capture_output=True, timeout=10)
+        except (subprocess.SubprocessError, OSError):
+            pass
     return True
 
 
@@ -247,6 +286,20 @@ def to_lead(no, subject, body):
 
 # a dispatch that sent worker_done (or failed or was cancelled) keeps a live terminal but takes no more mail
 FINISHED = {"succeeded", "failed", "cancelled", "canceled", "completed", "done"}
+
+
+STARTED = {}  # dispatch: when it started; asked for once each
+
+
+def started(dispatch):
+    """When a worker started. Only Orca's full record of it says so; "" when Orca does not answer (asked again later)."""
+    if dispatch not in STARTED:
+        r = (sh_json(ORCA, "orchestration", "worker-show", "--dispatch", dispatch, "--full", "--json") or {}).get("result") or {}
+        at = (r.get("dispatch") or {}).get("dispatchedAt")
+        if not at:
+            return ""
+        STARTED[dispatch] = at
+    return STARTED[dispatch]
 
 
 def orca_workers():
@@ -263,7 +316,7 @@ def orca_workers():
             show = sh_json(ORCA, "orchestration", "worker-show", "--dispatch", w.get("dispatchId", ""), "--json") or {}
             act = (show.get("result") or show).get("activity") or ""
             out.append({"title": titles.get(w.get("taskId"), "") or folder, "folder": folder, "path": w.get("workspace", ""), "idle": act == "idle", "dispatch": w.get("dispatchId"),
-                        "finished": w.get("state") in FINISHED})
+                        "finished": w.get("state") in FINISHED, "started": started(w.get("dispatchId") or "")})
     return out
 
 
@@ -279,22 +332,39 @@ def say_orca(subject, body):
     return type_into(lead, subject + "\n" + body)
 
 
+def type_note(out):
+    """What type.log keeps of Orca's answer: whether it went and how far, never the words (review 218 #5)."""
+    try:
+        j = json.loads(out)
+        x = (j.get("result") or {}).get("send") or {}
+        return json.dumps({"ok": j.get("ok"), "accepted": x.get("accepted"), "stages": (x.get("prompt") or {}).get("stages"),
+                           "error": (j.get("error") or {}).get("code")}, ensure_ascii=False)
+    except (ValueError, AttributeError):
+        return "(답을 읽지 못함)"
+
+
 def type_into(term, text):
     """(local, user 12-22) Type the words into the agent's own Orca window and press Enter, the same as the person typing
     there, so its prompt hooks and rules see the person's words. Orca's mail (orchestration send) only woke the agent
     with a 「1 orchestration message」 notice. A window id that is not a terminal handle falls back to Orca mail.
-    BOARD_DRY=1 only writes the command to dry.log (a test copy of the board types into no window)."""
+    BOARD_DRY=1 only writes the command to dry.log (a test copy of the board types into no window). True went, False did
+    not go, None unknown: the command ran past its limit, and the words may be in the window already (review 207c)."""
     if DRY:
         dry_log(["orca", "terminal", "send", "--terminal", term, "--text", text, "--enter"])
         return True
-    if not term.startswith("term_"):
-        r = subprocess.run([ORCA, "orchestration", "send", "--from", f"board_{PORT}", "--to", term, "--type", "handoff",
-                            "--subject", text.splitlines()[0][:90], "--body", text, "--json"], capture_output=True, text=True, timeout=30)
-        return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
-    r = subprocess.run([ORCA, "terminal", "send", "--terminal", term, "--text", text, "--enter", "--wait-submit", "5", "--json"],
-                       capture_output=True, text=True, timeout=40)
+    try:  # a window that takes longer than the limit, or a command that cannot run, did not get it (review 207b #1)
+        if not term.startswith("term_"):
+            r = subprocess.run([ORCA, "orchestration", "send", "--from", f"board_{PORT}", "--to", term, "--type", "handoff",
+                                "--subject", text.splitlines()[0][:90], "--body", text, "--json"], capture_output=True, text=True, timeout=SEND_WAIT or 30)
+            return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
+        r = subprocess.run([ORCA, "terminal", "send", "--terminal", term, "--text", text, "--enter", "--wait-submit", "5", "--json"],
+                           capture_output=True, text=True, timeout=SEND_WAIT or 40)
+    except subprocess.TimeoutExpired:
+        return None
+    except (subprocess.SubprocessError, OSError):
+        return False
     try:
-        open(os.path.join(HERE, "type.log"), "a").write(now_iso() + " " + term + " rc=" + str(r.returncode) + " " + r.stdout.strip()[:400] + "\n")
+        open(os.path.join(HERE, "type.log"), "a").write(now_iso() + " " + term + " rc=" + str(r.returncode) + " " + type_note(r.stdout) + "\n")
     except OSError:
         pass
     return r.returncode == 0 and '"ok":true' in r.stdout.replace(" ", "")
@@ -306,6 +376,7 @@ def type_into(term, text):
 # worktrees of other projects are islands. A room lists its Claude sessions (state and title) and how many of its other
 # terminals (a stack, an app, a server) are still on.
 DRY = os.environ.get("BOARD_DRY") == "1"
+SEND_WAIT = float(os.environ.get("BOARD_SEND_WAIT") or 0)  # a test's shorter limit for one delivery (seconds); else 30 · 40
 AGENTS_RAW = []
 
 
@@ -394,7 +465,7 @@ def collect_rooms(agents, workers=()):
                     "branch": (w.get("branch") or "").replace("refs/heads/", ""), "lead": bool(home) and wid == home, "top": top_of(wid),
                     "project": repos.get(wid.split("::")[0]) or (folder if w.get("isMainWorktree") else ""),
                     "sessions": [{"title": a.get("title") or "", "state": a.get("state") or "", "who": who(a), "sid": a.get("orcaSessionId") or "",
-                                  "term": str(a.get("terminalHandle") or "").startswith("term_")} for a in mine],
+                                  "term": a.get("kind") == "terminal" and bool(a.get("paneKey"))} for a in mine],
                     "terms": sum(1 for t in terms if t.get("worktreeId") == wid and t.get("verdict") == "live" and pane(t) not in panes)})
     return out
 
@@ -420,16 +491,25 @@ def bb_open_prs():
 
 
 def bb_pr_check(p):
-    """The newest build status on the PR's head commit."""
+    """The newest build status on the PR's head commit: (its state, which run it is, when that run began)."""
     if not os.path.exists(BB_AUTH):
         g = sh_json(TWG, "bb", "prs", "get", "-r", REPO, str(p["id"]), "--statuses", "-o", "json") or {}
         h = ((g.get("source") or {}).get("commit") or {}).get("hash", "")[:10]
-        st = [x.get("state") for x in g.get("_statuses", []) if ((x.get("commit") or {}).get("hash") or "")[:10] == h]
-        return st[0] if st else ""
+        vals = [x for x in g.get("_statuses", []) if ((x.get("commit") or {}).get("hash") or "")[:10] == h]
+        return check_of(vals)
     head = ((p.get("source") or {}).get("commit") or {}).get("hash", "")
     d = bb_get(f"repositories/{REPO}/commit/{head}/statuses?pagelen=20") if head else None
-    vals = sorted((d or {}).get("values", []), key=lambda x: x.get("updated_on") or "", reverse=True)
-    return vals[0].get("state", "") if vals else ""
+    return check_of(sorted((d or {}).get("values", []), key=lambda x: x.get("updated_on") or "", reverse=True))
+
+
+CHECK_WORD = {"INPROGRESS": "검사 중", "SUCCESSFUL": "검사 통과", "FAILED": "검사 실패", "STOPPED": "검사 멈춤"}
+
+
+def check_of(vals):
+    if not vals:
+        return "검사 없음", "", ""
+    v = vals[0]
+    return CHECK_WORD.get(v.get("state"), "검사 없음"), str(v.get("url") or v.get("key") or ""), local_time(v["created_on"]) if v.get("created_on") else ""
 
 
 def bb_pipelines():
@@ -638,8 +718,165 @@ def people():
     return {"cards": cards, "looks": looks, "n": count}
 
 
+# ---------- the 3D office's branches (orca mode, config "groups") ----------
+# Each desk (a worktree of the lead's project) says where its work goes: the target of its open PR (dest), else the
+# group it grew from (base, a guess shown as such), else nowhere (none). Each group's shelf lists what was merged into it
+# but has not gone on to the next place yet. Every git call has a short timeout; anything that fails leaves "git" out
+# and the office draws as before.
+GIT_CACHE = {}  # (path, head, target) → count · ("merged", branch, head) → pr · "fetch" → time
+GIT_LOCK = threading.Lock()
+
+
+def git(path, *args, timeout=15):
+    try:
+        p = subprocess.run(["git", "-C", path, *args], capture_output=True, text=True, timeout=timeout, env=ENV)
+        return p.stdout if p.returncode == 0 else None
+    except Exception:
+        return None
+
+
+def git_count(path, base, head="HEAD"):
+    out = git(path, "rev-list", "--count", f"{base}..{head}")
+    return int(out.strip()) if out and out.strip().isdigit() else None
+
+
+def git_group_ref(path, branch):
+    """origin/<branch>; a prefix (release/) is its newest version not yet all in main, else its newest."""
+    if not branch.endswith("/"):
+        return f"origin/{branch}", branch
+    out = git(path, "for-each-ref", "--format=%(refname:short)", f"refs/remotes/origin/{branch}") or ""
+    refs = [r.strip() for r in out.splitlines() if r.strip()]
+    key = lambda r: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", r)]
+    refs.sort(key=key)
+    if not refs:
+        return None, None
+    open_ = [r for r in refs if (git_count(path, "origin/main", r) or 0) > 0]
+    r = (open_ or refs)[-1]
+    return r, r[len("origin/"):]
+
+
+def git_merged_pr(branch, head):
+    """The merged PR of a desk with no open PR (one Bitbucket call per branch head, kept)."""
+    k = ("merged", branch, head)
+    if k in GIT_CACHE:
+        return GIT_CACHE[k]
+    q = urllib.parse.quote(f'source.branch.name="{branch}" AND state="MERGED"')
+    d = bb_get(f"repositories/{REPO}/pullrequests?q={q}&pagelen=1") if REPO and os.path.exists(BB_AUTH) else None
+    v = ((d or {}).get("values") or [None])[0]
+    GIT_CACHE[k] = {"id": v["id"], "dest": v["destination"]["branch"]["name"]} if v else None
+    return GIT_CACHE[k]
+
+
+SHELF_SRC = re.compile(r"^(?:Merged in (\S+)|(\S+) → )")
+
+
+def git_shelf(path, ref, nxt, items, desk_of=None):
+    """What was merged into ref but is not in nxt yet, newest first: one squash commit per PR. Merges back from main or
+    a release are not new work and are left out."""
+    out = git(path, "log", "--first-parent", "--format=%H%x1f%cI%x1f%B%x1e", f"{nxt}..{ref}", timeout=20)
+    if out is None:
+        return None
+    by_pr = {}
+    for it in items:
+        for n in re.findall(r"\d+", " ".join(str(x) for x in (it.get("pr") if isinstance(it.get("pr"), list) else [it.get("pr") or ""]))):
+            by_pr.setdefault(int(n), it)
+    res = []
+    for rec in out.split("\x1e"):
+        f = rec.strip("\n").split("\x1f")
+        if len(f) < 3:
+            continue
+        lines = [x.strip() for x in f[2].splitlines() if x.strip()]
+        if not lines:
+            continue
+        m = SHELF_SRC.match(lines[0])
+        src = (m.group(1) or m.group(2)) if m else ""
+        if re.match(r"(main|master|release/)", src) or "되합치기" in lines[0] or re.match(r"Merge (remote-tracking )?branch '(origin/)?(main|release/)", lines[0]):
+            continue
+        pm = re.search(r"pull request #(\d+)", lines[0])
+        pr = int(pm.group(1)) if pm else None
+        it = by_pr.get(pr) if pr else None
+        # the PR's own title (Bitbucket writes it under "Merged in …"), so two PRs of one card do not read the same
+        title = (lines[1] if lines[0].startswith("Merged in") and len(lines) > 1 else re.sub(r"\s*\(pull request #\d+\)", "", lines[0])) or (it or {}).get("title") or ""
+        # without the commit-type prefix (feat(x): …) and the card number at the end: the person reads the work
+        title = re.sub(r"\s*\(\d+\)\s*$", "", re.sub(r"^(\S+ → \S+:\s*)?(\w+(\([^)]*\))?!?:\s*)?(\[[^\]]*\]\s*)*", "", title)).strip() or title
+        # the desk it came from when that worktree is still here, else the card's worker
+        who = (desk_of or {}).get(src) or re.sub(r"^팀원\s*", "", str((it or {}).get("who") or "")).strip()
+        res.append({"pr": pr, "title": title[:120], "who": who, "src": src, "at": f[1]})
+    return res
+
+
+def collect_git(rooms, prs, items):
+    groups = CFG["groups"]
+    lead = next((r for r in rooms if r.get("lead")), None)
+    if not groups or not lead:
+        return None
+    root = lead["id"].split("::", 1)[-1]
+    with GIT_LOCK:
+        if time.time() - GIT_CACHE.get("fetch", 0) > 60:
+            GIT_CACHE["fetch"] = time.time()
+            git(root, "fetch", "-q", "--prune", "origin", timeout=40)
+    refs = []
+    for g in groups:
+        ref, name = git_group_ref(root, g["branch"])
+        refs.append((g, ref, name))
+    by_src = {p.get("src"): p for p in prs if p.get("src")}
+    desks = {}
+    for r in rooms:
+        if r.get("lead") or r.get("project") != lead.get("project") or not r.get("branch") or not r.get("folder"):
+            continue
+        path = r["id"].split("::", 1)[-1]
+        head = (git(path, "rev-parse", "HEAD") or "").strip()
+        if not head:
+            continue
+        d = {"folder": r["folder"], "branch": r["branch"], "commits": 0, "check": ""}
+        p = by_src.get(r["branch"])
+        target = None
+        if p:
+            d["dest"], d["pr"], d["check"], target = p["dest"], p["id"], p.get("check") or "", p["dest"]
+        else:
+            m = git_merged_pr(r["branch"], head)
+            if m:
+                d["dest"], d["pr"], d["merged"], target = m["dest"], m["id"], True, m["dest"]
+        if not target:
+            best = None
+            for g, ref, name in refs:
+                if not ref:
+                    continue
+                k = (path, head, ref)
+                n = GIT_CACHE.get(k)
+                if n is None:
+                    n = GIT_CACHE[k] = git_count(path, ref)
+                if n is not None and (best is None or n < best[0]):
+                    best = (n, name)
+            if best and best[0] > 0:
+                d["base"], target = best[1], best[1]
+            else:
+                title = ""
+                for it in items:
+                    if re.sub(r"^팀원\s*", "", str(it.get("who") or "")).strip() == r["folder"] and it.get("state") != "done":
+                        title = it.get("title") or ""
+                d["none"] = "시안" if "시안" in title else "조사" if "조사" in title else ""
+        if target and not d.get("merged"):
+            k = (path, head, f"origin/{target}")
+            if GIT_CACHE.get(k) is None:
+                GIT_CACHE[k] = git_count(path, f"origin/{target}")
+            d["commits"] = GIT_CACHE[k] or 0
+        desks[r["folder"]] = d
+    shelf, nexts = {}, []
+    for i, (g, ref, name) in enumerate(refs):
+        nxt = g.get("next") or (refs[i + 1][0]["branch"] if i + 1 < len(refs) else "")
+        nexts.append(nxt)
+        nref = git_group_ref(root, nxt)[0] if nxt else None
+        if ref and nref:
+            lst = git_shelf(root, ref, nref, items, {r["branch"]: r["folder"] for r in rooms if r.get("branch") and r.get("folder") and not r.get("lead")})
+            if lst is not None:
+                shelf[g["branch"]] = lst
+    return {"groups": [{"branch": g["branch"], "name": g.get("name") or "", "shelf": g.get("shelf") or "", "next": n} for g, n in zip(groups, nexts)],
+            "desks": desks, "shelf": shelf}
+
+
 def collect():
-    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"], "sound_files": sound_files(), "music_files": music_files()}
+    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"], "terminal": CFG["terminal"], "cabinet": CFG["cabinet"], "village": CFG["village"], "sound_files": sound_files(), "music_files": music_files()}
     if CFG["usage"]:
         live["usage"] = usage()
     if not PLAIN:
@@ -662,18 +899,48 @@ def collect():
             rooms = None
         if rooms is not None:
             live["rooms"] = rooms
-    if not REPO:  # no Bitbucket repository set: PRs and pipelines are not read
-        return live
-    prs = bb_open_prs()
+    if REPO:  # no Bitbucket repository set: PRs and pipelines are not read
+        try:
+            collect_bb(live)
+        except Exception:  # an answer of another shape: the workers and rooms read above still go out
+            live["ok"] = False
+            log_fail("collect_bb")
+    return live
+
+
+def collect_bb(live):
+    prs, pl = bb_open_prs(), bb_pipelines()
+    # a check run again keeps its address and its first time: only its pipeline says so
+    again = {str(p.get("build_number")): p for p in pl or [] if (p.get("run_number") or 1) > 1}
     if prs is None:
         live["ok"] = False
     else:
         for p in prs:
             if not ME or (p.get("author") or {}).get("display_name") != ME:
                 continue
-            check = {"INPROGRESS": "검사 중", "SUCCESSFUL": "검사 통과", "FAILED": "검사 실패", "STOPPED": "검사 멈춤"}.get(bb_pr_check(p), "검사 없음")
-            live["prs"].append({"id": p["id"], "title": p.get("title", ""), "dest": p["destination"]["branch"]["name"], "check": check, "src": ((p.get("source") or {}).get("branch") or {}).get("name", "")})
-    pl = bb_pipelines()
+            check, run, began = bb_pr_check(p)
+            r = again.get(run.rsplit("/", 1)[-1])
+            if r:
+                run, began = f"{run}#{r['run_number']}", local_time(r["run_creation_date"]) if r.get("run_creation_date") else began
+            live["prs"].append({"id": p["id"], "title": p.get("title", ""), "dest": p["destination"]["branch"]["name"], "check": check, "run": run, "began": began, "src": ((p.get("source") or {}).get("branch") or {}).get("name", "")})
+    if not PLAIN and live.get("rooms") and CFG["groups"]:
+        try:  # the 3D office's desks and shelves; the office draws as before when this fails
+            branches = {r.get("branch") for r in live["rooms"] if r.get("branch")}
+            mine, desk_prs = {x["src"]: x for x in live["prs"]}, []
+            for p in prs or []:
+                src = ((p.get("source") or {}).get("branch") or {}).get("name", "")
+                if src in branches:
+                    desk_prs.append(mine.get(src) or {"id": p["id"], "dest": p["destination"]["branch"]["name"], "src": src,
+                                                      "check": bb_pr_check(p)[0]})
+            try:
+                items = json.load(open(STATUS)).get("items", [])
+            except Exception:
+                items = []
+            g = collect_git(live["rooms"], desk_prs, items)
+            if g:
+                live["git"] = g
+        except Exception:
+            pass
     if pl is None:
         live["ok"] = False
     else:
@@ -684,7 +951,6 @@ def collect():
                 if name in ("", "**"):
                     continue  # PR checks show on their PR line
                 live["pipes"].append({"no": p.get("build_number"), "name": name, "branch": t.get("ref_name") or ""})
-    return live
 
 
 # Mail between lead and workers lands on the card it is about (orca mode): a card lists its workers in "dispatch";
@@ -695,6 +961,7 @@ KEEP = 100  # messages kept per card: the chat panel shows the whole talk
 
 def local_time(z):
     try:
+        z = re.sub(r"(\.\d{6})\d+", r"\1", z)  # Bitbucket's pipelines count in nanoseconds
         return datetime.datetime.fromisoformat(z.replace("Z", "+00:00")).astimezone().replace(tzinfo=None).isoformat(timespec="seconds")
     except Exception:
         return now_iso()
@@ -783,7 +1050,7 @@ def sync_notes():
         except Exception:
             feed = {}
         ks = kinds()
-        moved = added = False
+        moved, added = see_phases(data["items"], ks), False
         for it in data["items"]:
             if it.get("no") not in notes or it.get("state") != "run":
                 continue
@@ -797,13 +1064,12 @@ def sync_notes():
             lst.sort(key=lambda x: x.get("at", ""))
             del lst[:-KEEP]
             added = True
-            if note_line(text):
-                it["short"] = note_line(text)
-                moved = True
             tag = re.match(r"^\[([^\]]{1,12})\]", text)
-            if tag and phase_ok(kind_of(it, ks), tag.group(1)) and when > (it.get("phase_at") or ""):
-                it["phase"] = tag.group(1)
-                it["phase_at"] = when
+            if tag and phase_ok(kind_of(it, ks), tag.group(1)) and when > phase_since(it):
+                step_told(it, ks, tag.group(1), when)
+                moved = True
+            if note_line(text):
+                worker_line(it, ks, note_line(text))
                 moved = True
         if moved:
             data["updated"] = now_iso()
@@ -828,11 +1094,11 @@ def sync_mail():
         data = json.load(open(STATUS))
         cards = {}
         ks = kinds()
+        moved = see_phases(data["items"], ks)
         for it in data["items"]:
             ds = it.get("dispatch") or []
             for d in [ds] if isinstance(ds, str) else ds:
                 cards[d] = it
-        moved = False
         added = False
         for m in sorted(box.get("result", {}).get("messages", []), key=lambda m: m.get("sequence", 0)):
             frm, to = m.get("from_handle") or "", m.get("to_handle") or ""
@@ -863,16 +1129,11 @@ def sync_mail():
             # only a report newer than the card's last move counts (an old worker_done must not move a card again)
             tag = re.match(r"^\[([^\]]{1,12})\]", m.get("subject") or "")
             # a worker names its step in the subject ([조사] · [고치기] · [검사]); only a step its card's kind has
-            if tag and phase_ok(kind_of(it, ks), tag.group(1)) and not mine and it.get("state") == "run" and local_time(m.get("created_at") or "") > (it.get("phase_at") or ""):
-                it["phase"] = tag.group(1)
-                it["phase_at"] = local_time(m.get("created_at") or "")
+            if tag and phase_ok(kind_of(it, ks), tag.group(1)) and not mine and it.get("state") == "run" and local_time(m.get("created_at") or "") > phase_since(it):
+                step_told(it, ks, tag.group(1), local_time(m.get("created_at") or ""))
                 moved = True
-            # new work handed to a member whose card stood on a waiting step (푸시 · 허락): it works again, it does not rest
-            k = kind_of(it, ks)
-            if m.get("type") == "handoff" and mine and it.get("state") in ("run", "ready") and it.get("phase") in k["wait"] and local_time(m.get("created_at") or "") > (it.get("phase_at") or ""):
-                it["phase"] = k["run"]
-                it["phase_at"] = local_time(m.get("created_at") or "")
-                moved = True
+            # an order from the lead does not move the step: whether it follows an approval or asks for another mock, only
+            # the lead (on the card) or the worker's next report can say
             if m.get("type") == "worker_done" and it.get("state") == "run" and not mine and local_time(m.get("created_at") or "") > (it.get("since") or ""):
                 worker_ended(it, ks, orca_words(m.get("subject") or ""), now_iso())
                 moved = True
@@ -910,7 +1171,7 @@ def sync_now():
         for x in lst:
             if x.get("kind") == "끝냄" and x.get("disp"):
                 done_disp.add(x["disp"])
-    changed = False
+    done = []
     for st in steps:
         if st.get("done"):
             continue
@@ -922,12 +1183,13 @@ def sync_now():
         if w and w in done_disp:
             ok = True
         if ok:
-            st["done"] = now_iso()
-            changed = True
-    if changed:
-        with LOCK:
+            done.append(dict(st))
+    if done:
+        with LOCK:  # onto the list as it is now: the lead may have changed it while the PRs were asked about
             fresh = json.load(open(STATUS))
-            fresh["now"] = now
+            for st in (fresh.get("now") or {}).get("steps") or []:
+                if st in done:
+                    st["done"] = now_iso()
             write_json(STATUS, fresh)
 
 
@@ -939,64 +1201,105 @@ def env_of(branch):
     return None
 
 
-# A card's step follows its own PR: a PR whose check runs or passed puts a 조사 · 고치기 card on 검사; a merged PR
-# writes 「<branch> 합침(#N)」 (a waiting environment's branch: 「release 합침(#N) · <env> 전」) at the front of the card's
-# short line, which the graph reads as 합침. Only cards with "pr": [N, ...] are touched.
+# A card's step follows its own PRs. A check that began after the card was last put on a step (by its worker or the lead)
+# puts a 조사 · 고치기 card on 검사, each run once ("checked": {PR: run}), so an old check does not undo a step back. A PR
+# that ended is kept in "merged": {PR: {into: its branch, "" when it was given up, at: when}}; stage_of reads 합침 from it.
+# A merge is also written at the front of the card's short line for the reader: 「<branch> 합침(#N)」 (a waiting
+# environment's branch: 「release 합침(#N) · <env> 전」). Only cards with "pr": [N, ...] are touched.
 def sync_cards(live):
     open_prs = {p["id"]: p for p in live.get("prs", [])}
     stamp = now_iso()
     # a card's worker opened a PR: its worktree's branch is the PR's source branch, so the card learns its PR by itself
     by_src = {p.get("src"): p["id"] for p in live.get("prs", []) if p.get("src")}
-    disp_branch = {}
-    for w in live.get("workers", []):
-        path = (w.get("path") or "").split("::")[-1]  # Orca writes 「<repo id>::<folder>」
-        path = path if os.path.isabs(path) else os.path.join(CFG["worktrees"], w.get("folder", ""))
-        r = subprocess.run(["git", "-C", path, "rev-parse", "--abbrev-ref", "HEAD"], capture_output=True, text=True)
-        if r.returncode == 0:
-            disp_branch[w.get("dispatch")] = r.stdout.strip()
+    ks = kinds()
+    follows = lambda it: it.get("state") in ("run", "ready") and kind_of(it, ks).get("pr")  # only kinds that go through a PR (code · screen) follow one
+    with LOCK:
+        items = json.load(open(STATUS))["items"]
+    # a folder several workers used in turn: its PR belongs to one still at work before an ended one, and to the one that
+    # started last (without every start time: the first in Orca's list; plain workers by their last report). Only workers
+    # of cards that follow PRs count.
+    ours = {d for it in items if follows(it) for d in card_workers(it)}
+    disp_branch, ended_worker, folders = {}, set(), {}
+    for w in sorted(live.get("workers", []), key=lambda w: w.get("last") or "", reverse=True):
+        if w.get("dispatch") in ours:
+            path = (w.get("path") or "").split("::")[-1]  # Orca writes 「<repo id>::<folder>」
+            folders.setdefault(path if os.path.isabs(path) else os.path.join(CFG["worktrees"], w.get("folder", "")), []).append(w)
+    for path, ws in folders.items():
+        ws = [w for w in ws if not w.get("finished")] or ws
+        w = max(ws, key=lambda w: w["started"]) if all(w.get("started") for w in ws) else ws[0]
+        head = git(path, "rev-parse", "--abbrev-ref", "HEAD")
+        if head is not None:
+            disp_branch[w["dispatch"]] = head.strip()
+            if w.get("finished"):
+                ended_worker.add(w["dispatch"])
+    # Bitbucket is asked first, which may take minutes; the cards are then read and written at once, so nothing the lead
+    # writes meanwhile is lost
+    ask = {n for it in items if follows(it) for n in pr_numbers(it) if n not in open_prs and not pr_end(it, n)}
+    told = {n: sh_json(TWG, "bb", "prs", "get", "-r", REPO, str(n), "-o", "json") or {} for n in sorted(ask)}
     with LOCK:
         data = json.load(open(STATUS))
-        moved = False
-        ks = kinds()
-        for it in data["items"]:
-            if it.get("state") not in ("run", "ready") or not kind_of(it, ks).get("pr"):
-                continue  # only kinds that go through a PR (code · screen) follow one
+        moved = see_phases(data["items"], ks)
+
+        def follow(it):
+            nonlocal moved
+            if not follows(it):
+                return
             if not isinstance(it.get("pr"), list):  # written by hand as one value ("#2939"): keep its numbers
-                it["pr"] = [int(x) for x in re.findall(r"\d+", str(it.get("pr") or ""))]
+                it["pr"] = pr_numbers(it)
             for k in ("dispatch", "workers"):
                 if it.get(k) and not isinstance(it[k], list):
                     it[k] = [it[k]]
-            for d in (it.get("dispatch") or []) + (it.get("workers") or []):
+            k = kind_of(it, ks)
+            over = merged(it, k) or it["pr"] and not any(n in open_prs for n in it["pr"])
+            for d in card_workers(it):
                 n = by_src.get(disp_branch.get(d))
-                if n and n not in (it.get("pr") or []):
+                # an ended worker brings its card the PR it opened last, not one that comes after that card's PRs ended
+                # and a PR that is on a card, finished or not, comes to no other by itself (the lead writes a shared one)
+                if n and not any(n in pr_numbers(x) for x in data["items"]) and not (d in ended_worker and over):
                     it["pr"] = (it.get("pr") or []) + [n]
                     moved = True
+            ended = ""  # when the PR that ended this time did
             for n in it.get("pr") or []:
                 if not isinstance(n, int):
                     continue
                 if n in open_prs:
+                    p = open_prs[n]
+                    if not p.get("run") or as_dict(it.get("checked")).get(str(n)) == p["run"]:
+                        continue
+                    it["checked"] = {**as_dict(it.get("checked")), str(n): p["run"]}
+                    moved = True
                     # code: 조사 · 고치기 → 검사; screen also from 시안 · 허락
-                    k = kind_of(it, ks)
-                    if open_prs[n].get("check") in ("검사 중", "검사 통과") and "검사" in k["steps"] and stage_of(it, ks) in k["steps"][1:k["steps"].index("검사")]:
-                        it["phase"] = "검사"
-                        it["phase_at"] = stamp
-                        moved = True
+                    if p.get("check") in ("검사 중", "검사 통과") and (p.get("began") or stamp) > phase_since(it) and "검사" in k["steps"] and stage_of(it, ks) in k["steps"][1:k["steps"].index("검사")]:
+                        set_phase(it, "검사", p.get("began") or stamp)  # a report sent since it began still counts
                     continue
-                if f"합침(#{n})" in (it.get("short") or "") or not REPO:
-                    continue
-                g = sh_json(TWG, "bb", "prs", "get", "-r", REPO, str(n), "-o", "json") or {}
-                if g.get("state") != "MERGED":
-                    continue
-                dest = ((g.get("destination") or {}).get("branch") or {}).get("name") or ""
-                e = env_of(dest)
-                head = f"{dest.split('/')[0]} 합침(#{n}) · {e['name']} 전" if e and e.get("waits") else f"{dest} 합침(#{n})"
-                it["short"] = head + " · " + (it.get("short") or "")
-                # a kind without 합침 (tool: developer-only, nothing to deploy) is finished once its PR merges
-                # a merge into a branch no environment follows (a feature's own work branch) is not 합침: the state stays
-                state = "done" if "합침" not in kind_of(it, ks)["steps"] else "run" if SHIPPED.search(head) else it["state"]
+                if not pr_end(it, n):
+                    g = told.get(n) or {}  # written on the card just now: asked about next time
+                    if g.get("state") not in ("MERGED", "DECLINED", "SUPERSEDED"):
+                        continue
+                    dest = ((g.get("destination") or {}).get("branch") or {}).get("name") or ""
+                    at = local_time(g["updated_on"]) if g.get("updated_on") else stamp
+                    it["merged"] = {**as_dict(it.get("merged")), str(n): {"into": dest if g["state"] == "MERGED" else "", "at": at}}
+                    ended = max(ended, at)
+                    moved = True
+                dest = it["merged"][str(n)].get("into")
+                if dest and f"합침(#{n})" not in (it.get("short") or ""):
+                    e = env_of(dest)
+                    head = f"{dest.split('/')[0]} 합침(#{n}) · {e['name']} 전" if e and e.get("waits") else f"{dest} 합침(#{n})"
+                    it["short"] = head + " · " + (it.get("short") or "")
+                    moved = True
+            if ended and merged(it, k):
+                # a kind without 합침 (tool: developer-only, nothing to deploy) is finished once its PRs are merged; a
+                # worker's end the lead has not looked at yet (ready since after the merge) stays 「팀장 확인 중」
+                state = "done" if "합침" not in k["steps"] else "run" if ended > (it.get("since") or "") else it["state"]
                 if state != it["state"]:
                     it["state"], it["since"] = state, stamp
-                moved = True
+                    moved = True
+
+        for it in data["items"]:
+            try:
+                follow(it)
+            except Exception:  # a card written in a way nobody thought of: the others go on
+                log_fail(f"sync_cards {it.get('no')}")
         if moved:
             data["updated"] = stamp
             write_json(STATUS, data)
@@ -1019,11 +1322,9 @@ def decide_text(d):
     return d or ""
 
 
-def decided_page(it):
-    """(mtime) of the card's decision page when decision-retag.py has tagged it 「decided」 (the user answered it in the
-    lead window), else None. Only the card's compare page counts, not its other links (an older answered page)."""
-    d = it.get("decide")
-    h = it.get("compare") or (d.get("compare") if isinstance(d, dict) else "") or ""
+def decided_page(h):
+    """(mtime) of a question's decision page (its compare) when decision-retag.py has tagged it 「decided」 (the user
+    answered it in the lead window), else None. Only the question's compare page counts, not the card's other links."""
     p = urllib.parse.unquote(str(h).split("#")[0].split("?")[0])
     if p.startswith("file://"):
         p = p[7:]
@@ -1102,19 +1403,27 @@ def sync_window_answers():
             touched = json.load(open(TOUCHED))
         except Exception:
             touched = {}
-        open_cards = [it for it in data["items"] if it.get("decide")]
         for uid, at, title, answer in answers:
             ANS_DONE.add(uid)
-            for it in open_cards:
-                if any(x.get("decide") == decide_text(it["decide"]) and not x.get("fail") for x in feed.get(str(it["no"])) or []):
-                    continue  # already answered from the board
+            for it in data["items"]:
+                qs = open_asks(it, feed.get(str(it["no"])) or [])  # every question on the card (asks, or the older decide)
+                if not qs:
+                    continue  # nothing open, or already answered from the board
                 if at < str((touched.get(str(it["no"])) or {}).get("at") or ""):
                     continue  # the question was written again after this answer
-                hrefs = [it.get("compare") or ""] + [l.get("href", "") for l in it.get("links") or [] if isinstance(l, dict)]
-                if title != " ".join(str(it.get("title") or "").split()) and title not in {page_title(h) for h in hrefs if h}:
+                # the answer names a question's own page, or the card (its title, a link) when it holds one question only
+                q = next((x for x in qs if x["compare"] and page_title(x["compare"]) == title), None)
+                if not q and len(qs) == 1:
+                    hrefs = [l.get("href", "") for l in it.get("links") or [] if isinstance(l, dict)]
+                    if title == " ".join(str(it.get("title") or "").split()) or title in {page_title(h) for h in hrefs if h}:
+                        q = qs[0]
+                if not q:
                     continue
-                add_feed(it["no"], {"id": "win-" + str(uid), "at": at, "dir": "사용자 → 팀장", "kind": "결정",
-                                    "subject": (answer or "답함")[:160] + " (팀장 창에서 답함)", "decide": decide_text(it["decide"])})
+                e = {"id": "win-" + str(uid), "at": at, "dir": "사용자 → 팀장", "kind": "결정",
+                     "subject": (answer or "답함")[:160] + " (팀장 창에서 답함)", "decide": q["q"]}
+                if q["id"] and not q["auto"]:
+                    e["ask"] = q["id"]
+                add_feed(it["no"], e)
 
 
 def sync_decided_pages():
@@ -1132,44 +1441,50 @@ def sync_decided_pages():
         except Exception:
             touched = {}
         for it in data["items"]:
-            if not it.get("decide"):
-                continue
-            q = decide_text(it["decide"])
-            if any(x.get("decide") == q and not x.get("fail") for x in feed.get(str(it["no"])) or []):
-                continue
-            mt = decided_page(it)
-            if mt is None:
-                continue
-            at = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(mt))
-            if at < str((touched.get(str(it["no"])) or {}).get("at") or ""):
-                continue  # the question was written again after the page was answered
-            add_feed(it["no"], {"id": "page-" + str(it["no"]) + "-" + str(int(mt)), "at": at, "dir": "사용자 → 팀장", "kind": "결정",
-                                "subject": "결정 페이지에서 답함 (팀장 창)", "decide": q})
+            for q in open_asks(it, feed.get(str(it["no"])) or []):
+                mt = decided_page(q["compare"]) if q["compare"] else None
+                if mt is None:
+                    continue
+                at = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(mt))
+                if at < str((touched.get(str(it["no"])) or {}).get("at") or ""):
+                    continue  # the question was written again after the page was answered
+                e = {"id": "page-" + str(it["no"]) + "-" + str(int(mt)) + ("-" + q["id"] if q["id"] else ""), "at": at, "dir": "사용자 → 팀장", "kind": "결정",
+                     "subject": "결정 페이지에서 답함 (팀장 창)", "decide": q["q"]}
+                if q["id"] and not q["auto"]:
+                    e["ask"] = q["id"]
+                add_feed(it["no"], e)
 
 
 WAKE = threading.Event()  # a card got another worker: the workers and rooms are read again now, not at the next half minute
 
 
+def collect_once():
+    for job in (reload_links, sync_mail, sync_notes, sync_now, sync_window_answers):
+        try:
+            job()
+        except Exception:
+            log_fail(job.__name__)
+    live = collect()
+    try:
+        sync_cards(live)
+    except Exception:
+        log_fail("sync_cards")
+    try:
+        old = json.load(open(LIVE))
+    except Exception:
+        old = None
+    if old is None or {k: v for k, v in old.items() if k != "at"} != live:
+        live["at"] = now_iso()
+        write_json(LIVE, live)
+
+
 def collector():
     while True:
         WAKE.clear()
-        for job in (reload_links, sync_mail, sync_notes, sync_now, sync_window_answers):
-            try:
-                job()
-            except Exception:
-                pass
-        live = collect()
         try:
-            sync_cards(live)
-        except Exception:
-            pass
-        try:
-            old = json.load(open(LIVE))
-        except Exception:
-            old = None
-        if old is None or {k: v for k, v in old.items() if k != "at"} != live:
-            live["at"] = now_iso()
-            write_json(LIVE, live)
+            collect_once()
+        except Exception:  # one bad round must not end the thread: live.json would stay as it is until a restart
+            log_fail("collect")
         WAKE.wait(30)
 
 
@@ -1223,7 +1538,7 @@ def kinds():
 
 def kind_of(it, ks=None):
     ks = ks or kinds()
-    return ks.get(it.get("kind") or "code") or ks["code"]
+    return ks.get(str(it.get("kind") or "code")) or ks["code"]
 
 
 def phase_ok(k, phase):
@@ -1233,21 +1548,127 @@ def phase_ok(k, phase):
     return phase in s[1:-1] and phase != "합침"
 
 
+# The lead edits status.json by hand and may change a card's phase without its phase_at, or drop it: a step the server did
+# not set itself gets the time the file was written. {card: (phase, phase_at) when last seen}; empty after a start.
+PHASE_SEEN = {}
+
+
+def see_phases(items, ks):
+    """Dates the steps changed by hand on the cards just read from status.json (under LOCK). True: a card changed."""
+    at, first, moved = time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(os.path.getmtime(STATUS))), not PHASE_SEEN, False
+    for it in items:
+        try:
+            moved = see_phase(it, ks, at, first) or moved
+        except Exception:  # one card written in a way nobody thought of
+            log_fail(f"see_phases {it.get('no')}")
+    return moved
+
+
+def see_phase(it, ks, at, first):
+    moved = False
+    no, phase, when = it.get("no"), it.get("phase"), it.get("phase_at")
+    was = PHASE_SEEN.get(no)
+    if not first and phase and (was is None or phase != was[0]):
+        if not when or was and when == was[1]:
+            it["phase_at"], moved = at, True
+        if was:
+            works_again(it, ks, phase, phase_since(it))
+            moved = True
+    elif was and was[1] and not when and phase == was[0]:
+        it["phase_at"], moved = was[1], True
+    PHASE_SEEN[no] = (phase, it.get("phase_at"))
+    if phase == "합침" and it.pop("again", None):  # only the lead writes this step: the new work is over
+        moved = True
+    return moved
+
+
+def phase_since(it):
+    return str(it.get("phase_at") or "").replace(" ", "T")
+
+
+def works_again(it, ks, phase, at):
+    """A step before 검사 told after the merge is new work on the card: it shows, without waiting for its PR ("again", which
+    merged compares with the merge). 검사 alone may be a look at what was merged."""
+    s = kind_of(it, ks)["steps"]
+    if "검사" in s and phase in s[:s.index("검사")]:
+        it["again"] = at
+        if not it.get("pr"):
+            it["noted"] = it.get("short")  # the lead's 「develop 합침」 there is past
+
+
+def step_told(it, ks, phase, at):
+    """A worker's report names its step. The same step again keeps its time: the check that began since then still counts."""
+    set_phase(it, phase, None if phase == stage_of(it, ks) else at)
+    works_again(it, ks, phase, at)
+
+
+def set_phase(it, phase, at=None):
+    """The server's own change of a step (at: when it was reported)."""
+    it["phase"] = phase
+    if at:
+        it["phase_at"] = at
+    PHASE_SEEN[it.get("no")] = (phase, it.get("phase_at"))
+
+
+def worker_line(it, ks, words):
+    """A worker's words as the card's short line. "noted" keeps them, so that 「dev 배포」 in them is not taken for the lead's
+    word that the work is merged; and where that word is all there is (a card without a PR), it stays."""
+    if not it.get("pr") and merged(it, kind_of(it, ks)):
+        return
+    it["short"] = it["noted"] = words
+
+
 def worker_ended(it, ks, words, stamp):
     """A worker of a card at work reported its end: the card keeps its step and reads 「팀장 확인 중」, whatever kind of work it is."""
-    it["phase"] = stage_of(it, ks)
+    if phase_ok(kind_of(it, ks), stage_of(it, ks)):
+        set_phase(it, stage_of(it, ks))
     it["state"] = "ready"
     it["since"] = stamp
-    it["short"] = "팀원 끝냄: " + words
+    worker_line(it, ks, "팀원 끝냄: " + words)
 
 
-# A PR kind's card counts as merged when its short line says so: 「<env> 배포」 for an environment a branch reaches at
-# once, 「<env> 전」 for the waiting one (sync_cards writes it), 「develop 합침」 or 「운영」. kinds.js has the same test.
-SHIPPED = re.compile("|".join(["운영", "develop 합침"] + [re.escape(e["name"]) + (" 전" if e.get("waits") else " 배포") for e in CFG["envs"] if e.get("name")]))
+# Whether a PR kind's card is merged. With PRs: what Bitbucket says of them ("merged", kept by sync_cards), never words:
+# all of them ended and the one merged last went into a branch that is deployed (a feature's own work branch is not).
+# Without a PR: the lead's short line says so at the start of one of its parts: 「<env> 배포」 for an environment a branch
+# reaches at once, 「<env> 전」 for the waiting one, 「develop 합침」 or 「운영」, or the lead wrote it as the phase. kinds.js
+# has the same test.
+SHIPPED = re.compile(r"(?:^|[·,.→]\s*)(?:" + "|".join(["운영", "develop 합침"] + [re.escape(e["name"]) + (" 전" if e.get("waits") else " 배포") for e in CFG["envs"] if e.get("name")]) + ")")
 
 
-def shipped(it, k):
-    return it.get("state") == "run" and k.get("pr") and bool(SHIPPED.search(it.get("short") or ""))
+def pr_numbers(it):
+    p = it.get("pr")
+    return [n for n in p if isinstance(n, int)] if isinstance(p, list) else [int(x) for x in re.findall(r"\d+", str(p or ""))]
+
+
+def as_dict(x):
+    return x if isinstance(x, dict) else {}
+
+
+def pr_end(it, n):
+    """How a PR of the card ended ({"into", "at"}), None when that is not known. Written in any other way (an older board,
+    the lead's hand) it is not known: sync_cards asks again."""
+    x = as_dict(as_dict(it.get("merged")).get(str(n)))
+    return x if isinstance(x.get("into"), str) and isinstance(x.get("at"), str) else None
+
+
+def card_workers(it):
+    """The workers a card names: Orca's dispatch ids and plain names; one written by hand need not be a list."""
+    return [d for k in ("dispatch", "workers") for d in (it[k] if isinstance(it.get(k), list) else [it.get(k)]) if d and isinstance(d, str)]
+
+
+def merged(it, k):
+    if not k.get("pr"):
+        return False
+    prs = pr_numbers(it)
+    if not prs:
+        return it.get("phase") == "합침" or it.get("short") != it.get("noted") and bool(SHIPPED.search(it.get("short") or ""))
+    ended = [pr_end(it, n) for n in prs]
+    if not all(ended):
+        return False
+    last = max((x for x in ended if x.get("into")), key=lambda x: x["at"], default=None)
+    if last is None or str(it.get("again") or "") > last["at"]:
+        return False  # every one was given up, or the card is worked on again
+    return "합침" not in k["steps"] or last["into"] == "develop" or bool(env_of(last["into"]))
 
 
 def stage_of(it, ks=None):
@@ -1258,10 +1679,12 @@ def stage_of(it, ks=None):
     st = it.get("state")
     if st == "done":
         return s[-1]
-    if shipped(it, k):
+    if st in ("run", "ready") and merged(it, k):
         return "합침" if "합침" in s else s[-1]  # a kind without 합침 ends at its merge
     if st in ("run", "ready"):
-        p = "검사" if it.get("phase") == "병합 대기" else it.get("phase")  # no step any more: such a card is at 검사
+        p = it.get("phase")
+        if p in ("병합 대기", "합침") and "검사" in s:  # no step any more, or a merge nobody confirmed: such a card is at 검사
+            p = "검사"
         return p if phase_ok(k, p) else k["run"]
     return s[0]
 
@@ -1298,8 +1721,8 @@ def page_kind(h):
     return (m.group(1) or m.group(2)).decode().lower() if m else ""
 
 
-# Decision pages (the 결정함 counts them like the user's mod 관제 does): an .html file directly in the features folder
-# (개발결정사항) whose own <meta name="jy-kind"> is "decision". Read only. The scan is cached on each file's mtime, so
+# Decision pages (the 결정함 counts them as the person's own page viewer does): an .html file directly in the features
+# folder whose own <meta name="jy-kind"> is "decision". Read only. The scan is cached on each file's mtime, so
 # /events can ask every second and a page retagged 「decided」 (or deleted) leaves the board within that second.
 TITLE_RE = re.compile(rb"<title[^>]*>(.*?)</title>", re.I | re.S)
 _DPAGES = {"sig": None, "pages": [], "ver": 0}  # ver: bumped when the list changes (/events sends "changed")
@@ -1353,8 +1776,9 @@ def decision_pages_ver():
 
 
 def decision_pages():
-    """The decision pages the board shows on their own: not one that is already a card's open question page (the
-    card's compare link while it has a decide), so nothing is counted twice."""
+    """The decision pages the board shows on their own: not one that is already a card's question page (the compare
+    link of any question on a card, `asks` or the older `decide`, answered or not: the question is counted, or was
+    answered, on the card), so nothing is counted twice (review 218 #4)."""
     pages = decision_pages_all()
     if not pages:
         return []
@@ -1364,12 +1788,12 @@ def decision_pages():
         items = []
     taken = set()
     for it in items:
-        d = it.get("decide")
-        if not d:
-            continue
-        h = it.get("compare") or (d.get("compare") if isinstance(d, dict) else "") or ""
-        if h:
-            taken.add(open_key(h))
+        for q in card_asks(it) if isinstance(it, dict) else []:
+            h = str(q["compare"] or "")
+            if h.startswith("/f/"):  # the features folder's own address: the page list names the file itself
+                h = "/file" + os.path.join(CFG.get("features") or FEATURES, urllib.parse.unquote(h[3:].split("?")[0].split("#")[0]))
+            if h:
+                taken.add(open_key(h))
     return [p for p in pages if open_key(p["href"]) not in taken]
 
 
@@ -1432,8 +1856,12 @@ def toucher():
         try:
             m = os.path.getmtime(STATUS)
             if m != last:
-                last = m
-                items = json.load(open(STATUS))["items"]
+                with LOCK:
+                    data = json.load(open(STATUS))
+                    if see_phases(data["items"], kinds()):
+                        write_json(STATUS, data)
+                last = m  # only now: a file caught half written is read again
+                items = data["items"]
                 now_crew = {str(d) for it in items for d in it.get("dispatch") or []}
                 if crew is not None and now_crew - crew:
                     WAKE.set()
@@ -1485,6 +1913,10 @@ def column(items, state):
 # lead confirms again in its own window. In orca mode the lead window's handle is in lead.txt.
 LEAD = os.path.join(HERE, "lead.txt")
 RECENT = {}
+# answers on their way (review 207, measured: two pages that took over one dead page's held answer both sent it while the
+# lead's window was slow): a cid is taken before the delivery, and so is the question it answers; a failed delivery lets
+# both go again (다시 보내기 keeps the cid). CIDS: cid → when taken. BUSY: (card, question id, words) → the cid on its way.
+CIDS, BUSY = {}, {}
 # Pictures and HTML pages put into the chat panel: saved here so the lead can open the file the message names
 # (127.0.0.1 only; png/jpg/webp < 10 MB, .html < 5 MB). An uploaded page may be someone else's: it is only ever served
 # with "Content-Security-Policy: sandbox", so its scripts run in an origin of their own and cannot call /say or /reply.
@@ -1662,46 +2094,128 @@ def tools_of(rows, n=3):
     return short_model(model), count, recent[-n:][::-1]
 
 
-SUB_CACHE = {}
+SUBS = {}  # helper's record file → what was read of it so far (sub_read)
+SUB_LOCK = threading.Lock()
+SUB_BACK = 32 * 1024 * 1024
+SUB_QUIET = 600  # a helper silent for this long without its last answer counts as stopped
+
+
+def sub_read(log, st):
+    """One helper's record, read on from the last place. Kept per tool call as in the worker's record (wlog_item): never a
+    command, a tool result, a file's contents, the words it was given or its own."""
+    ep = lambda o: datetime.datetime.strptime(o["timestamp"][:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=datetime.timezone.utc).timestamp()
+    s = SUBS.get(log)
+    if not s or s["pos"] > st.st_size:
+        s = SUBS[log] = {"pos": max(0, st.st_size - SUB_BACK), "items": [], "n": 0, "model": "", "start": 0, "sec": 0, "on": 0, "end": "", "text": False}
+    s["used"] = time.time()
+    if st.st_size == s["pos"]:
+        return s
+    with open(log, "rb") as fh:
+        fh.seek(s["pos"])
+        data = fh.read()
+    data = data[:data.rfind(b"\n") + 1]
+    s["pos"] += len(data)
+
+    def over(how, at):
+        s["sec"] += max(0, at - s["on"]) if s["on"] else 0
+        s["on"], s["end"] = 0, how
+
+    for l in data.split(b"\n"):
+        if b'"type":"user"' in l and b'"type":"tool_result"' in l:  # only that it came: what it holds is never read
+            s["text"] = False
+            continue
+        if b'"type":"assistant"' not in l and b'"type":"user"' not in l:
+            continue
+        try:
+            o = json.loads(l)
+            at = ep(o)
+        except (ValueError, KeyError, TypeError):
+            continue
+        msg = o.get("message") or {}
+        c = msg.get("content")
+        if o.get("type") == "user" and not o.get("isMeta"):
+            words = c if isinstance(c, str) else " ".join(str(b.get("text") or "") for b in c or [] if isinstance(b, dict))
+            if words.startswith("[Request interrupted"):
+                over("stopped", at)
+                continue
+            s["start"] = s["start"] or at
+            s["on"], s["end"], s["text"] = s["on"] or at, "", False
+        elif o.get("type") == "assistant" and isinstance(c, list):
+            made_up = msg.get("model") == "<synthetic>"  # an error line the client wrote, not the model
+            s["model"] = s["model"] if made_up else msg.get("model") or s["model"]
+            s["start"] = s["start"] or at
+            s["on"], s["end"] = s["on"] or at, ""
+            kinds_ = [b.get("type") for b in c if isinstance(b, dict)]
+            s["text"] = "text" in kinds_ and "tool_use" not in kinds_
+            for i, b in enumerate(c):
+                if isinstance(b, dict) and b.get("type") == "tool_use":
+                    s["n"] += 1
+                    s["items"].append(wlog_item(o.get("uuid") or s["n"], i, at * 1000, b))
+            if s["text"] and msg.get("stop_reason") in ("end_turn", "stop_sequence"):
+                over("stopped" if made_up else "done", at)
+    del s["items"][:-WLOG_MAX]
+    return s
+
+
+def sub_view(log):
+    """What the board shows of one helper, or None: the work it was given (the description of its call), what it does now,
+    how long it has worked, 하는 중 · 끝남 · 멈춤."""
+    try:
+        st = os.stat(log)
+        info = json.load(open(log[:-6] + ".meta.json"))
+        with SUB_LOCK:
+            s = sub_read(log, st)
+            xs = s["items"][-40:]
+            s = {k: v for k, v in s.items() if k != "items"}
+    except Exception:
+        return None
+    age = time.time() - st.st_mtime
+    state = s["end"] or ("run" if age < (60 if info.get("finished") else SUB_QUIET) else "done" if s["text"] else "stopped")
+    sec, on = s["sec"], s["on"]
+    if state != "run" and on:
+        sec, on = sec + max(0, st.st_mtime - on), 0
+    desc = str(info.get("description") or "").strip()
+    said = next((x for x in reversed(xs) if x.get("x")), xs[-1] if xs else None)
+    return {"id": os.path.basename(log)[:-6], "type": str(info.get("agentType") or "")[:40], "desc": desc[:200] if HANGUL.search(desc) else "",
+            "model": short_model(s["model"]) or str(info.get("model") or "").capitalize(), "tools": s["n"],
+            "recent": [{"name": WLOG_WORD.get(x.get("t"), "도구 사용").split()[0], "line": wlog_line(x)} for x in xs[-3:][::-1]],
+            "run": state == "run", "state": state, "now": wlog_line(said) if said and state == "run" else "",
+            "sec": int(sec), "on": int(on), "start": int(s["start"]), "ago": int(age)}
 
 
 def subagents_of(f):
-    """Sub-agents this session started in the last 30 minutes (Claude Code keeps them in <session>/subagents):
-    type, what it was asked (its description), model, tool count, last 3 tools, still running (its last answer is not written
-    yet; a session silent for 10 minutes counts as stopped), seconds since the last record."""
+    """The helpers this session called that wrote in the last 30 minutes (Claude Code keeps them in <session>/subagents).
+    The running ones first, in the order they were called, so a card keeps its place; then the newest that ended."""
     out = []
     for meta in _glob.glob(_glob.escape(f[:-6]) + "/subagents/*.meta.json"):
         log = meta[:-10] + ".jsonl"
         try:
-            st = os.stat(log)
+            if time.time() - os.path.getmtime(log) > 1800:
+                continue
         except OSError:
             continue
-        age = time.time() - st.st_mtime
-        if age > 1800:
-            continue
-        key = (st.st_mtime, st.st_size)
-        hit = SUB_CACHE.get(log)
-        if not hit or hit[0] != key:
-            try:
-                info = json.load(open(meta))
-                rows = [json.loads(l) for l in lead_tail(log, st).decode("utf-8", "replace").splitlines()[1 if st.st_size > LEAD_TAIL else 0:] if l.strip()]
-            except Exception:
-                continue
-            model, count, recent = tools_of(rows)
-            talk = [r for r in rows if r.get("type") in ("assistant", "user")]
-            m = (talk[-1].get("message") or {}) if talk else {}
-            ended = bool(talk) and talk[-1]["type"] == "assistant" and m.get("stop_reason") == "end_turn" and any(
-                isinstance(c, dict) and c.get("type") == "text" for c in m.get("content") or [])
-            hit = (key, {"type": str(info.get("agentType") or "")[:40], "desc": str(info.get("description") or "")[:80],
-                         "model": model or str(info.get("model") or "").capitalize(), "tools": count, "recent": recent}, ended)
-            if len(SUB_CACHE) > 200:
-                SUB_CACHE.clear()
-            SUB_CACHE[log] = hit
-        out.append(dict(hit[1], run=not hit[2] and age < 600, ago=int(age), at=st.st_mtime))
-    out.sort(key=lambda a: (not a["run"], -a["at"]))
-    for a in out:
-        a.pop("at")
-    return out[:6]
+        v = sub_view(log)
+        if v:
+            out.append(v)
+    with SUB_LOCK:
+        for k in [k for k, v in SUBS.items() if time.time() - v["used"] > 3600]:
+            del SUBS[k]
+    out.sort(key=lambda a: (not a["run"], a["start"] if a["run"] else a["ago"], a["id"]))
+    return out[:40]
+
+
+def helper_log(of, hid):
+    """GET /helper-log?of=lead|<dispatch>&id=<helper>: what one helper did, or None. Only the helpers of the
+    lead's session and of the workers on the board."""
+    if not re.fullmatch(r"agent-[A-Za-z0-9_-]{1,80}", hid or "") or not re.fullmatch(r"[\w.:-]{1,80}", of or ""):
+        return None
+    f = lead_file() if of == "lead" else worker_file(of) if PLAIN else brief_file(of)
+    log = f and os.path.join(f[:-6], "subagents", hid + ".jsonl")
+    v = sub_view(log) if log else None
+    if not v:
+        return None
+    with SUB_LOCK:
+        return dict(v, ok=True, items=list(SUBS[log]["items"]))
 
 
 MACHINES = {}  # transcript → {"pos": read up to here, "run": {tool use id: [what, start, end at the latest, task id]}}
@@ -2046,6 +2560,7 @@ ORCA_IDS = os.path.expanduser("~/Library/Application Support/orca/agent-hooks/ag
 SESS_FILE = {}  # orca session id → (checked at, transcript path or None)
 SESS_TALK = {}  # transcript path → ((mtime, size), messages)
 SESS_N = 30
+SESS_MAX = 4000  # the longest words a session room types into a window
 
 
 def listed_agent(oid):
@@ -2205,8 +2720,7 @@ def session_talk(oid):
                 "can": False, "why": "지금 목록에 없는 세션입니다 · 지난 대화만 볼 수 있고 보낼 수는 없습니다", "msgs": msgs, "read": True}
     SESS_SEEN[oid] = a.get("title") or SESS_SEEN.get(oid, "")
     room, igloo = session_place(oid)
-    term = str(a.get("terminalHandle") or "")
-    can = term.startswith("term_") and a.get("kind") == "terminal"
+    can = a.get("kind") == "terminal" and bool(a.get("paneKey"))  # the window itself is found when words go (session_term)
     out = {"ok": True, "listed": True, "id": oid, "title": a.get("title") or "", "state": a.get("state") or "", "room": room, "igloo": igloo,
            "can": can, "why": "" if can else "Orca 창이 없는 세션이라 보낼 수 없습니다", "msgs": [], "read": False}
     f = session_file(oid)
@@ -2217,13 +2731,51 @@ def session_talk(oid):
 
 
 def session_say(oid, text):
-    """Type the person's words into the session's own Orca window and press Enter (type_into). Only a listed session
-    with a terminal handle."""
+    """Type the person's words into the session's own Orca window and press Enter (type_into): only into the window
+    Orca shows the session's agent in right now (session_term)."""
     a = listed_agent(oid)
-    term = str((a or {}).get("terminalHandle") or "")
-    if not a or not term.startswith("term_") or a.get("kind") != "terminal":
+    if not a or a.get("kind") != "terminal":
+        return False
+    term = session_term(oid)
+    # a window named in the list (a later Orca may name it) must be that same window
+    if not term or (a.get("terminalHandle") and a.get("terminalHandle") != term):
         return False
     return type_into(term, text)
+
+
+def term_panes():
+    """{"<tab id>:<leaf id>": terminal handle} of every Orca terminal now (Orca names an agent's window by that pane key,
+    not by its handle: `orca agent list` and `agent show` carry no terminalHandle, 12-31); None when Orca cannot tell."""
+    d = sh_json(ORCA, "terminal", "list", "--json")
+    if d is None:
+        return None
+    r = d.get("result", d)
+    ts = r.get("terminals") if isinstance(r, dict) else r
+    return {f"{t.get('tabId')}:{t.get('leafId')}": t["handle"] for t in ts or [] if isinstance(t, dict) and str(t.get("handle") or "").startswith("term_")}
+
+
+def session_term(oid):
+    """The handle of the one window the session's agent runs in now, "" when there is none or Orca cannot tell. The list
+    is read every round; a session that ended since leaves a shell in its window, and one resumed elsewhere leaves its
+    old window a shell: words typed there and Enter would run as a command (tried 12-31 in a test window, review 218).
+    Orca shows an ended session no place within a second. The window checked is the window typed into."""
+    j = sh_json(ORCA, "agent", "show", oid, "--json")
+    places = (j.get("result") or {}).get("places") if isinstance(j, dict) else None
+    keys = {x.get("paneKey") for x in places or [] if isinstance(x, dict) and x.get("kind") == "terminal" and x.get("paneKey")}
+    if len(keys) != 1:  # none, or the session open in two windows: which one is not ours to guess
+        return ""
+    return (term_panes() or {}).get(keys.pop(), "")
+
+
+def agent_in_term(term):
+    """Whether Orca shows an agent running in this terminal now (a worker's window can outlive its agent, review 218)."""
+    pane = next((k for k, h in (term_panes() or {}).items() if h == term), None)
+    if not pane:
+        return False
+    d = sh_json(ORCA, "agent", "list", "--json")
+    r = (d or {}).get("result", d) or {}
+    agents = (r.get("agents") if isinstance(r, dict) else r) or []
+    return any(isinstance(a, dict) and a.get("kind") == "terminal" and a.get("paneKey") == pane for a in agents)
 
 # ---------- a worker's work record for its card room (GET /worker-log?d=<dispatch>, orca mode) ----------
 # What the worker actually did, read through `orca orchestration worker-read` (Orca knows the worker's own transcript;
@@ -2551,25 +3103,121 @@ def route_reply(no, entry, targets):
     write_json(FEED, feed)
 
 
-def pick_to_lead(no, title, question, pick, other=""):
+def feed_of(no):
+    """The room's entries in feed.json (empty when it cannot be read)."""
+    with LOCK:
+        try:
+            return json.load(open(FEED)).get(str(no)) or []
+        except Exception:
+            return []
+
+
+def same_words(a, b):
+    return " ".join(str(a or "").split()) == " ".join(str(b or "").split())
+
+
+def card_ask(card, ask, words=None):
+    """The card's question an answer is for: {id, q, auto}. "asks" holds a card's questions ([{id, q, …}], several to a
+    card); a card in the older form has one, its "decide" (id ""). A page names the words it showed (review 207 #1): the
+    question must still be on the card with those words, else None (the lead changed or dropped it since the press). A
+    question without an id of its own is found by its words alone, since its q1 · q2 move when one before it goes. Without
+    words (an older page) the id decides; without either, the older form's question (none of a card's asks)."""
+    qs = card_asks(card)
+    if words is not None:
+        return next((x for x in qs if same_words(x["q"], words) and (x["auto"] or ask is None or x["id"] == str(ask))), None)
+    if ask is not None:
+        return next((x for x in qs if x["id"] == str(ask)), None)
+    # neither (a page from before asks): the older form's one question; a card with asks gets the words, no question settled (review 207b, later 4)
+    return qs[0] if qs and qs[0]["id"] == "" else None
+
+
+def card_asks(card):
+    """Every question on the card, [{id, q, auto, compare}] (kinds.js normAsks reads them the same way). An empty "asks"
+    leaves the older "decide" in force."""
+    qs = []
+    for i, x in enumerate(card.get("asks") if isinstance(card.get("asks"), list) else []):
+        if isinstance(x, dict) and (x.get("q") or x.get("question")):
+            own = x.get("id") not in (None, "")
+            qs.append({"id": str(x["id"]) if own else f"q{i + 1}", "q": str(x.get("q") or x.get("question")), "auto": not own, "compare": x.get("compare") or ""})
+    d = card.get("decide")
+    if not qs and d:
+        qs = [{"id": "", "q": decide_text(d) if isinstance(d, dict) else str(d), "auto": False,
+               "compare": card.get("compare") or (d.get("compare") if isinstance(d, dict) else "") or ""}]
+    return qs
+
+
+def answered(q, entries):
+    """A delivered answer in the room names this question: its words, and its id unless the id was made from the order."""
+    return any(not x.get("fail") and x.get("decide") == q["q"] and (q["auto"] or x.get("ask") is None or str(x.get("ask")) == q["id"]) for x in entries)
+
+
+def open_asks(card, entries):
+    """The card's questions not answered yet in its room (kinds.js settle: an answer keeps its question's words and id)."""
+    return [q for q in card_asks(card) if not answered(q, entries)]
+
+
+# a line that is only the heading 「정할 것」: the same expression as the board's md.js ASKH (and lead/guard.py)
+ASK_HEAD = re.compile(r"^[ \t>]*(?:#{1,6}[ \t]+)?(?:\*\*)?[ \t]*(?:(?:아침에|오늘|지금|내일|먼저)[ \t]+)?정할 것(?:[ \t]*\d+[ \t]*(?:개|건|가지)?)?[ \t]*[:：]?(?:\*\*)?[ \t]*(?:\([^()\n]*\))?[ \t]*[:：]?(?:\*\*)?[ \t]*[:：]?[ \t]*\r?$", re.M)
+
+
+# a line that starts the next part of an answer: a heading, or an unindented line of bold words only (md.js NEXTH, lead/guard.py)
+NEXT_HEAD = re.compile(r"^(?:[ \t]{0,3}#{1,6}[ \t]+\S|\*\*(?!추천|근거)[^*\n]+\*\*[ \t]*[:：]?[ \t]*\r?$)", re.M)
+
+
+def answer_asks(text):
+    """How many questions an answer lists under a line that is only 「정할 것」 (md.js asks, code boxes left out)."""
+    t = re.sub(r"^[ \t]*```.*?^[ \t]*```", lambda m: re.sub(r"[^\n]", " ", m.group(0)), str(text or ""), flags=re.M | re.S)
+    h = ASK_HEAD.search(t)
+    if not h:
+        return 0
+    rest = t[h.end():]
+    end = NEXT_HEAD.search(rest)  # another heading starts another list (review 207 #7)
+    return len(re.findall(r"^\s*\d+[.)]\s+", rest[:end.start()] if end else rest, re.M))
+
+
+def missing_asks(no, targets, text):
+    """The answer lists N questions under 「정할 것」 but the card(s) it is about hold fewer open ones: the person sees no
+    buttons for them. Returns N minus what the cards hold (0 when nothing is missing). targets: the cards the answer
+    marked, whether or not it was shown there. An answer about no card (the lead's own window) is measured against every
+    open card's questions. Under LOCK."""
+    n = answer_asks(text)
+    if not n:
+        return 0
+    try:
+        items = json.load(open(STATUS)).get("items") or []
+        feed = json.load(open(FEED))
+    except Exception:
+        return 0
+    nos = [t for t in (targets or [no]) if t] or [it.get("no") for it in items if it.get("state") != "done" and not it.get("hidden")]
+    held = sum(len(open_asks(next((it for it in items if it.get("no") == t), {}), feed.get(str(t)) or [])) for t in nos)
+    return max(0, n - held)
+
+
+AGAIN_LINE = "다시 보냄: 앞서 보낸 것이 갔는지 확인하지 못해 다시 보냅니다. 이미 받았으면 이것은 넘기세요.\n"
+
+
+def pick_to_lead(no, title, question, pick, other="", pics=(), again=False):
     """A decision answered on the board (the 결정함 or a card room's 정할 것), always to the lead, who wrote the question.
     Subject 「[현황판] 112번: 결정 A(할 일 먼저)」 (or 「결정 다르게: <words>」); the body's 고름 / 이름 lines are what the
-    lead records as the pick (README 「결정 답 메일」)."""
+    lead records as the pick (README 「결정 답 메일」). Words written as the answer (other) go whole, lines and all, with
+    their pictures (review 207 #5); a picture alone is an answer too."""
     v, label = str(pick.get("v") or "")[:20], " ".join(str(pick.get("label") or "").split())[:80]
-    said = f"결정 다르게: {other}" if other else f"결정 {v}" + (f"({label})" if label else "")
-    body = (f"현황판에서 사용자가 결정함 · {no}번 「{title}」\n정할 것: {question}\n"
-            + (f"고름: 다르게\n말: {other}\n" if other else f"고름: {v}\n이름: {label}\n추천과 같음: {'예' if pick.get('rec') else '아니오'}\n")
+    free = bool(other or pics) and not v
+    said = (f"결정 다르게: {' '.join(other.split()) or upload_words(pics)}" if free else f"결정 {v}" + (f"({label})" if label else ""))[:2000]
+    body = (f"현황판에서 사용자가 결정함 · {no}번 「{title}」\n" + (AGAIN_LINE if again else "") + f"정할 것: {question}\n"
+            + ("고름: 다르게\n" + (f"말: {other}\n" if other else "") + "".join(upload_line(p) for p in pics) if free
+               else f"고름: {v}\n이름: {label}\n추천과 같음: {'예' if pick.get('rec') else '아니오'}\n")
             + "\n" + RULE)
-    return to_lead(no, f"[현황판] {no}번: {said}", body), said
+    return to_lead(no, f"[현황판] {no}번{' (다시 보냄)' if again else ''}: {said}"[:200], body), said
 
 
-def say_to_lead(no, title, text, act, full="", pics=()):
+def say_to_lead(no, title, text, act, full="", pics=(), about="", again=False):
     where = (f"주제 「{title}」({no}번)" if no < 0 else f"{no}번 「{title}」") if no else "카드 없음(전체)"
-    said = full if full and "\n" in full else text
-    body = (f"현황판에서 사용자가 보냄 · {where}\n" + (f"단추: {act}\n" if act else "") + f"말: {said}\n"
+    said = full or text  # whole: lines and length as written (review 207 #5)
+    body = (f"현황판에서 사용자가 보냄 · {where}\n" + (AGAIN_LINE if again else "") + (f"정할 것: {about}\n" if about else "") + (f"단추: {act}\n" if act else "") + f"말: {said}\n"
             + "".join(upload_line(p) for p in pics) + "\n" + RULE)
-    subj = f"[현황판] {no}번: {text}" if no else f"[현황판] {text}"
-    return to_lead(no, subj, body)
+    subj = (f"[현황판] {no}번" if no else "[현황판]") + (" (다시 보냄)" if again else "") + (": " if no else " ") + text
+    return to_lead(no, subj[:200], body)
 
 
 # A card room whose card has a live worker talks to that worker, not the lead (orca mode): the words go to the newest
@@ -2600,17 +3248,52 @@ def card_worker(no):
     return (d, f"{no}번 팀원") if d else None
 
 
-def say_to_worker(no, title, text, act, full, pics, disp, name):
-    said = full if full and "\n" in full else text
+def say_to_worker(no, title, text, act, full, pics, disp, name, again=False):
+    said = full or text
     how = f"답은 {os.path.join(HERE, 'reply.sh')} {no} \"<답>\" --as \"{name}\" 로 이 카드 방에(사용자에게 {name} 이름으로 보임)."
-    body = (f"현황판에서 사용자가 보냄 · {no}번 「{title}」 방 → {name}\n" + (f"단추: {act}\n" if act else "") + f"말: {said}\n"
+    body = (f"현황판에서 사용자가 보냄 · {no}번 「{title}」 방 → {name}\n" + (AGAIN_LINE if again else "") + (f"단추: {act}\n" if act else "") + f"말: {said}\n"
             + "".join(upload_line(p) for p in pics) + "\n" + WORKER_RULE + " " + how)
     ws = sh_json(ORCA, "orchestration", "worker-list", "--json") or {}
     term = next((w.get("terminal") or "" for w in ws.get("result", {}).get("workers", []) if w.get("dispatchId") == disp), "")
-    return type_into(term or f"dispatch:{disp}", f"[현황판] {no}번: {text}"[:90] + "\n" + body)
+    # a window whose agent is gone (or that Orca cannot tell about) is a shell: nothing typed, the lead gets the words
+    if term.startswith("term_") and not DRY and not agent_in_term(term):
+        return False
+    return type_into(term or f"dispatch:{disp}", f"[현황판] {no}번{' (다시 보냄)' if again else ''}: {text}"[:90] + "\n" + body)
 
 
-SELF_HOSTS = {f"127.0.0.1:{PORT}", f"localhost:{PORT}"}
+BOARD = f"127.0.0.1:{PORT}"
+SELF_HOSTS = {BOARD, f"localhost:{PORT}"}
+# http://127.0.0.1 is the board's own pages only: what runs there can write to the lead (/say) and ask the terminal to put
+# a command. Any other page (a work file, a page under features) is sent to http://localhost, another origin to the
+# browser that may write nothing but /opened; a board page asked for there is sent back.
+BOARD_PAGES = {os.path.join(HERE, n) for n in ("index.html", "graph.html", "office.html", "doc.html", "shots.html", "org-layout.html")}
+
+
+PRIVATE = ("config.json", "lead.txt", "inbox.jsonl", "inbox.cursor", "agents.json", "lead.seen", "floor-targets.json", "dry.log", "type.log")
+
+
+def same_file(a, b):
+    """The same file or folder on disk: a Mac's disk opens "Uploads" for "uploads", so names are not compared."""
+    try:
+        return os.path.samefile(a, b)
+    except (OSError, ValueError):
+        return False
+
+
+def page_scripts(fp, host):
+    """Content-Security-Policy of a board page: only the board's own script files and the scripts written in that page
+    run. A script that came in with a card, a talk, an address or a file name (an onerror, a javascript: link) does not."""
+    own = sorted(n for d in ("", "3d") for n in _glob.glob(os.path.join(HERE, d, "*.js")))
+    srcs = [f"http://{host}/" + urllib.parse.quote(os.path.relpath(n, HERE)) for n in own]
+    inline = re.findall(rb"<script>(.*?)</script>", open(fp, "rb").read().replace(b"\r\n", b"\n"), re.S)
+    srcs += ["'sha256-" + base64.b64encode(hashlib.sha256(x).digest()).decode() + "'" for x in inline]
+    return "script-src " + " ".join(srcs) + "; object-src 'none'; base-uri 'none'"
+
+
+NO_WORKER = b"""self.oninstall=function(){self.skipWaiting()};
+self.onactivate=function(e){e.waitUntil(self.registration.unregister().then(function(){return self.clients.matchAll({type:"window",includeUncontrolled:true})})
+  .then(function(l){return Promise.all(l.map(function(c){return c.navigate(c.url).catch(function(){})}))}))};
+"""
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -2627,16 +3310,17 @@ class Handler(SimpleHTTPRequestHandler):
         """Every web page the person has open is also 127.0.0.1, so the address alone lets any site post here and
         reach the lead. A write must come from the board page (a browser always sends Origin on a POST) or from a
         local tool (board.sh, reply.sh, the hooks: no Origin, JSON body, which a page cannot send cross-site without
-        a preflight this server never answers)."""
-        if self.client_address[0] != "127.0.0.1" or not self.host_ok():
+        a preflight this server never answers). It must also come from a program of this account: another account on
+        this Mac reaches 127.0.0.1 too, and can write any header."""
+        hosts = SELF_HOSTS if self.path == "/opened" else {BOARD}  # a work file says that it was read (SEEN_JS)
+        if self.client_address[0] not in terminal.LOOPBACK or self.headers.get("Host") not in hosts:
             return False
         origin = self.headers.get("Origin")
-        if origin is not None and origin not in {"http://" + h for h in SELF_HOSTS}:
+        if origin is not None and origin not in {"http://" + h for h in hosts}:
             return False
         ctype = (self.headers.get("Content-Type") or "").split(";")[0].strip().lower()
-        if self.path == "/upload":
-            return origin is not None and ctype in ("image/png", "image/jpeg", "image/webp", "text/html")
-        return ctype == "application/json"
+        fits = origin is not None and ctype in ("image/png", "image/jpeg", "image/webp", "text/html") if self.path == "/upload" else ctype == "application/json"
+        return fits and bool(terminal.caller(self.client_address, PORT))
 
     def log_message(self, *a):
         pass
@@ -2645,21 +3329,93 @@ class Handler(SimpleHTTPRequestHandler):
         # the browser asks again each load, so a board page change shows on the next refresh
         if "Cache-Control" not in "".join(getattr(self, "_headers_buffer", [b""])[i].decode("latin-1") for i in range(len(getattr(self, "_headers_buffer", [])))):
             self.send_header("Cache-Control", "no-cache")
+        csp = [page_scripts(self.own_page, self.headers["Host"])] if getattr(self, "own_page", "") else []
+        if self.on_board_origin():
+            # no other site's page may frame the board; a page that is not the board's own and still came this far runs in a box
+            csp += ["frame-ancestors 'self'"] + ["sandbox"] * getattr(self, "strange", False)
+        if csp:
+            self.send_header("Content-Security-Policy", "; ".join(csp))
+        self.strange = False
         super().end_headers()
+
+    def send_header(self, k, v):
+        if k.lower() == "content-type" and re.search(r"html|xml|svg", v) and not getattr(self, "own_page", ""):
+            self.strange = True
+        super().send_header(k, v)
+
+    def on_board_origin(self):
+        return (getattr(self, "headers", None) or {}).get("Host") == BOARD
+
+    def opened(self):
+        """The file this address opens, whatever way it is written (%2e, .., another case, a link); "" when it is none."""
+        bare = self.path.partition("?")[0]
+        if bare.startswith("/file/"):
+            return file_ok(urllib.parse.unquote(bare[len("/file"):])) or ""
+        at, self.directory = self.directory, FEATURES if bare.startswith("/f/") else HERE
+        real = self.translate_path(self.path[2:] if bare.startswith("/f/") else self.path)
+        self.directory = at
+        if os.path.isdir(real):
+            real = next((os.path.join(real, n) for n in ("index.html", "index.htm") if os.path.exists(os.path.join(real, n))), real)
+        return os.path.realpath(real)
+
+    def board_page(self):
+        """The file of the board page this address opens, "" when it is something else."""
+        real = self.opened()
+        return next((p for p in BOARD_PAGES if os.path.isfile(p) and same_file(p, real)), "")
+
+    def is_private(self):
+        """This machine's settings, the lead's inbox and the server's code are not pages."""
+        real = self.opened()
+        return real.casefold().endswith((".py", ".sh")) or any(same_file(real, os.path.join(HERE, n)) for n in PRIVATE)
+
+    def sent_away(self):
+        """The board's own pages live at 127.0.0.1, every other page at localhost (BOARD_PAGES). True when it was sent there."""
+        real = self.opened()
+        if self.own_page:
+            if self.on_board_origin():
+                return False
+            to = BOARD
+        elif not self.on_board_origin() or self.is_upload_page() or not re.search(r"html|xml|svg", self.guess_type(real)) or self.headers.get("Sec-Fetch-Dest") == "image":
+            return False
+        else:
+            to = f"localhost:{PORT}"
+        self.send_response(302)
+        self.send_header("Location", f"http://{to}/" + self.path.lstrip("/"))
+        self.end_headers()
+        return True
 
     def do_GET(self):
         if not self.host_ok():
             self.send_error(403)
             return
-        name = self.path.split("?")[0].lstrip("/")
-        if name in ("config.json", "lead.txt", "inbox.jsonl", "inbox.cursor", "agents.json", "lead.seen", "floor-targets.json", "dry.log") or name.endswith(".py") or name.endswith(".sh"):
-            self.send_error(404)  # this machine's settings and the lead's inbox are not pages
+        if self.headers.get("Service-Worker") == "script":
+            # the board has none: one is there only when someone else held this port while the board was off and left it in
+            # the browser, where it would go on writing to the lead. The browser asks for its file again; this one ends it
+            self.send_response(200)
+            self.send_header("Content-Type", "text/javascript")
+            self.send_header("Service-Worker-Allowed", "/")  # it may have been left for more than its own folder
+            self.send_header("Content-Length", str(len(NO_WORKER)))
+            self.end_headers()
+            self.wfile.write(NO_WORKER)
             return
-        if name in ("lead-live", "lead-live/img", "worker-live", "worker-live/img", "worker-log", "worker-log/img"):
+        self.own_page = self.board_page()
+        if self.sent_away():
+            return
+        name = self.path.split("?")[0].lstrip("/")
+        if self.is_private():
+            self.send_error(404)
+            return
+        if name in ("lead-live", "lead-live/img", "worker-live", "worker-live/img", "worker-log", "worker-log/img", "helper-log", "helper-log/img"):
             q = {k: urllib.parse.unquote(v) for k, v in (x.partition("=")[::2] for x in self.path.partition("?")[2].split("&") if x)}
             if name == "worker-log":
                 return self.reply_json(200, worker_log_view(q.get("d", "")))
-            if name == "worker-log/img":
+            if name.startswith("helper-log"):
+                rec = helper_log(q.get("of", ""), q.get("id", "")) or {"ok": False, "items": []}
+                if name == "helper-log":
+                    return self.reply_json(200, dict(rec, items=[{k: v for k, v in x.items() if k != "p"} for x in rec["items"]]))
+                imgs = [x.get("p") for x in rec["items"] if x.get("id") == q.get("i") and x.get("t") == "img"]
+                q["i"] = "0"
+            elif name == "worker-log/img":
                 imgs = [worker_log_img(q.get("d", ""), q.get("i", ""))]
                 q["i"] = "0"
             else:
@@ -2681,6 +3437,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.wfile.write(data)
             return
         if name == "session-talk":
+            # its words are the person's own: the board page only, a program of this account (review 218 #3)
+            if not self.on_board_origin() or self.client_address[0] not in terminal.LOOPBACK or not terminal.caller(self.client_address, PORT):
+                self.send_error(403)
+                return
             q = {k: urllib.parse.unquote(v) for k, v in (x.partition("=")[::2] for x in self.path.partition("?")[2].split("&") if x)}
             return self.reply_json(200, session_talk(q.get("id", "")))
         if name == "people":
@@ -2709,7 +3469,7 @@ class Handler(SimpleHTTPRequestHandler):
             # a work file on this Mac (file_ok decides which); Markdown opens in the document viewer like /f/
             bare, _, query = self.path.partition("?")
             raw = urllib.parse.unquote(bare[len("/file"):])
-            real = file_ok(raw) if self.client_address[0] == "127.0.0.1" else None
+            real = file_ok(raw) if self.client_address[0] in terminal.LOOPBACK else None
             if not real:
                 self.send_error(404)
                 return
@@ -2749,21 +3509,23 @@ class Handler(SimpleHTTPRequestHandler):
         return super().do_GET()
 
     def is_upload_page(self):
-        """Any address that lands on a file in uploads/ other than a picture (./uploads, %2e, //…): served by send_upload_page."""
-        real = os.path.realpath(self.translate_path(self.path))
-        up = os.path.realpath(UPLOADS)
-        return real.startswith(up + os.sep) and not real.lower().endswith((".png", ".jpg", ".webp"))
+        """Any address that lands on a file in uploads/ other than a picture (./uploads, Uploads, /file/…): served by send_upload_page."""
+        real = at = self.opened()
+        while at not in ("", "/") and not same_file(at, UPLOADS):
+            at = os.path.dirname(at)
+        return at not in ("", "/") and not real.lower().endswith((".png", ".jpg", ".webp"))
 
     def send_upload_page(self, head=False):
         """An HTML page from the chat panel: its own sandboxed origin (no cookies, storage or board API), never sniffed."""
-        real = os.path.realpath(self.translate_path(self.path))
-        if not re.fullmatch(UPLOAD_NAME, os.path.relpath(real, HERE)) or not os.path.isfile(real):
+        real = os.path.join(UPLOADS, os.path.basename(self.opened()))
+        if not re.fullmatch(UPLOAD_NAME, "uploads/" + os.path.basename(real)) or not os.path.isfile(real) or not same_file(real, self.opened()):
             self.send_error(404)
             return
         data = open(real, "rb").read()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Security-Policy", SANDBOX_CSP)
+        self.strange = False  # already in its box
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Length", str(len(data)))
         self.end_headers()
@@ -2773,6 +3535,12 @@ class Handler(SimpleHTTPRequestHandler):
     def do_HEAD(self):
         if not self.host_ok():
             self.send_error(403)
+            return
+        self.own_page = self.board_page()
+        if self.sent_away():
+            return
+        if self.is_private():
+            self.send_error(404)
             return
         if self.is_upload_page():
             return self.send_upload_page(head=True)
@@ -2788,6 +3556,69 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(len(out)))
         self.end_headers()
         self.wfile.write(out)
+
+    def say_post(self, body, no, title, q, text, full, act, cid, pics, words, stamp):
+        """/say once the answer is known to be for a question still there and not on its way already: delivers it and keeps it in the feed."""
+        key = (no, words, tuple(pics), str(body.get("ask")), q["q"] if q else None)  # the same choice on another question (or one written again) is not a double press
+        if time.time() - RECENT.get(key, 0) < 20:  # a double press sends once
+            self.send_response(204)
+            self.end_headers()
+            return
+        # an answer to the card's question (a pick, 다르게 말하기 there, 보류 · 추천대로 해) goes to the lead, who wrote it,
+        # even from a room whose worker takes the talk (user 12-22: a press in a worker's room was the lead's answer)
+        to_lead_only = body.get("to") == "lead"
+        pick = body.get("pick") if isinstance(body.get("pick"), dict) else None
+        wk = None if to_lead_only else card_worker(no)
+        again = bool(cid) and any(x.get("cid") == cid and x.get("fail") for x in feed_of(no))  # 다시 보내기: the mail says so (review 207c)
+        ok = say_to_worker(no, title, words, act, full, pics, wk[0], wk[1], again) if wk else False
+        if wk and ok is None:  # may be in the worker's window: not to the lead as well (review 207c)
+            pass
+        elif not ok and pick and q:
+            wk = None
+            ok, words = pick_to_lead(no, title, " ".join(q["q"].split()), pick, again=again)
+        elif not ok and to_lead_only and q and (text or pics) and not act and (body.get("ask") is not None or text.startswith("결정 다르게: ")):
+            wk = None  # words (and pictures) written as the answer to one question (the box under it says which)
+            ok, words = pick_to_lead(no, title, " ".join(q["q"].split()), {}, full[len("결정 다르게: "):] if full.startswith("결정 다르게: ") else full, pics, again)
+        elif not ok:  # no worker that takes mail (or its mail failed): the lead gets the words, same card and room
+            wk = None
+            # 보류 · 추천대로 해 pressed on one question (card 207): the lead reads which question it was
+            ok = say_to_lead(no, title, words, act, full, pics, " ".join(q["q"].split()) if q and to_lead_only and act else "", again)
+        if ok:  # only a delivered message blocks a repeat; a failed one may be sent again at once
+            RECENT[key] = time.time()
+        entry = {"id": "say-" + stamp + ("-" + cid if cid else ""), "at": stamp, "dir": "사용자 → 팀원" if wk else "사용자 → 팀장", "kind": "결정" if act else "지시",
+                 "subject": words + ("" if ok else " (" + ("팀원에게" if wk else "팀장 창에") + (" 갔는지 모름)" if ok is None else " 못 보냄)"))}
+        if wk:
+            entry["disp"], entry["who"] = wk
+        if cid:
+            entry["cid"] = cid
+        if full and full != words:
+            entry["body"] = full
+        if act and text:
+            entry["act"] = act
+        if pick:
+            entry["pick"] = {"v": str(pick.get("v") or "")[:20], "label": str(pick.get("label") or "")[:80]}
+        if pics:
+            entry["imgs"] = pics
+        if not ok:
+            entry["fail"] = True
+            if ok is None:  # it may have gone: the page says it could not check (review 207c)
+                entry["unknown"] = True
+            with LOCK:
+                CIDS.pop(cid, None)  # 다시 보내기 may send it again
+            # 다시 보내기 sends it the same way: to whom, for which question, what was picked (review 207 #4)
+            entry["again"] = {k: body[k] for k in ("to", "ask", "q", "answer", "pick", "act") if body.get(k) not in (None, "")}
+        # an answer to the card's open question keeps that question, so pages put it away until the lead writes a new one
+        if ok and q and ((act and act != "보류") or body.get("answer") is True):
+            entry["decide"] = q["q"]
+            if q["id"] and not q["auto"]:  # an id made from the order moves: the words alone name the question
+                entry["ask"] = q["id"]
+        elif ok and q and to_lead_only and act == "보류":  # held, still open: the room's line says which question
+            entry["about"] = q["q"]
+        with LOCK:
+            add_feed(no, entry)
+        self.send_response(204 if ok else 502)
+        self.end_headers()
+        return
 
     def do_POST(self):
         if not self.write_ok():
@@ -2808,7 +3639,7 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
                 oid = str(body.get("id") or "")
-                text = str(body.get("text") or "").strip()[:4000]
+                text = str(body.get("text") or "").strip()
                 # pictures put into a session room: names POST /upload gave (pictures only), sent as their absolute paths
                 pics = body.get("pics") or []
                 assert isinstance(pics, list) and len(pics) <= 6
@@ -2818,12 +3649,17 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception:
                 self.send_error(400)
                 return
+            if len(text) > SESS_MAX:  # nothing is cut without a word: refused, the page says so (review 218 #4)
+                self.reply_json(413, {"ok": False, "why": "long"})
+                return
             if not listed_agent(oid):
                 self.send_error(404)
                 return
             if pics:
                 text = (text + " " if text else "") + " ".join(os.path.join(HERE, p) for p in pics)
-            self.reply_json(200, {"ok": session_say(oid, text)})
+            ok = session_say(oid, text)
+            # None: the command ran past its limit and the words may be in the window already (type_into)
+            self.reply_json(200, {"ok": ok is True, "unknown": ok is None})
             return
         if self.path == "/agent":
             try:
@@ -2856,7 +3692,11 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
                 no = int(body.get("no") or 0)
-                full = str(body.get("text") or "").strip()[:12000]
+                raw = str(body.get("text") or "").strip()
+                if len(raw) > 12000 and self.path == "/say":  # a person's words are never cut without a word (review 207 #5)
+                    self.send_error(413)
+                    return
+                full = raw[:12000]
                 key = str(body.get("key") or "")[:80]
                 text = " ".join(full.split())[:2000]
                 act = str(body.get("act") or "")[:40]
@@ -2870,7 +3710,7 @@ class Handler(SimpleHTTPRequestHandler):
             stamp = now_iso()
             if self.path == "/reply":
                 toks, full = split_mark(full)
-                targets = mark_targets(toks)
+                targets = marked = mark_targets(toks)
                 if not body.get("as"):  # the lead stays out of a room its live worker talks in (user 12-22): the answer stays where it was asked
                     targets = [t for t in targets if not card_worker(t)]
                 first = next((l.strip() for l in full.splitlines() if l.strip()), "")
@@ -2883,6 +3723,10 @@ class Handler(SimpleHTTPRequestHandler):
                     entry["who"] = who
                 with LOCK:
                     route_reply(no, entry, targets)
+                    miss = 0 if who else missing_asks(no, marked, full)
+                if miss:
+                    self.reply_json(200, {"ok": True, "missing_asks": miss, "no": no})
+                    return
                 self.send_response(204)
                 self.end_headers()
                 return
@@ -2891,51 +3735,49 @@ class Handler(SimpleHTTPRequestHandler):
             card = next((it for it in data["items"] if it.get("no") == no), {})
             title = card.get("title", "")
             words = text or act or upload_words(pics)
-            key = (no, words, tuple(pics))
-            if time.time() - RECENT.get(key, 0) < 20:  # a double press sends once
-                self.send_response(204)
-                self.end_headers()
+            seen = body.get("q") if isinstance(body.get("q"), str) else None  # the question's words as the page showed them
+            q = card_ask(card, body.get("ask"), seen)
+            if seen is not None and not q:  # changed or dropped since the press: nothing goes, the page says so (review 207 #1)
+                self.reply_json(409, {"why": "changed"})
                 return
-            # an answer to the card's question (a pick, 다르게 말하기 there, 보류 · 추천대로 해) goes to the lead, who wrote it,
-            # even from a room whose worker takes the talk (user 12-22: a press in a worker's room was the lead's answer)
-            to_lead_only = body.get("to") == "lead"
-            pick = body.get("pick") if isinstance(body.get("pick"), dict) else None
-            wk = None if to_lead_only else card_worker(no)
-            ok = say_to_worker(no, title, words, act, full, pics, wk[0], wk[1]) if wk else False
-            if not ok and pick and card.get("decide"):
-                wk = None
-                ok, words = pick_to_lead(no, title, " ".join(str(card["decide"]).split()), pick)
-            elif not ok and to_lead_only and card.get("decide") and text.startswith("결정 다르게: "):
-                wk = None
-                ok, words = pick_to_lead(no, title, " ".join(str(card["decide"]).split()), {}, text[len("결정 다르게: "):])
-            elif not ok:  # no worker that takes mail (or its mail failed): the lead gets the words, same card and room
-                wk = None
-                ok = say_to_lead(no, title, words, act, full, pics)
-            if ok:  # only a delivered message blocks a repeat; a failed one may be sent again at once
-                RECENT[key] = time.time()
-            entry = {"id": "say-" + stamp + ("-" + cid if cid else ""), "at": stamp, "dir": "사용자 → 팀원" if wk else "사용자 → 팀장", "kind": "결정" if act else "지시",
-                     "subject": words + ("" if ok else " (팀원에게 못 보냄)" if wk else " (팀장 창에 못 보냄)")}
-            if wk:
-                entry["disp"], entry["who"] = wk
-            if cid:
-                entry["cid"] = cid
-            if full and full != words:
-                entry["body"] = full
-            if act and text:
-                entry["act"] = act
-            if pick:
-                entry["pick"] = {"v": str(pick.get("v") or "")[:20], "label": str(pick.get("label") or "")[:80]}
-            if pics:
-                entry["imgs"] = pics
-            if not ok:
-                entry["fail"] = True
-            # an answer to the card's open question keeps that question, so pages put it away until the lead writes a new one
-            if ok and card.get("decide") and ((act and act != "보류") or body.get("answer") is True):
-                entry["decide"] = card["decide"]
+            act0 = str(body.get("act") or "")
+            answers = bool(q and seen is not None and ((act0 and act0 != "보류") or body.get("answer") is True))
             with LOCK:
-                add_feed(no, entry)
-            self.send_response(204 if ok else 502)
-            self.end_headers()
+                now0 = time.time()
+                for c in [c for c, t in CIDS.items() if now0 - t > 3600]:
+                    del CIDS[c]
+                try:
+                    entries0 = json.load(open(FEED)).get(str(no)) or []
+                except Exception:
+                    entries0 = []
+                if cid and cid in CIDS:  # the same answer from another page: it went once, or is still on its way
+                    if any(x.get("cid") == cid and not x.get("fail") for x in entries0):
+                        self.send_response(204)
+                        self.end_headers()
+                    else:  # the page waits: a failure shows the question again there (review 207b, later 2)
+                        self.reply_json(409, {"why": "going", "cid": cid})
+                    return
+                bk = (no, q["id"], q["q"]) if q else None  # two questions with the same words are two (review 207b, later 1)
+                if answers and answered(q, entries0):  # answered from another page already
+                    self.reply_json(409, {"why": "answered"})
+                    return
+                if answers and bk in BUSY:  # another page's answer to it is on its way
+                    self.reply_json(409, {"why": "going", "cid": BUSY[bk]})
+                    return
+                if cid:
+                    CIDS[cid] = now0
+                if answers:
+                    BUSY[bk] = cid
+            try:
+                self.say_post(body, no, title, q, text, full, act, cid, pics, words, stamp)
+            except Exception:
+                with LOCK:  # it ended without a word on whether it went: 다시 보내기 may send it (review 207b #1)
+                    CIDS.pop(cid, None)
+                raise
+            finally:
+                with LOCK:
+                    if answers:
+                        BUSY.pop(bk, None)
             return
         if self.path == "/hide":
             # the user puts finished cards out of sight (or back): {"nos": [..]} or {"all": true}, {"hidden": bool}.
@@ -3009,7 +3851,40 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
 
 
+class Server(ThreadingHTTPServer):
+    # a page asks for a dozen files at once and several windows are open: the default queue of 5 waiting connections
+    # dropped some, and a page then came up without its styles
+    request_queue_size = 128
+
+
+class Server6(Server):
+    address_family = socket.AF_INET6
+
+
+def take_port():
+    """The board's port at 127.0.0.1 and at ::1, where a browser may look for localhost, before anything else is done: a
+    second server that cannot have it must not touch the first one's files. When another account holds it, what the
+    browser shows there is not the board, and the person is told."""
+    try:
+        four = Server(("127.0.0.1", PORT), Handler)
+        try:
+            return four, Server6(("::1", PORT), Handler)
+        except OSError as e:
+            if e.errno == errno.EADDRNOTAVAIL:  # a Mac without IPv6
+                return four, None
+            four.server_close()  # else listener() below finds this very process and takes the port for this account's
+            raise
+    except OSError as e:
+        mark = os.path.join(tempfile.gettempdir(), f"work-board-{PORT}-taken")
+        # launchd tries again every 10 seconds: said once in 10 minutes
+        if e.errno == errno.EADDRINUSE and not terminal.listener(PORT) and not (os.path.exists(mark) and time.time() - os.path.getmtime(mark) < 600):
+            open(mark, "w").close()
+            subprocess.run(["osascript", "-e", f'display notification "이 맥의 다른 계정이 현황판 주소(포트 {PORT})를 쓰고 있습니다. 현황판을 열지 말고, 열린 현황판 창은 닫으세요." with title "현황판을 열지 마세요"'], capture_output=True, timeout=20)
+        raise
+
+
 if __name__ == "__main__":
+    FOUR, SIX = take_port()
     if not os.path.exists(STATUS):
         write_json(STATUS, {"updated": "", "items": []})
     with LOCK:
@@ -3019,9 +3894,22 @@ if __name__ == "__main__":
         if len(_d["items"]) != _n:
             write_json(STATUS, _d, 2)
     korean_notices()
+    if CFG["terminal"]:
+        try:
+            CFG["terminal"] = terminal.start(PORT, CFG["terminal_cwd"])
+            with open(os.path.join(HERE, "server.log"), "a", encoding="utf-8") as f:
+                f.write(f"{now_iso()} terminal on\n")
+        except Exception:  # the board works without it
+            CFG["terminal"] = False
+            log_fail("terminal")
+    try:  # the last run's live.json names its terminal's address, and the first collection takes a while
+        _d = json.load(open(LIVE))
+        _d["terminal"] = CFG["terminal"]
+        write_json(LIVE, _d)
+    except (OSError, ValueError, TypeError):
+        pass
     threading.Thread(target=collector, daemon=True).start()
     threading.Thread(target=toucher, daemon=True).start()
-    # a page asks for a dozen files at once and several windows are open: the default queue of 5 waiting connections
-    # dropped some, and a page then came up without its styles
-    ThreadingHTTPServer.request_queue_size = 128
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    if SIX:
+        threading.Thread(target=SIX.serve_forever, daemon=True).start()
+    FOUR.serve_forever()

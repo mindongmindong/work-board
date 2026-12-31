@@ -122,9 +122,18 @@ button.o3r:hover{background:var(--ds-color-fill-subtle-hover)}
 .o3c .kids{display:flex;flex-direction:column;gap:6px;padding:8px 4px 0;border-top:1px solid var(--ds-color-border-subtle);word-break:keep-all}
 .o3c .kr{display:contents}
 .o3c .kids .kr::before,.o3c .kids .kr::after,.o3c .kids .kr .kid::before{content:none}
-.o3c .kid{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:8px;width:auto;padding:0;border:0;border-radius:0;background:none;text-align:left}
-.o3c .kidp{display:none}
-.o3c :is(.kw,.kt){margin:0;font-size:13px;line-height:18px}
+.o3c .kids .kid{width:auto;border:0;border-radius:0;background:none}
+.o3c .kb{align-items:flex-start;gap:2px;padding:6px 4px;border-radius:var(--ds-shape-radius-100);text-align:left}
+.o3c button.kb:hover{background:var(--ds-color-fill-subtle-hover)}
+.o3c :is(.kidp,.kf){display:none}
+.o3c :is(.kw,.kt,.kn){visibility:visible;margin:0;font-size:13px;line-height:18px}
+/* a helper's row in someone's name card */
+.t3 .h{max-width:100%;color:var(--ds-color-text-subtle);word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance}
+.t3 .h b{font-weight:600;color:var(--ds-color-text-base)}
+/* wide enough for what a helper does in two lines */
+.o3w:not(.snug) .t3:has(.h){max-width:184px}
+.t3 .hc:not(.on),.o3w.snug .t3 .h:not(.hc){display:none}
+.o3w.snug .t3 .hc{display:block}
 .o3c .cr{display:flex;justify-content:space-between;gap:12px}
 .o3c .cr b{font-weight:500;color:var(--ds-color-text-strong)}
 
@@ -149,6 +158,31 @@ button.o3r:hover{background:var(--ds-color-fill-subtle-hover)}
 .o3hide:hover{background:var(--ds-color-fill-subtle-hover)}
 .o3hide:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
 .o3sh{position:absolute;z-index:7;transform:translate(-50%,-50%) scale(var(--g));pointer-events:none}
+/* a card's name card (card 209): number · short name · step on one line, the step in the colour of who acts; under it what a
+   member at work does now. A card desk with no one at it (its worker sits at another card) has a hollow dot. */
+.o3t .t3.sl{max-width:none}
+.o3t .t3.sl .n b{max-width:10em}
+.o3t .t3.sl .j{display:block;max-width:150px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.t3 .sw{flex:none;text-decoration:none;font-weight:600;color:var(--ds-color-text-subtle)}
+.t3 .sw.work{color:var(--ds-color-text-brand)}
+.t3 .sw.mine{color:var(--ds-color-text-warning)}
+.t3 .sw.bad{color:var(--ds-color-text-danger)}
+.t3 .sw.done{color:var(--ds-color-text-success)}
+.t3 .sw.ready,.t3 .sw.idle{font-weight:500}
+.o3w.tight .t3.sl .n b{max-width:4.5em}
+.o3h.c3{display:none}
+.o3t .t3.c3 i{background:none;box-shadow:inset 0 0 0 1.5px var(--ds-color-border-strong)}
+.t3 .sw.ready{padding:0 4px;border-radius:4px;background:var(--ds-color-bg-neutral-subtle)}
+/* the step as its own small tag (critique 209): it never reads as the end of the name */
+.t3 .sw{display:inline-block;padding:0 5px;border-radius:4px;line-height:16px;background:var(--ds-color-bg-neutral-subtle)}
+.t3 .sw.work{background:var(--ds-color-bg-brand-subtle)}
+.t3 .sw.mine{background:var(--ds-color-bg-warning-subtle)}
+.t3 .sw.bad{background:var(--ds-color-bg-danger-subtle)}
+.t3 .sw.done{background:var(--ds-color-bg-success-subtle)}
+.o3t .t3.sl:not(.walk){transform:translate(-50%,calc(-100% - var(--up,0px))) scale(var(--g))}
+/* a name card that leans toward its side (sofa, the desks by the shelf) keeps leaning when it moves up (review 209) */
+.o3t .t3.sl.to-r:not(.walk){transform:translate(-18px,calc(-100% - var(--up,0px))) scale(var(--g))}
+.o3t .t3.sl.to-l:not(.walk){transform:translate(calc(-100% + 18px),calc(-100% - var(--up,0px))) scale(var(--g))}
 
 /* ---------- the igloos seen from afar (office3d.js 「the igloos」) ---------- */
 .o3i{position:absolute;inset:0;overflow:hidden;background:#4685a2;user-select:none;-webkit-user-select:none}
@@ -245,3 +279,11 @@ html[data-theme="dark"] .o3gl .cnt span.k{color:#1F1300}
 .o3bp .sh{fill:#fff3d1;stroke:#b8955a;stroke-width:.8;stroke-linejoin:round}.o3bp .pole{stroke:#7a5a33;stroke-width:1.1;stroke-linecap:round}.o3bp .flag{fill:#f5a524;stroke:#c97f0c;stroke-width:.5}
 .o3[data-time="dawn"] .o3bp{filter:sepia(.15) brightness(.95)}.o3[data-time="dusk"] .o3bp{filter:sepia(.3) brightness(.82)}.o3[data-time="night"] .o3bp{filter:brightness(.6) saturate(.8)}
 .o3[data-time="dawn"] .o3cb{filter:sepia(.15) brightness(.95)}.o3[data-time="dusk"] .o3cb{filter:sepia(.3) brightness(.82)}.o3[data-time="night"] .o3cb{filter:brightness(.6) saturate(.8)}
+/* 확인할 것 in the 3D view: two rows, the rest behind 「더 보기」 (office3d.js todo) */
+.on3d>.todo .o3m{display:block;align-self:flex-start;height:28px;margin:4px 0 0 8px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;font-weight:500;color:var(--ds-color-text-subtle);cursor:pointer}
+.on3d>.todo .o3m:hover{background:var(--ds-color-fill-subtle-hover)}
+.on3d>.todo .o3m:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.on3d>.todo:not(.o3all) .tr:nth-child(n+3){display:none}
+.on3d>.todo.o3few:not(.o3all){width:auto;flex-direction:row;align-items:center;padding:8px}
+.on3d>.todo.o3few:not(.o3all) :is(.tl,.all){display:none}
+.on3d>.todo.o3few:not(.o3all) .o3m{margin:0}

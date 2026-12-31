@@ -26,8 +26,6 @@ main p{margin:0 0 12px}
 main ul,main ol{margin:4px 0 12px;padding-left:24px}
 main li{margin:4px 0}
 main code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px;background:var(--ds-color-bg-neutral-subtle);border-radius:var(--ds-shape-radius-050,4px);padding:1px 4px}
-main pre{background:var(--ds-color-bg-subtlest);border:1px solid var(--ds-color-border-subtlest);border-radius:var(--ds-shape-radius-100);padding:12px 16px;overflow:auto;font-size:13px;line-height:20px}
-main pre code{background:none;padding:0}
 main blockquote{margin:8px 0 12px;padding:0 0 0 16px;color:var(--ds-color-text-subtle)}
 main .tw{overflow-x:auto;margin:8px 0 16px}
 main table{border-collapse:collapse;font-size:14px;line-height:20px}
@@ -46,6 +44,8 @@ html[data-theme="dark"] main img{background:#fff}
 <script src="kinds.js"></script>
 <script src="md.js"></script>
 <script>
+// opened in the board's viewer: a command goes to the board's terminal
+try{if(parent!==window&&parent.boardTerm&&parent.boardTerm.on()){window.boardTerm={put:function(t){parent.boardTerm.put(t)}};document.documentElement.classList.add("has-term")}}catch(e){}
 (function(){
   var f=new URLSearchParams(location.search).get("f")||"";
   var main=document.getElementById("doc");

@@ -11,6 +11,10 @@ import json, os, re, shlex, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOARD = os.path.dirname(HERE)
 KINDS = ("제품 규칙", "개인 정보", "권한", "배포", "뒤집기", "사용자만 앎", "범위")
+# a line that is only the heading 「정할 것」: the same expression as the board's md.js ASKH
+ASKH = re.compile(r"^[ \t>]*(?:#{1,6}[ \t]+)?(?:\*\*)?[ \t]*(?:(?:아침에|오늘|지금|내일|먼저)[ \t]+)?정할 것(?:[ \t]*\d+[ \t]*(?:개|건|가지)?)?[ \t]*[:：]?(?:\*\*)?[ \t]*(?:\([^()\n]*\))?[ \t]*[:：]?(?:\*\*)?[ \t]*[:：]?[ \t]*\r?$", re.M)
+# the next part of an answer ends the questions: a heading, or a line that is only bold words (md.js NEXTH, server.py)
+NEXTH = re.compile(r"^(?:[ \t]{0,3}#{1,6}[ \t]+\S|\*\*(?!추천|근거)[^*\n]+\*\*[ \t]*[:：]?[ \t]*\r?$)", re.M)
 
 
 def load(path, default):
@@ -279,8 +283,10 @@ def words(d, conf, _):
             continue
         if m and m.group(0):
             found.append(f"「{m.group(0)}」: {why or '풀어 쓰세요'}")
-    # only a line that is the heading 「정할 것」 itself, not the words in a sentence
-    part = re.split(r"^[ \t#>*]*정할 것[*]*\s*:?[*]*[ \t]*$", reply, maxsplit=1, flags=re.M)
+    # only a line that is the heading 「정할 것」 itself, not the words in a sentence (the board's md.js ASKH, the same line)
+    part = ASKH.split(reply, maxsplit=1)
+    if len(part) == 2:  # the questions end where the next part of the answer starts (a heading, a bold line)
+        part[1] = NEXTH.split(part[1], maxsplit=1)[0]
     for item in re.findall(r"^\s*\d+\.\s*(.+(?:\n(?!\s*\d+\.).*)*)", part[1], flags=re.M) if len(part) == 2 else []:
         head = item.split("\n")[0]
         if not any(k in item for k in KINDS):

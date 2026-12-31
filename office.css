@@ -526,14 +526,28 @@ html[data-theme="dark"] .igm .igm-b{fill:#8994A3;stroke:#B4BDC9}
 .kr::before{content:"";position:absolute;left:50%;top:0;width:1px;margin-left:-.5px;height:100%;background:var(--ds-color-border-strong)}
 .kr:last-child::before{height:32px}.kr.two:last-child::before{height:16px}
 .kr.two::after{content:"";position:absolute;left:89px;right:89px;top:16px;height:1px;background:var(--ds-color-border-strong)}
-.kid{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:178px;box-sizing:border-box;padding:12px 12px 14px;border:1px solid var(--ds-color-border-subtle);border-radius:12px;background:var(--ds-color-surface-overlay);text-align:center}
+.kid{position:relative;z-index:1;display:flex;width:178px;box-sizing:border-box;border:1px solid var(--ds-color-border-subtle);border-radius:12px;background:var(--ds-color-surface-overlay);text-align:center}
 .kr:not(.two) .kid{width:240px}
+/* the whole card is the button that opens what the helper did */
+.kb{position:relative;display:flex;flex-direction:column;align-items:center;width:100%;min-width:0;box-sizing:border-box;margin:0;padding:12px 12px 14px;border:0;border-radius:11px;background:none;font:inherit;color:inherit;text-align:center}
+button.kb{cursor:pointer}
+.kid:has(button.kb:hover){border-color:var(--ds-color-border-strong)}
+.kb:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px}
+.kid:has(.kb[aria-pressed="true"]){border-color:var(--ds-color-fill-strong);box-shadow:inset 0 0 0 1px var(--ds-color-fill-strong)}
 .kr.two .kid::before{content:"";position:absolute;left:50%;top:-17px;width:1px;margin-left:-.5px;height:16px;background:var(--ds-color-border-strong)}
 .kidp{display:block;width:64px;height:64px;overflow:hidden}
 .kw{margin-top:6px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
 .kw b{margin-right:6px;font-weight:600;color:var(--ds-color-text-base)}
 .kt{margin-top:2px;font-size:14px;line-height:20px;color:var(--ds-color-text-strong);word-break:keep-all;overflow-wrap:anywhere}
+.kn{display:flex;align-items:baseline;gap:6px;max-width:100%;margin-top:6px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);text-align:left;word-break:keep-all}
+.kn>span:last-child{min-width:0;overflow-wrap:anywhere}
+.kn .dots,.hnow .dots{flex:none;display:inline-flex;gap:3px}
+.kn .dots i,.hnow .dots i{width:5px;height:5px;border-radius:50%;background:var(--ds-color-fill-base-pressed);animation:ofdot 1.2s infinite ease-in-out}
+:is(.kn,.hnow) .dots i:nth-child(2){animation-delay:.15s}:is(.kn,.hnow) .dots i:nth-child(3){animation-delay:.3s}
+@media (prefers-reduced-motion:reduce){:is(.kn,.hnow) .dots i{animation:none;opacity:.7}}
+.kf{display:none}
 .kid.off .kidp{opacity:.45}.kid.off .kt,.kid.off .kw,.kid.off .kw b{color:var(--ds-color-text-subtlest)}
+.kid.stopped .kw{color:var(--ds-color-text-warning)}
 /* what the other sessions and the machines of a room do: whole sentences, the card grows with them */
 .aides{display:flex;flex-direction:column;gap:6px;margin:4px 12px 4px;padding-top:12px;border-top:1px solid var(--ds-color-border-subtle);text-align:left;word-break:keep-all}
 .aide{display:grid;grid-template-columns:28px minmax(0,1fr) auto;column-gap:8px;font-size:13px;line-height:18px;color:var(--ds-color-text-base)}
@@ -562,7 +576,7 @@ html[data-theme="dark"] .igbadge{color:#1F1300}
 /* zoomed out under 60 %: the steps and the tags go (their room stays, so no card moves), the card's number · title ·
    state grow over the same box */
 .job .jf{display:none}
-html.far .job .pg,html.far .kw,html.far .kt,html.far .aides,html.far .igtag,html.far .igml,html.far .job .s2,html.far .job .t,html.far .job .s{visibility:hidden}
+html.far .job .pg,html.far .kw,html.far .kt,html.far .kn,html.far button.kb .kidp,html.far .aides,html.far .igtag,html.far .igml,html.far .job .s2,html.far .job .t,html.far .job .s{visibility:hidden}
 html.far .floor .desk.seat .name .no,html.far .job.on .n{transform:scale(1.35);transform-origin:left top}
 html.far .igbadge{transform:scale(1.35);transform-origin:right top}
 html.far .plate{transform:translateX(-50%) scale(1.25);transform-origin:center top}
@@ -574,6 +588,23 @@ html.far .team .dwrap>.iroom{height:100%;box-sizing:border-box}
 html.far .job .jf{display:flex;position:absolute;left:16px;right:16px;top:206px;bottom:12px;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;word-break:keep-all}
 html.far .job .jft{font-size:22px;line-height:28px;font-weight:700;color:var(--ds-color-text-strong);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 html.far .job .jfs{font-size:18px;line-height:24px;color:var(--ds-color-text-base);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* a helper zoomed out: its work and its state over the same box, as the members' */
+html.far .kf{display:flex;position:absolute;inset:8px;flex-direction:column;align-items:center;justify-content:center;gap:6px;word-break:keep-all;font-size:16px;line-height:22px;color:var(--ds-color-text-base)}
+html.far .kf span:first-child{font-size:19px;line-height:25px;font-weight:700;color:var(--ds-color-text-strong);overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+html.far .kid.off .kf,html.far .kid.off .kf span{color:var(--ds-color-text-subtlest)}
+html.far .kid span.kb .kt{visibility:visible;font-size:19px;line-height:25px}
+/* what a helper did, in the panel: a time and a line each, what it does now at the end */
+.hst{position:sticky;top:-16px;z-index:1;margin:-16px -20px 0;padding:16px 20px 8px;background:var(--ds-color-bg-base);display:flex;align-items:center;flex-wrap:wrap;gap:8px;color:var(--ds-color-text-subtle)}
+.hst.stopped .chip{background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning)}
+.hlog{display:flex;flex-direction:column;gap:8px;margin:0;padding:0;list-style:none;font-size:14px;line-height:20px;color:var(--ds-color-text-base)}
+.hlog li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px}
+.hlog time{min-width:38px;font-size:12px;color:var(--ds-color-text-subtlest);font-variant-numeric:tabular-nums}
+.hlog li>span{min-width:0;overflow-wrap:anywhere;word-break:keep-all}
+.hpics{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.hpics a{display:block;overflow:hidden;border:1px solid var(--ds-color-border-subtle);border-radius:var(--ds-shape-radius-100)}
+.hpics img{display:block;width:84px;height:84px;object-fit:cover;background:#fff}
+.hnow{display:flex;align-items:baseline;gap:8px;font-size:14px;line-height:20px;color:var(--ds-color-text-subtle)}
+.hnow>span:last-child{min-width:0;overflow-wrap:anywhere}
 /* 빈방: one pile right of the lead (the 서류함 is left), its list under it with the last row half showing when there are more */
 .emptyzone{position:absolute;left:calc(100% + 48px);bottom:0;display:flex;flex-direction:column;align-items:center}
 .emptyzone:empty{display:none}
@@ -721,5 +752,49 @@ html[data-theme="dark"] .iglab .cnt span.k{color:#1F1300}
 .igcover.gone{opacity:0;transform:translateY(-40px)}
 @media (prefers-reduced-motion:reduce){.smoke circle{display:none}.smk-still{display:inline}.igdoor .warm,.igdoor .tip{transition:none}
   .igdoor.flash{animation:none;box-shadow:0 0 0 6px color-mix(in srgb,var(--ds-color-focus-ring) 45%,transparent)}.igcover{display:none}}
+/* the step word (card 209), the same as on the 3D name cards: the colour of who acts */
+.sw{font-weight:600}
+.sw.work{color:var(--ds-color-text-brand)}
+.sw.mine{color:var(--ds-color-text-warning)}
+.sw.bad{color:var(--ds-color-text-danger)}
+.sw.done{color:var(--ds-color-text-success)}
+.sw.ready,.sw.idle{font-weight:500;color:var(--ds-color-text-subtle)}
+.iglab .cnt span.sw{font-weight:600}
+.iglab .cnt span.sw.work{background:var(--ds-color-bg-brand-subtle);color:var(--ds-color-text-brand)}
+.iglab .cnt span.sw.mine{color:var(--ds-color-text-warning)}
+.iglab .cnt span.sw.bad{color:var(--ds-color-text-danger)}
+.iglab .cnt span.sw.done{color:var(--ds-color-text-success)}
+.iglab .cnt span.sw.ready,.iglab .cnt span.sw.idle{font-weight:500}
+.sw.ready{padding:0 4px;border-radius:4px;background:var(--ds-color-bg-neutral-subtle)}
+/* the step as its own small tag (critique 209): it never reads as the end of the name */
+.sw{display:inline-block;padding:0 5px;border-radius:4px;line-height:16px;background:var(--ds-color-bg-neutral-subtle)}
+.sw.work{background:var(--ds-color-bg-brand-subtle)}
+.sw.mine{background:var(--ds-color-bg-warning-subtle)}
+.sw.bad{background:var(--ds-color-bg-danger-subtle)}
+.sw.done{background:var(--ds-color-bg-success-subtle)}
 /* no managing session open: the lead's igloo leaves its place empty, so the other igloos stay where they were (office.js igDraw) */
 #iglead.nolead{visibility:hidden}
+/* 확인할 것 (one office, config "village": false; user 12-23): fixed at the top left of the ground */
+.todo{position:absolute;top:16px;left:16px;z-index:3;box-sizing:border-box;width:320px;max-width:calc(100% - 32px);max-height:min(400px,calc(100% - 32px));display:flex;flex-direction:column;padding:12px 8px 8px;
+  background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-150);box-shadow:var(--ds-effect-shadow-md)}
+.todo.zero{width:auto;padding:8px 8px}
+.todo h2{display:flex;align-items:center;gap:8px;margin:0;padding:0 8px;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
+.todo.zero h2{font-size:13px;line-height:18px;font-weight:500;color:var(--ds-color-text-subtle)}
+.todo h2 .c{box-sizing:border-box;min-width:20px;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning);font-size:13px;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
+.todo .tl{min-height:0;overflow:auto}
+.todo .all{margin-left:auto;height:24px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;line-height:18px;font-weight:500;color:var(--ds-color-text-subtle);cursor:pointer}
+.todo .all:hover{background:var(--ds-color-fill-subtle-hover)}
+.todo .all:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.todo .tl{padding-top:8px}
+.todo .tr{box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:8px;border:0;border-radius:var(--ds-shape-radius-100);background:none;font:inherit;text-align:left;text-decoration:none;cursor:pointer;color:var(--ds-color-text-strong)}
+.todo .tr:hover{background:var(--ds-color-fill-subtle-hover)}
+.todo .tr:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
+.todo .n{flex:none;box-sizing:border-box;min-width:32px;height:28px;padding:0 8px;border-radius:var(--ds-shape-radius-100);background:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse);font-size:14px;line-height:28px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
+.todo .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.todo .t1,.todo .t2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.todo .t1{font-size:14px;line-height:20px}
+.todo .t2{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
+.todo .nb{flex:none;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-danger-subtle);color:var(--ds-color-text-danger);font-size:12px;line-height:20px;font-weight:500}
+.todo .nb.ask{background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning)}
+.todo .nb+.nb{margin-left:-8px}
+.todo[hidden]{display:none}

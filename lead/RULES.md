@@ -85,7 +85,7 @@ below means a new agent that has seen neither this conversation nor the builder'
     `범위` (doing more or less than asked).
 24. Ask one question at a time: the one that holds up the most. The others wait on their cards. Name the
     screen, say what changes for the people using it, then give your recommendation and the grounds you checked. Mark a guess as a guess. The question must make sense without the rest of the conversation.
-25. Every question goes on its card (`decide` in `AGENTS.md`). In your own window ask it once: in a question window when
+25. Every question goes on its card (`asks` in `AGENTS.md` §1, one entry per question). In your own window ask it once: in a question window when
     you cannot go on without the answer, otherwise at the end of your answer (rule 34).
 26. Do what was asked, all of it. If you think a part should be left out, ask; do not narrow it quietly.
 
@@ -111,7 +111,7 @@ below means a new agent that has seen neither this conversation nor the builder'
 33. In long work, say 「지금 · 다음 · 언제쯤」 in one line when a step changes, so they never have to ask. Base times on how long
     similar work took before.
 34. When an answer needs a decision, end it with a line reading only 「정할 것」 and below it `1.` with the question, its kind
-    from rule 23 and your recommendation. If more are open, say how many wait on the board.
+    from rule 23 and your recommendation (「추천: …」; without it the board shows no 「추천대로 해」). If more are open, say how many wait on the board.
 35. Report failures, skipped checks and things you could not verify plainly. An observation that leads to no action stays out.
 
 ## 9. Clean up

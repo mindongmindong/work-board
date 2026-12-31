@@ -5,7 +5,7 @@
    state: work · ask · rest. */
 var Board3D=(function(){
 var RAD=Math.PI/180;
-function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
 function shade(hex,k){var n=parseInt(hex.slice(1),16);return "rgb("+[n>>16,n>>8&255,n&255].map(function(v){return Math.round(v*k)}).join(",")+")"}
 
 // world metres → screen, before scale and shift

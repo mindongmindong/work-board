@@ -17,7 +17,7 @@ var ART="3d/art/",FRAME={w:36,h:20,cy:5.2},WIDE={x:0,y:-4.5,w:53,h:29.8},ISLE={x
   WORKER=["type","hand","resty","restx","stand","walksw","walkse","walkne","walknw"],NEED={boss:["idle"],lead:["type","idle","stand","walksw","walkse","walkne","walknw"]},LOOKS=["p1","p2","p3","p4","p5"],
   WORD={work:"일하는 중",hand:"답 기다림",rest:"쉬는 중"};
 var ON=false,J=null,FRONT=null,C=null,NODES=[],DOOR=null,seats=[],sofas=[],boss=null,lead=null,P={},FIRST=true,SEL=0,TIME="",TIER="",IMG={},POP="",RAF=0,CLOCK=0,TICK=0;
-var esc=function(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+var esc=function(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})};
 function el(tag,cls,box){var e=document.createElement(tag);if(cls)e.className=cls;if(box)box.appendChild(e);return e}
 function cut(s,n){var a=Array.from(String(s||""));return a.length>n?a.slice(0,n-1).join("").trim()+"…":a.join("")}
 function keep(k,v){try{localStorage.setItem(k,typeof v==="string"?v:JSON.stringify(v))}catch(e){}}
@@ -57,7 +57,7 @@ function bossPaper(n){n=Math.max(0,Math.min(6,n|0));if(BOSSP.dataset.n===String(
 function srvLights(ms,pipe){var n=Math.min(8,ms),k=n+"/"+(pipe?1:0);if(SRV.dataset.k===k)return;SRV.dataset.k=k;
   [].forEach.call(SRV.children,function(e){var i=+e.dataset.i,q=+e.dataset.q;e.setAttribute("class",pipe&&!q?"blu":i<n*2?"grn":"")})}
 var SMOKE=el("span","o3sk",PEOPLE);SMOKE.setAttribute("aria-hidden","true");SMOKE.innerHTML="<i></i><i></i><i></i><i></i>";SMOKE.style.cssText="left:"+(18.76/36*100).toFixed(3)+"%;top:"+(11.12/20*100).toFixed(3)+"%";
-ROOT.hidden=true;POPUP.hidden=true;WAIT.setAttribute("role","status");VP.setAttribute("aria-label","3D 사무실");VP.setAttribute("role","group");CVW.insertBefore(ROOT,document.getElementById("igbar"));
+ROOT.hidden=true;POPUP.hidden=true;WAIT.setAttribute("role","status");VP.setAttribute("aria-label","3D 사무실");VP.setAttribute("role","group");CVW.insertBefore(ROOT,document.getElementById("todo"));
 
 /* ---------- the room: places, ways ---------- */
 // a point of the room → metres from the frame's top left corner
@@ -107,7 +107,7 @@ var TINT={day:"",dawn:"rgba(255,176,150,.10)",dusk:"rgba(150,62,40,.16)",night:"
 function paint(q){var s=strip(q.look),k=q.ps+q.f+TIME+(q.cutv||0)+(q.paper?"p":"");if(!s||q.last===k)return;q.last=k;var n=s.naturalHeight,c=q.cv,g=q.g;if(c.width!==n)c.width=c.height=n;
   g.globalCompositeOperation="source-over";g.clearRect(0,0,n,n);g.drawImage(s,(start(q.ps,q.look)+q.f)*n,0,n,n,0,0,n,n);
   if(TINT[TIME]){g.globalCompositeOperation="source-atop";g.fillStyle=TINT[TIME];g.fillRect(0,0,n,n)}
-  if(q.paper&&/s[ew]$/.test(q.ps))paper(g,n/CELL,q.ps==="walkse"?1:-1);if(!cutOut(q,g,n))q.last=""}
+  if(q.paper&&/s[ew]$/.test(q.ps))paper(g,n/CELL,q.ps==="walkse"?1:-1);if(q.box&&window.Branch3D)Branch3D.carried(g,n/CELL,q);if(!cutOut(q,g,n))q.last=""}
 // the sheet someone carries to another one, held before the belly
 function paper(g,m,d){g.save();g.globalCompositeOperation="source-over";g.translate((.85+d*.13)*m,1.02*m);g.transform(1,d*-.32,0,1,0,0);g.fillStyle="#fff";g.strokeStyle="#aeb8c4";g.lineWidth=.012*m;g.beginPath();g.rect(-.1*m,-.13*m,.2*m,.26*m);g.fill();g.stroke();g.strokeStyle="#93a0ae";g.lineWidth=.016*m;[-.06,0,.06].forEach(function(y){g.beginPath();g.moveTo(-.06*m,y*m);g.lineTo((y>.05?.02:.06)*m,y*m);g.stroke()});g.restore()}
 // what stands in front of someone is taken out of their picture; false while its outlines are still on the way
@@ -166,7 +166,7 @@ function stand(q,p,own){q.p=p;var c=q.at=at(p[0],p[1],(p[2]||0)+.5),l=pc(c),h=(J
   var fr=front(p,own),v=fr.map(function(f){return f.n}).join();q.front=fr;q.cutv=q.walk?(q.cutv||0)+1:v}
 function lean(q,s){q.tag.classList.toggle("to-r",!!s&&s.lean==="오른쪽");q.tag.classList.toggle("to-l",!!s&&s.lean==="왼쪽")}
 function seated(q){return q.spot.desk?(q.st==="hand"&&q.look!=="lead"&&q.look!=="boss"?"hand":q.st==="work"&&q.look!=="boss"?"type":q.look==="lead"||q.look==="boss"?"idle":"type"):"rest"+q.spot.side}
-function take(q,s){if(q.spot&&q.spot!==s)q.spot.who=null;q.spot=s;if(s!==lead&&s!==boss)s.who=q.id;q.walk=null;q.ps=seated(q);q.f=0;stand(q,s.p,s.name);lean(q,s);q.el.classList.remove("walk");q.tag.classList.remove("walk");if(q.want&&!q.back)setTimeout(function(){if(P[q.id]===q&&q.want)play(q.id,q.want)},120)}
+function take(q,s){if(q.spot&&q.spot!==s&&q.spot.who===q.id)q.spot.who=null;q.spot=s;if(s!==lead&&s!==boss)s.who=q.id;q.walk=null;q.ps=seated(q);q.f=0;stand(q,s.p,s.name);lean(q,s);q.el.classList.remove("walk");q.tag.classList.remove("walk");if(q.want&&!q.back)setTimeout(function(){if(P[q.id]===q&&q.want)play(q.id,q.want)},120)}
 // on foot: a hop off the seat, the lanes, a hop onto the next one
 function go(q,to,then,stop){var s=q.spot?q.spot:null,a=s?s.on:near(q.p),b=to?to.on:stop,pts=[];
   if(RM.matches||!ON||document.hidden){q.held=0;off(q,false);if(to)take(q,to);if(then)then();return}
@@ -204,43 +204,67 @@ function tick(){if(!ON||away()||!INSIDE)return;TICK++;for(var id in P){var q=P[i
 
 /* the name of someone on foot steps up over any card it would cover */
 function tagBox(b,p){if(!b._w){b._w=b.offsetWidth;b._h2=b.offsetHeight}var w=b._w,x=p[0]*S,l=b.classList.contains("to-r")?x-18:b.classList.contains("to-l")?x-w+18:x-w/2;return {l:l,r:l+w,b:p[1]*S,t:p[1]*S-b._h2}}
-function lift(){var all=[].filter.call(TAGS.children,function(b){return !b.hidden&&!b.classList.contains("off")}),still=[],go=[];
-  all.forEach(function(b){var q=P[b.dataset.id],p=b._p||(b._p=[parseFloat(b.style.left)/100*FRAME.w,parseFloat(b.style.top)/100*FRAME.h]);if(q&&!q.spot)go.push([b,p]);else{still.push(tagBox(b,p));if(b._up){b._up=0;b.style.setProperty("--up","0px")}}});
+function lift(){var all=[].filter.call(TAGS.children,function(b){return !b.hidden&&!b.classList.contains("off")}),still=[],go=[],sat=[];
+  // fixed name cards (shelf, server) first; a seated card's name card that meets one moves up (card 209: a wide name card by the shelf); walkers last
+  all.forEach(function(b){var q=P[b.dataset.id],p=b._p||(b._p=[parseFloat(b.style.left)/100*FRAME.w,parseFloat(b.style.top)/100*FRAME.h]);if(q&&!q.spot)go.push([b,p]);else if(q&&b.classList.contains("sl"))sat.push([b,p]);else{still.push(tagBox(b,p));if(b._up){b._up=0;b.style.setProperty("--up","0px")}}});
+  // seated name cards from the front row back: one that meets a card nearer the front (or a fixed one) moves up over it
+  sat.sort(function(a,b){return b[1][1]-a[1][1]});sat.forEach(function(g){var b=g[0],k=tagBox(b,g[1]),up=0,hit=true;for(var n=0;hit&&n<10;n++){hit=false;still.forEach(function(o){if(k.l<o.r&&o.l<k.r&&k.t-up<o.b&&o.t<k.b-up){up=k.b-o.t+3;hit=true}})}
+    still.push({l:k.l,r:k.r,t:k.t-up,b:k.b-up});if(Math.abs((b._up||0)-up)>.2){b._up=up;b.style.setProperty("--up",up.toFixed(1)+"px")}});
   go.sort(function(a,b){return b[1][1]-a[1][1]});go.forEach(function(g){var b=g[0],k=tagBox(b,g[1]),up=0,m=b._up?20:8,hit=true;for(var n=0;hit&&n<30;n++){hit=false;still.forEach(function(o){if(k.l-m<o.r&&o.l<k.r+m&&k.t-up-3<o.b&&o.t<k.b-up+3){up=k.b-o.t+4;hit=true}})}
     still.push({l:k.l,r:k.r,t:k.t-up,b:k.b-up});if(Math.abs((b._up||0)-up)>.2){if(Math.abs((b._up||0)-up)>12&&!RM.matches)b.animate([{opacity:0},{opacity:1}],180);b._up=up;b.style.setProperty("--up",up.toFixed(1)+"px")}})}
 
 /* the ones who help someone (their session's helpers), small, on both sides of the desk; another session of the same room
    stands there too, a little bigger. Two at most, like in 2D; the card names them all. */
 var KID=.62,GUEST=.8;
-function kids(q,list){if(!q)return;if(!q.spot||!q.spot.desk||q===P.boss)list=[];var k=list.map(function(h){return h.look+h.k}).join()+(q.spot?q.spot.name:"");if(q.kk===k)return;q.kk=k;nokids(q);
-  q.kids=list.map(function(h,i){var e=el("div","o3h junior",PEOPLE),cv=el("canvas","",e),x2=q.spot.p[0]+1.5,left=x2>13.6||x2>8.2&&x2<9.3,p=[i&&!left?x2:q.spot.p[0]+(i?-.92:.92),q.spot.p[1]+(i?left?.12:-.4:-.05),0],c=at(p[0],p[1],.5*h.k),l=pc(c);el("i","",e);e.dataset.id=q.id;e.style.cssText="left:"+l[0]+";top:"+l[1]+";width:calc(var(--cell)*"+h.k+");height:calc(var(--cellh)*"+h.k+");z-index:"+Math.round((p[0]+p[1])*100);
+function kids(q,list){if(!q)return;if(!q.spot||!q.spot.desk||q===P.boss)list=[];var k=list.map(function(h){return h.look+h.k+(h.h?h.h.id:"")}).join()+(q.spot?q.spot.name:"");if(q.kk===k)return;q.kk=k;nokids(q);
+  q.kids=list.map(function(h,i){var e=el("div","o3h junior",PEOPLE),cv=el("canvas","",e),x2=q.spot.p[0]+1.5,left=x2>13.6||x2>8.2&&x2<9.3,p=[i&&!left?x2:q.spot.p[0]+(i?-.92:.92),q.spot.p[1]+(i?left?.12:-.4:-.05),0],c=at(p[0],p[1],.5*h.k),l=pc(c);el("i","",e);e.dataset.id=q.id;if(h.h&&h.h.id){e.dataset.helper=h.h.id;e.dataset.of=h.h.of}e.style.cssText="left:"+l[0]+";top:"+l[1]+";width:calc(var(--cell)*"+h.k+");height:calc(var(--cellh)*"+h.k+");z-index:"+Math.round((p[0]+p[1])*100);
     var o={look:h.look,k:h.k,el:e,cv:cv,g:cv.getContext("2d"),ps:"stand",f:0,last:"",n:i*3+Math.floor(Math.random()*20),at:c,front:front(p)};o.cutv=o.front.map(function(f){return f.n}).join();return o})}
 function nokids(q){(q.kids||[]).forEach(function(o){o.el.remove()});q.kids=[]}
-function helpersOf(gs,hs,look){return gs.slice(0,1).map(function(g){return {look:O.stemOf(g.t)||"p1",k:GUEST}}).concat(hs.map(function(){return {look:look,k:KID}})).slice(0,2)}
+function helpersOf(gs,hs,look){return gs.slice(0,1).map(function(g){return {look:O.stemOf(g.t)||"p1",k:GUEST}}).concat(hs.map(function(h){return {look:look,k:KID,h:h}})).slice(0,2)}
 
 /* ---------- where everyone belongs ---------- */
 // what the 2D office marks on a seat besides the raised hand: a failed check, something the person does, a finished one the lead looks at
 function mark(jobs){return jobs.some(function(j){return j.bad})?["검사 실패","bad"]:jobs.some(function(j){return j.held})?["직접 할 일","own"]:jobs.some(function(j){return j.it&&j.it.state==="ready"})?["팀장 확인 중","ready"]:null}
 var TODO=[],OVER=[]; // not started, and finished today: no one sits there, so they are two lists at the lower left
 var FOLK=[],MORE={desk:[],sofa:[]},ERRAND=[];
-function folk(){var by={},out=[];TODO=[];OVER=[];O.seats(O.desks()).forEach(function(x){var jobs=x.jobs||[x.one],d=x.rep||x.one;if(!jobs.some(function(j){return O.inIg(j.no)}))return;if(d.over){OVER.push(d);return}if(d.kind==="empty"){TODO.push(d);return}
-    var ask=jobs.filter(function(j){return j.kind==="hand"}),q=ask[0]||x.cur||d,name=x.who||(d.it?O.memberOf(d.it):"")||O.clean(d.title),live=O.seatLive(jobs),st=ask.length?"hand":x.cur||d.kind==="work"?"work":"rest",id="m:"+name;if(by[id])id+=":"+(d.no||d.key);by[id]=1;
-    out.push({id:id,name:name,look:BoardKinds.lookStem(name,LOOKS),st:st,ask:ask.length,x:x,job:O.now(q)||(q.it&&O.clean(q.title)!==name?O.clean(q.title):""),mark:mark(jobs),no:q.no||0,key:q.no||q.key,nos:jobs.map(function(j){return j.no}),kids:helpersOf(O.guests(x),live.hs.filter(function(h){return h.run}),BoardKinds.lookStem(name,LOOKS)),hs:live.hs.filter(function(h){return h.run}).length,ms:live.ms.length,mn:live.ms})});
-  O.igRooms().forEach(function(r){var s=(r.sessions||[]).map(function(x){return x.state}),name=O.roomLabel(r);var g=O.sessionOf(r),t=BoardSessTitle(g);out.push({sid:g.sid||"",id:"r:"+r.id,x:{room:r},kids:helpersOf(O.guests({room:r}),[]),mark:null,name:name,look:BoardKinds.lookStem(name,LOOKS),st:s.indexOf("working")>=0?"work":"hand",ask:0,job:t||"사장이 연 세션",no:0,key:null,nos:[],hs:0,ms:0})});
+// a card desk: a card's name card at a desk with no one at it. Every open card is on the room once (review 209): at its worker's
+// desk, at a card desk of its own (its worker holds several, or nobody holds it), or in the 「외 N」 list when the desks run out
+function cardDesk(j,owner,name){return {id:"c:"+j.no,card:true,owner:owner,name:name,look:LOOKS[0],st:"card",ask:asks(j),x:{one:j},job:"",now:"",d:j,mark:mark([j]),no:j.no,key:j.no,nos:[j.no],kids:[],hs:[],ms:0,mn:[]}}
+// the questions waiting on one card (a card of the person's turn without a written one counts one)
+function asks(j){return j.kind==="hand"?Math.max(1,BoardKinds.askCount(j.it)):0}
+function folk(){var by={},out=[];TODO=[];OVER=[];O.seats(O.desks()).forEach(function(x){var jobs=x.jobs||[x.one],d=x.rep||x.one;if(!jobs.some(function(j){return O.inIg(j.no)}))return;if(d.over){OVER.push(d);return}if(d.kind==="empty"&&(!d.it||d.it.state==="todo")){TODO.push(d);return}
+    if(!x.jobs&&d.it&&d.no){out.push(cardDesk(d,null,""));return} // nobody holds it: no penguin is made up from its title
+    // the worker sits with the card it works on (else the one that asks); its other cards, an asking one too, have desks of their own
+    var q=x.rep||d,name=x.who||O.clean(d.title),live=O.seatLive(jobs),hs=live.hs.filter(function(h){return h.run}),st=q.kind==="hand"?"hand":q.kind==="work"?"work":"rest",id="m:"+name;if(by[id])id+=":"+(d.no||d.key);by[id]=1;
+    out.push({id:id,name:name,look:BoardKinds.lookStem(name,LOOKS),st:st,ask:q.it?asks(q):0,x:x,job:O.now(q)||(q.it&&O.clean(q.title)!==name?O.clean(q.title):""),now:O.now(q)||"",d:q.it?q:null,mark:mark([q]),no:q.no||0,key:q.no||q.key,nos:jobs.map(function(j){return j.no}),kids:helpersOf(O.guests(x),hs,BoardKinds.lookStem(name,LOOKS)),hs:hs,ms:live.ms.length,mn:live.ms});
+    if(x.jobs)jobs.forEach(function(j){if(j!==q&&!j.over&&j.no&&j.it)out.push(cardDesk(j,id,name))})});
+  O.igRooms().forEach(function(r){var s=(r.sessions||[]).map(function(x){return x.state}),name=O.roomLabel(r);var g=O.sessionOf(r),t=BoardSessTitle(g);out.push({sid:g.sid||"",id:"r:"+r.id,x:{room:r},kids:helpersOf(O.guests({room:r}),[]),mark:null,name:name,look:BoardKinds.lookStem(name,LOOKS),st:s.indexOf("working")>=0?"work":"hand",ask:0,job:t||"사장이 연 세션",no:0,key:null,nos:[],hs:[],ms:0})});
   return out}
-function deskFor(id){var m=kept(DESKS)||{},w=seats.filter(function(s){return s.name===m[id]&&(!s.who||s.who===id)})[0];
+function deskFor(id){if(window.Branch3D&&Branch3D.on()){var b=Branch3D.deskFor(id,FOLK,seats);if(b!==undefined)return b}var m=kept(DESKS)||{},w=seats.filter(function(s){return s.name===m[id]&&(!s.who||s.who===id)})[0];
   if(!w){var held={};FOLK.forEach(function(f){if(f.id!==id&&m[f.id])held[m[f.id]]=1});w=seats.filter(function(s){return !s.who&&!held[s.name]})[0]||seats.filter(function(s){return !s.who})[0]}
   if(w&&m[id]!==w.name){m[id]=w.name;keep(DESKS,m)}return w||null}
+// a card desk with no one at it (its worker sits at another card): the free desk nearest that worker, so the two read as one
+function nextTo(f){var o=f.owner&&P[f.owner],m=o&&o.spot&&o.spot.desk&&o.spot.p;if(!m)return null;var me=P[f.id],best=null,bd=1e9;
+  seats.forEach(function(s){if(s.who&&s.who!==f.id||s===o.spot)return;var d=Math.hypot(s.p[0]-m[0],s.p[1]-m[1]);if(me&&me.spot===s)d-=.01;if(d<bd){bd=d;best=s}});return best}
+// where a card desk goes: with the branch boxes on, its place in their order (beside its worker's, in the same box); else the
+// free desk nearest its worker. While the worker is away from its desk (an errand, on the way) it stays where it is
+function cardHome(f,q){var o=f.owner&&P[f.owner];if(q&&q.spot&&o&&!o.spot)return q.spot;return window.Branch3D&&Branch3D.on()?deskFor(f.id):nextTo(f)||deskFor(f.id)}
+// a desk someone else has: a person takes it from a card desk (that card goes to the list until a desk is free), else another free desk
+function freeDesk(f,s){if(!s||!s.who||s.who===f.id)return s;var o=P[s.who];if(!f.card&&o&&o.card&&!o.walk){drop(o);return s}return seats.filter(function(x){return !x.who})[0]||null}
 function settle(){if(!J||!ON||!INSIDE)return;var now=Date.now(),here={};MORE={desk:[],sofa:[]};
-  FOLK.forEach(function(f){var q=P[f.id];here[f.id]=1;
+  FOLK.filter(function(f){return !f.card}).concat(FOLK.filter(function(f){return f.card})).forEach(function(f){var q=P[f.id];here[f.id]=1;
     if(q&&q.fx)return;if(q&&q.look!==f.look){drop(q);q=null}
-    if(!q){var home=f.st==="rest"?sofas.filter(function(s){return !s.who})[0]:deskFor(f.id);if(!home){MORE[f.st==="rest"?"sofa":"desk"].push(f);return}
-      if(home.spare)spare(home,true);q=person(f.id,f.look);q.st=f.st;q.at0=now;q.info=f;
-      if(FIRST||RM.matches||away())take(q,home);else{q.p=[DOOR.q[0],DOOR.q[1],0];home.who=f.id;q.back=true;go(q,home,function(){q.back=false})}}
+    if(!q){var home=f.st==="rest"?sofas.filter(function(s){return !s.who})[0]:freeDesk(f,f.card?cardHome(f):deskFor(f.id));
+      if(!home&&!f.card&&f.st!=="rest"){var cq=Object.keys(P).map(function(k){return P[k]}).filter(function(o){return o.card&&o.spot&&!o.walk}).pop();if(cq){home=cq.spot;drop(cq)}}
+      if(!home){MORE[f.st==="rest"?"sofa":"desk"].push(f);return}
+      if(home.spare)spare(home,true);q=person(f.id,f.look);q.st=f.st;q.at0=now;q.info=f;if(f.card){q.card=true;q.el.classList.add("c3")}
+      if(FIRST||RM.matches||away()||f.card)take(q,home);else{q.p=[DOOR.q[0],DOOR.q[1],0];home.who=f.id;q.back=true;go(q,home,function(){q.back=false})}}
     q.info=f;if(q.st!==f.st){q.st=f.st;q.at0=now}
     if(q.walk||q.busy||q.hold)return;
-    if(q.spot){var n=null;if(!q.spot.desk&&q.st!=="rest"&&(q.st==="hand"||now-q.at0>=SIT)){n=deskFor(q.id);if(n&&n.spare)spare(n,true)}
+    if(f.card){var cb=cardHome(f,q);if(cb&&cb!==q.spot&&(!cb.who||cb.who===q.id)){if(cb.spare)spare(cb,true);take(q,cb)}return}
+    if(q.spot){var n=null;if(!q.spot.desk&&q.st!=="rest"&&(q.st==="hand"||now-q.at0>=SIT)){n=freeDesk(f,deskFor(q.id));if(n&&n.spare)spare(n,true)}
       else if(q.spot.desk&&q.st==="rest"&&now-q.at0>=LEAVE)n=sofas.filter(function(s){return !s.who})[0];
+      if(!n&&q.spot.desk&&window.Branch3D&&Branch3D.on()){var b=deskFor(q.id);if(b&&b!==q.spot&&freeDesk(f,b)===b){if(b.spare)spare(b,true);go(q,b);return}}
       if(n){go(q,n);return}var ps=seated(q);if(ps!==q.ps){q.ps=ps;q.f=0;q.n=0;stand(q,q.p,q.spot.name)}}});
   Object.keys(P).forEach(function(id){var q=P[id];if(id==="lead"||id==="boss"||here[id]||q.gone||q.fx)return;q.gone=true;q.hold=false;q.tag.hidden=true;if(q.walk||!q.spot||RM.matches){drop(q);return}go(q,null,function(){slide(q)},DOOR)});
   seats.forEach(function(s){if(s.spare)spare(s,!!s.who)});FIRST=false;errand();label()}
@@ -248,7 +272,7 @@ function spare(s,on){var n=/\d+/.exec(s.name)[0],i=BASE.querySelector('[data-s="
 var SPARE={};
 
 /* ---------- a word carried on foot: to the other one's place and back ---------- */
-function who(no){return FOLK.filter(function(f){return f.nos.indexOf(+no)>=0}).map(function(f){return P[f.id]})[0]||null}
+function who(no){return FOLK.filter(function(f){return !f.card&&f.nos.indexOf(+no)>=0}).map(function(f){return P[f.id]})[0]||null}
 function mail(dir,no){if(!ON||!J||RM.matches||away()||!INSIDE)return;var w=who(no),L=seen(P.lead),a,b;
   if(/^팀장 → 팀원/.test(dir)){a=L;b=w}else if(/^팀원 → 팀장/.test(dir)){a=w;b=L}else if(/^팀원 → 사용자/.test(dir)){a=w||L;b=P.boss}else if(/→ 사용자/.test(dir)){a=L;b=P.boss}
   if(!a||!b||a===b||ERRAND.some(function(e){return e.a===a.id&&e.b===b.id}))return;ERRAND.push({a:a.id,b:b.id});if(ERRAND.length>3)ERRAND.shift();errand()}
@@ -257,27 +281,37 @@ function errand(){ERRAND=ERRAND.filter(function(e){var q=P[e.a],t=P[e.b];if(!q||
     go(q,null,function(){q.last="";setTimeout(function(){if(P[q.id]!==q)return;q.paper=false;q.last="";if(P[t.id]===t&&t.at)hand3(q.at,t.at)},500);setTimeout(function(){if(!P[q.id])return;go(q,home,function(){q.back=false;q.busy=false;if(q.want)play(q.id,q.want);settle()})},1300)},on);if(home!==lead)home.who=q.id;return false})}
 
 /* ---------- name cards ---------- */
-function put(b,cls,html,aria){if(b._h!==html){b._h=html;b.innerHTML=html;b._w=0}["work","ask","rest","sel","sys","rdy"].forEach(function(c){b.classList.toggle(c,(" "+cls+" ").indexOf(" "+c+" ")>=0)});if(b.getAttribute("aria-label")!==aria)b.setAttribute("aria-label",aria)}
+function put(b,cls,html,aria){if(b._h!==html){b._h=html;b.innerHTML=html;b._w=0}["work","ask","rest","sel","sys","rdy","sl","c3"].forEach(function(c){b.classList.toggle(c,(" "+cls+" ").indexOf(" "+c+" ")>=0)});if(b.getAttribute("aria-label")!==aria)b.setAttribute("aria-label",aria)}
 var MK={own:"!",ready:"✓"};
+// the running helpers of someone, in the name card: what each does now, one row each; more than two, or a room drawn small, are one count (the card beside it names them all)
+function helpRows(hs){if(!hs.length)return "";return '<span class="h hc'+(hs.length>2?" on":"")+'"><b>조수</b> '+hs.length+'명 일하는 중</span>'+(hs.length>2?[]:hs).map(function(h){return '<span class="h"><b>조수</b> '+esc(cut(h.now||h.t,34))+'</span>'}).join("")}
+function helpAria(hs){return hs.map(function(h){return " · 조수 "+h.t+(h.now?" "+h.now:"")}).join("")}
 function card(name,n,job,m){return '<span class="n"><i></i><b>'+esc(name)+'</b>'+(n?'<em>'+(+n)+'</em>':'')+(m&&MK[m[1]]?'<em class="'+m[1]+'">'+MK[m[1]]+'</em>':'')+'</span>'+(job?'<span class="j">'+(m&&m[1]==="bad"?'<u>'+esc(m[0])+'</u> ':'')+esc(job)+'</span>':'')}
+// a card's name card (card 209): number · short name · step on one line; under it, only for a member at work, what it does now
+function stepCard(f,job){var d=f.d,w=BoardKinds.stageWord(d);return '<span class="n"><i></i><b>'+esc(d.no+" "+BoardKinds.shortName(d.it))+'</b><s class="sw '+w[1]+'">'+esc(w[0])+'</s>'+(f.ask?'<em>'+(+f.ask)+'</em>':'')+(f.mark&&f.mark[1]==="own"?'<em class="own">!</em>':'')+'</span>'+(job?'<span class="j">'+esc(job)+'</span>':'')}
+function stepAria(f,job){var d=f.d;return d.no+"번 "+O.clean(d.it.title)+" · "+BoardKinds.stageWord(d)[0]+(f.card?" · "+(f.name?f.name+"이 맡은 다른 카드":"맡은 팀원 없음"):" · "+f.name)+(job?" · 지금 "+job:"")+(f.ask?" · 정할 것 "+f.ask:"")}
 function fixed(id,pt,side){var b=TAGS.querySelector('[data-id="'+id+'"]');if(!b){b=el("button","t3",TAGS);b.type="button";b.dataset.id=id;var p=pc(at(pt[0],pt[1],pt[2]));b.style.left=p[0];b.style.top=p[1];if(side)b.classList.add(side==="오른쪽"?"to-r":"to-l")}return b}
 // the talk that is open: the board's chat, or this page's own panel
 function on3(no){var o=O.opened();return !!no&&(no===SEL||!!o&&o.t==="desk"&&+o.id===no)}
-function label(){var op=O.opened()||{};FOLK.forEach(function(f){var q=P[f.id];if(!q)return;kids(q,f.kids);var sel=f.nos.some(on3)||!!f.sid&&SEL==="s:"+f.sid,tail=f.hs?" · 조수 "+f.hs:"",rdy=f.mark&&f.mark[1]==="ready"&&f.st==="rest",job=!q.spot?"":rdy?f.mark[0]:q.st==="rest"&&!q.spot.desk?"":cut(f.job,f.mark&&f.mark[1]==="bad"?13:20);
-    put(q.tag,(f.st==="hand"?"ask":f.st)+(sel?" sel":"")+(rdy?" rdy":""),card(f.name+(f.hs>2?tail:""),f.ask,job,q.spot?f.mark:null),f.name+" · "+WORD[f.st]+(f.job?" · "+f.job:"")+(f.mark?" · "+f.mark[0]:"")+(f.ask?" · 정할 것 "+f.ask:"")+tail);q.el.classList.toggle("sel",!!sel)});
-  var my=O.mine().filter(function(it){return O.inIg(it.no)}).length,L=O.lead(),hp=O.helpers().filter(function(h){return h.run}).length,b=P.boss,l=P.lead;
-  my+=O.pages?O.pages().length:0;bossPaper(my);
+function label(){var op=O.opened()||{};FOLK.forEach(function(f){var q=P[f.id];if(!q)return;kids(q,f.kids);var sel=(f.d?[f.no]:f.nos).some(on3)||!!f.sid&&SEL==="s:"+f.sid,rdy=f.mark&&f.mark[1]==="ready"&&f.st==="rest",job=!q.spot?"":rdy?f.mark[0]:q.st==="rest"&&!q.spot.desk?"":cut(f.job,f.mark&&f.mark[1]==="bad"?13:20);
+    if(f.d){var nw=q.spot&&q.spot.desk&&f.st==="work"&&f.now?cut(f.now,16):"";put(q.tag,"sl "+(f.card?"c3 rest":f.st==="hand"?"ask":f.st)+(sel?" sel":""),stepCard(f,nw)+(q.spot&&!f.card?helpRows(f.hs):""),stepAria(f,nw)+helpAria(f.hs));q.el.classList.toggle("sel",!!sel);return}
+    put(q.tag,(f.st==="hand"?"ask":f.st)+(sel?" sel":"")+(rdy?" rdy":""),card(f.name,f.ask,job,q.spot?f.mark:null)+(q.spot?helpRows(f.hs):""),f.name+" · "+WORD[f.st]+(f.job?" · "+f.job:"")+(f.mark?" · "+f.mark[0]:"")+(f.ask?" · 정할 것 "+f.ask:"")+helpAria(f.hs));q.el.classList.toggle("sel",!!sel)});
+  // the 사장 counts what the 2D desk counts: each question (a card of the person's turn without one counts one) and each decision page
+  var my=O.mine().filter(function(it){return O.inIg(it.no)}).reduce(function(n,it){return n+Math.max(1,BoardKinds.askCount(it))},0)+(O.pages?O.pages().length:0),L=O.lead(),hp=O.helpers().filter(function(h){return h.run}),b=P.boss,l=P.lead;
+  bossPaper(my);
   if(b)put(b.tag,(my?"ask":"rest")+(O.bossOn&&O.bossOn()?" sel":""),card("사장",my,""),"사장 자리 · 결정함 · "+(my?"정할 것 "+my:"정할 것 없음"));
   var mg=O.igMgr(),mt=mg&&BoardSessTitle(mg.s)||"관리 세션";
   if(l&&!l.el.hidden&&mg){kids(l,[]);l.st=mg.s.state==="working"?"work":"rest";var msel=op.t==="lead"||!!mg.s.sid&&SEL==="s:"+mg.s.sid;put(l.tag,l.st+(msel?" sel":""),card(mt,0,""),mt+" 자리 · 관리 세션 · "+(l.st==="work"?"일하는 중":"쉬는 중")+(mg.s.sid?" · 대화 열기":""));if(l.spot&&!l.walk&&!l.fx){var ps=seated(l);if(ps!==l.ps){l.ps=ps;l.f=0}}}
-  else if(l&&!l.el.hidden){kids(l,helpersOf(O.leadGuests(),O.helpers().filter(function(h){return h.run}),"lead"));l.st=L.on?"work":"rest";put(l.tag,l.st+(O.leadSel()||op.t==="lead"?" sel":""),card("팀장"+(hp?" · 조수 "+hp:""),0,L.on&&l.spot?cut(L.say,20):""),"팀장 자리 · "+(L.on?L.say||"일하는 중":"쉬는 중"));if(l.spot&&!l.walk&&!l.fx){var ps=seated(l);if(ps!==l.ps){l.ps=ps;l.f=0}}}
+  else if(l&&!l.el.hidden){kids(l,helpersOf(O.leadGuests(),hp,"lead"));l.st=L.on?"work":"rest";put(l.tag,l.st+(O.leadSel()||op.t==="lead"?" sel":""),card("팀장",0,L.on&&l.spot?cut(L.say,20):"")+(l.spot?helpRows(hp):""),"팀장 자리 · "+(L.on?L.say||"일하는 중":"쉬는 중")+helpAria(hp));if(l.spot&&!l.walk&&!l.fx){var ps=seated(l);if(ps!==l.ps){l.ps=ps;l.f=0}}}
   var rd=O.READ(),nw=O.outs().filter(function(o){return !rd[o.href]&&O.inIg(o.no)}).length,F={};J["자리"].forEach(function(s){if(s["이름표"])F[s["이름"]]=s});
-  cabPaper(nw);put(fixed("cab",F["서류함"]["이름표"],F["서류함"]["이름표쪽"]),"sys"+(O.cabOn&&O.cabOn()?" sel":""),card("서류함",0,"").replace("</b>","</b>"+(nw?'<em class="nw">안 본 것 '+nw+'</em>':"")),"서류함"+(nw?" · 안 본 것 "+nw:""));
+  // the 서류함 (config "cabinet": false leaves it out: no lid, no sheets, no tag)
+  if(O.cabinetOn()&&F["서류함"]){cabPaper(nw);put(fixed("cab",F["서류함"]["이름표"],F["서류함"]["이름표쪽"]),"sys"+(O.cabOn&&O.cabOn()?" sel":""),card("서류함",0,"").replace("</b>","</b>"+(nw?'<em class="nw">안 본 것 '+nw+'</em>':"")),"서류함"+(nw?" · 안 본 것 "+nw:""))}
+  else{cabPaper(0);var ct=TAGS.querySelector('[data-id="cab"]');if(ct)ct.remove()}
   var ms=O.machines().length+FOLK.reduce(function(n,f){return n+f.ms},0),pipe=(O.live().pipes||[])[0],sv=fixed("server",F["서버"]["이름표"],F["서버"]["이름표쪽"]);srvLights(ms,!!pipe);
   put(sv,pipe?"work sys":"sys",card(pipe?"배포 #"+pipe.no:"서버",0,ms?"켜 둔 기계 "+ms:""),"서버"+(pipe?" · 배포 #"+pipe.no+" "+(pipe.name||""):"")+(ms?" · 켜 둔 기계 "+ms:""));
   // more people than places: one card that opens the list
-  [["desk","moreDesk",[14,2.9,0]],["sofa","moreSofa",[14,12.4,0]]].forEach(function(m){var n=MORE[m[0]].length,c=TAGS.querySelector('[data-id="'+m[1]+'"]');if(!n){if(c)c.remove();return}put(fixed(m[1],m[2]),"sys",card("외 "+n+"명",0,""),"외 "+n+"명 · 목록 보기")});
-  tight();lift();foot();if(POP)popup();if(CID)fill()}
+  [["desk","moreDesk",[14,2.9,0]],["sofa","moreSofa",[14,12.4,0]]].forEach(function(m){var n=MORE[m[0]].length,c=TAGS.querySelector('[data-id="'+m[1]+'"]');if(!n){if(c)c.remove();return}var w=MORE[m[0]].every(function(f){return f.d})?"장":"명";put(fixed(m[1],m[2]),"sys",card("외 "+n+w,0,""),"외 "+n+w+" · 목록 보기")});
+  tight();lift();foot();todo();if(POP)popup();if(CID)fill();if(window.Branch3D)Branch3D.label()}
 // a job that took two lines leaves the card as wide as its limit: narrow it to the words
 function tight(){[].forEach.call(TAGS.children,function(b){b._w=0});[].forEach.call(TAGS.querySelectorAll(".j"),function(j){var k=j.textContent+W.classList.contains("tight");if(j._k===k)return;j._k=k;j.style.width="";if(W.classList.contains("tight"))return;var r=document.createRange();r.selectNodeContents(j);var q=r.getBoundingClientRect(),z=G||1;if(q.height/z>20)j.style.width=Math.ceil(q.width/z)+1+"px"})}
 
@@ -286,7 +320,7 @@ function tight(){[].forEach.call(TAGS.children,function(b){b._w=0});[].forEach.c
    since the room is all around. It opens on pointing at a penguin or its name and on reaching the name by keyboard. */
 var CID="",CT=0,CIN=false;
 function cell2(c,q){return c.querySelector(q)}
-function fill(){var q=P[CID],x=q&&q.info&&q.info.x,h=CID==="server"?machineCard():O.seatHtml(CID,x);if(!q&&!/^(cab|server)$/.test(CID)||q&&!q.info&&!/^(lead|boss)$/.test(CID)||!h){shut();return}
+function fill(){var q=P[CID],x=q&&q.info&&q.info.x,h=CID==="server"?machineCard():O.seatHtml(CID,x);if(h&&window.Branch3D)h+=Branch3D.key(CID);if(!q&&!/^(cab|server)$/.test(CID)||q&&!q.info&&!/^(lead|boss)$/.test(CID)||!h){shut();return}
   if(CARD._h!==h){CARD._h=h;var t=document.createElement("template"),f=CARD.querySelector(":focus"),fk=f&&(f.dataset.fx||f.dataset.job||f.dataset.desk);t.innerHTML=h;var c=t.content,box=el("div"),seat=cell2(c,".seat"),top=el("div","ct",box),name=q&&q.info?q.info.name:"";
     if(seat){[].slice.call(seat.children).forEach(function(e){if(e.tagName==="svg"||/^ig(ml|mh|tag)\b/.test(e.className))e.remove()});
       var pl=cell2(seat,".plate"),bd=cell2(seat,".igbadge"),fx=cell2(c,".hbtns"),bub=cell2(c,".bub"),jobs=cell2(c,".jobs"),kd=cell2(c,".kids");
@@ -298,9 +332,9 @@ function fill(){var q=P[CID],x=q&&q.info&&q.info.x,h=CID==="server"?machineCard(
       if(kd)box.appendChild(kd);
       var own=cell2(box,".jobs .who");if(name&&!pl&&own){top.insertBefore(Object.assign(el("b","cn"),{textContent:name}),top.firstChild);if(own.textContent===name)own.remove()}}
     else box.appendChild(c);
-    CARD.textContent="";while(box.firstChild)CARD.appendChild(box.firstChild);if(!top.childNodes.length)top.remove();CARD.setAttribute("aria-label",(name||{lead:"팀장",boss:"사장",cab:"서류함",server:"서버"}[CID]||"")+" 카드");if(fk){var n=[].filter.call(CARD.querySelectorAll("button"),function(b){return (b.dataset.fx||b.dataset.job||b.dataset.desk)===fk})[0];if(n)n.focus()}}
+    CARD.textContent="";while(box.firstChild)CARD.appendChild(box.firstChild);if(window.Branch3D)Branch3D.more(CARD,CID);if(!top.childNodes.length)top.remove();CARD.setAttribute("aria-label",(name||{lead:"팀장",boss:"사장",cab:"서류함",server:"서버"}[CID]||"")+" 카드");if(fk){var n=[].filter.call(CARD.querySelectorAll("button"),function(b){return (b.dataset.fx||b.dataset.job||b.dataset.desk)===fk})[0];if(n)n.focus()}}
   spot3()}
-// the server cabinet: what was left on, and by whom
+// the server: what was left on, and by whom
 function machineCard(){var l=[];O.machines().forEach(function(m){l.push(["팀장",m])});FOLK.forEach(function(f){(f.mn||[]).forEach(function(m){l.push([f.name,m])})});var ps=O.live().pipes||[];
   return ps.map(function(p){return '<div class="cr"><b>배포 #'+(+p.no)+'</b><span>'+esc(p.name||"")+'</span></div>'}).join("")+l.map(function(x){return '<div class="cr"><b>'+esc(x[1].t)+'</b><span>'+esc(x[0]+" · "+O.onFor(x[1]))+'</span></div>'}).join("")||'<div class="cr"><span>켜 둔 기계 없음</span></div>'}
 function box3(e){var r=e.getBoundingClientRect(),v=ROOT.getBoundingClientRect();return {l:r.left-v.left,t:r.top-v.top,r:r.right-v.left,b:r.bottom-v.top}}
@@ -309,7 +343,7 @@ function over(a,b){return Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.m
 function spot3(){var t=TAGS.querySelector('[data-id="'+CSS.escape(CID)+'"]'),q=P[CID];if(!t||t.hidden)return shut();var a=box3(t);
   if(q){var h=box3(q.el),w=h.r-h.l;a={l:Math.min(a.l,h.l+w*.27),r:Math.max(a.r,h.l+w*.73),t:a.t,b:Math.max(a.b,h.t+w*.78)}}
   var W0=CARD.offsetWidth,H0=CARD.offsetHeight,VR=ROOT.clientWidth,VB=ROOT.clientHeight,my=(a.t+a.b)/2-H0/2,mx=(a.l+a.r)/2-W0/2,clampX=function(x){return Math.max(8,Math.min(VR-W0-8,x))},clampY=function(y){return Math.max(8,Math.min(VB-H0-8,y))};
-  var rest=[].filter.call(TAGS.children,function(b){return b!==t&&!b.hidden}).map(box3).concat([].filter.call(CVW.querySelectorAll(".zb"),function(e){return e.offsetWidth}).map(function(e){var b=box3(e);b.k=6;return b})),best=null;
+  var rest=[].filter.call(TAGS.children,function(b){return b!==t&&!b.hidden}).map(box3).concat([].filter.call(CVW.querySelectorAll(".todo,.zb"),function(e){return e.offsetWidth}).map(function(e){var b=box3(e);b.k=6;return b})),best=null;
   [[a.r+6,my],[a.l-W0-6,my],[mx,a.b+6],[mx,a.t-H0-6],[a.r+6,a.t],[a.l-W0-6,a.t],[a.r+6,a.b-H0],[a.l-W0-6,a.b-H0]].forEach(function(p,i){var c={l:clampX(p[0]),t:clampY(p[1])};c.r=c.l+W0;c.b=c.t+H0;var bad=over(c,a)*30+rest.reduce(function(n,b){return n+over(c,b)*(b.k||1)},0)+i*40;if(!best||bad<best.bad)best={bad:bad,c:c}});
   CARD.style.left=Math.round(best.c.l)+"px";CARD.style.top=Math.round(best.c.t)+"px";ties();side3()}
 function open3(id){clearTimeout(CT);if(CID===id)return;if(CID)lit(CID,false);CID=id;CARD._h="";CARD.hidden=false;lit(id,true);fill();ready3(P[id])}
@@ -320,7 +354,7 @@ function point(id){clearTimeout(CT);if(id===CID)return;CT=setTimeout(function(){
 function leave(){clearTimeout(CT);if(CID)CT=setTimeout(function(){if(!CARD.contains(document.activeElement)&&!(TAGS.contains(document.activeElement)&&document.activeElement.matches(":focus-visible")&&document.activeElement.dataset.id===CID))shut()},320)}
 CARD.addEventListener("mouseenter",function(){clearTimeout(CT)});CARD.addEventListener("mouseleave",leave);
 CARD.addEventListener("click",function(e){var t=TAGS.querySelector('[data-id="'+CSS.escape(CID)+'"]'),b=e.target.closest("button");if(!b)return;e.stopPropagation();
-  if(b.dataset.fx){play(CID,b.dataset.fx);return}var s=b.dataset;O.openPanel(s.sess?{t:"sess",id:s.sess}:s.lead?{t:"lead",id:0}:s.tray?{t:"tray",id:0}:s.cab?{t:"cab",id:0}:{t:"desk",id:s.job||s.desk},t);shut()});
+  if(b.dataset.fx){play(CID,b.dataset.fx);return}var s=b.dataset;O.openPanel(s.helper?{t:"helper",id:s.helper,of:s.of}:s.sess?{t:"sess",id:s.sess}:s.lead?{t:"lead",id:0}:s.tray?{t:"tray",id:0}:s.cab?{t:"cab",id:0}:{t:"desk",id:s.job||s.desk},t);shut()});
 // the keyboard goes from a name into its card and back to the names
 ROOT.addEventListener("keydown",function(e){if(!CID)return;var t=TAGS.querySelector('[data-id="'+CSS.escape(CID)+'"]'),bs=[].filter.call(CARD.querySelectorAll("button"),function(b){return b.offsetWidth}),i=bs.indexOf(document.activeElement);
   if(e.key==="Escape"){e.stopPropagation();if(i>=0)t.focus();shut();return}
@@ -334,7 +368,7 @@ CARD.addEventListener("focusout",function(){setTimeout(function(){if(CID&&!CARD.
 var FX=null,FXL=el("canvas","o3z",W),SAY=el("div","o3say",W),FXW=3,FXH=4.4,FXY=2.9; // the canvas around the seat, in metres; the seat's own height in it
 FXL.hidden=true;SAY.hidden=true;SAY.setAttribute("aria-hidden","true");
 function spotOf(q){return q.spot.desk?"desk":q.spot.side==="-y"?"resty":"rest"+q.spot.side} // no back-view strip: a sofa that looks away plays the "y" one
-function canPlay(q){return !!q&&q.look!=="boss"&&!document.body.classList.contains("noplay")}
+function canPlay(q){return !!q&&!q.card&&q.look!=="boss"&&!document.body.classList.contains("noplay")}
 function ready3(q){if(canPlay(q)&&q.spot){Play3D.need("hit",q.look,spotOf(q)).catch(function(){});Play3D.need("joy",q.look,spotOf(q)).catch(function(){})}}
 function play(id,kind){var q=P[id];if(FX||!canPlay(q))return;if(q.walk||q.hold||q.busy||!q.spot){q.want=kind;return}q.want="";
   FX={q:q,kind:kind};q.fx=true;var f=FX,place=spotOf(q);
@@ -369,8 +403,8 @@ function hand3(a,b){if(!ON||RM.matches||away())return;var e=el("i","o3sh",W);e.i
 function sheet3(no){if(!ON||!J||RM.matches||away()||!INSIDE)return;var q=who(no)||seen(P.lead),c=TAGS.querySelector('[data-id="cab"]');if(!q||!c)return;var e=el("i","o3sh",W),a=q.at,b=[parseFloat(c.style.left)/100*FRAME.w,parseFloat(c.style.top)/100*FRAME.h+.6],mx=(a[0]+b[0])/2,my=Math.min(a[1],b[1])-1.4,k=[];
   for(var i=0;i<=20;i++){var t=i/20,u=1-t;k.push({left:(u*u*a[0]+2*u*t*mx+t*t*b[0])/FRAME.w*100+"%",top:(u*u*a[1]+2*u*t*my+t*t*b[1])/FRAME.h*100+"%",opacity:i===20?0:1})}e.innerHTML=SHEET;
   e.animate(k,{duration:1500,easing:"ease-in-out"}).onfinish=function(){e.remove()}}
-var SHEET='<svg viewBox="0 0 24 28" width="22" height="26"><path d="M3 2 L16 2 L21 7 L21 26 L3 26 Z" fill="#fff" stroke="#7b8794" stroke-width="1.3" stroke-linejoin="round"/><path d="M7 12 H17 M7 16 H17 M7 20 H13" stroke="#9aa5b1" stroke-width="1.4"/></svg>';
 var LITE="";function lite(no){if(LITE&&LITE!==CID)lit(LITE,false);var q=ON&&no&&who(no);LITE=q?q.id:"";if(q)lit(q.id,true)}
+var SHEET='<svg viewBox="0 0 24 28" width="22" height="26"><path d="M3 2 L16 2 L21 7 L21 26 L3 26 Z" fill="#fff" stroke="#7b8794" stroke-width="1.3" stroke-linejoin="round"/><path d="M7 12 H17 M7 16 H17 M7 20 H13" stroke="#9aa5b1" stroke-width="1.4"/></svg>';
 
 /* lines from someone to the ones they wait for (status.json "after"): shown for the one pointed at and for the open talk */
 var LINES=document.createElementNS("http://www.w3.org/2000/svg","svg");LINES.setAttribute("class","o3x");LINES.setAttribute("aria-hidden","true");W.insertBefore(LINES,TAGS);
@@ -400,7 +434,7 @@ function popup(){var h="",R=O.rooms(),home=O.homeProject(),ps=[];
       var on=function(x){return /^(working|waiting|blocked)$/.test(x.state)},busy=occ.filter(function(r){return r.sessions.some(on)}).length;
       return head3(p||"이름 없는 프로젝트",[busy?"일하는 중 "+busy:"",occ.length-busy?"쉬는 중 "+(occ.length-busy):"",em?"빈방 "+em:""].filter(Boolean).join(" · "))+occ.map(function(r){var w=r.sessions.filter(function(x){return /^(working|waiting|blocked)$/.test(x.state)}).pop(),x=w||r.sessions[r.sessions.length-1],t=O.clean(x.title||"");
         return row3(O.roomLabel(r),"사장이 연 세션 · "+(!w?"쉬는 중":w.state==="working"?"일하는 중":"답 기다림")+(t&&t!==O.roomLabel(r)?" · "+t:"")+r.sessions.filter(function(y){return y!==x&&on(y)}).map(function(y){return " · 같은 방의 다른 세션 "+O.sessWord(y)}).join(""),null,O.roomTip(r))}).join("")}).join("")}
-  else if(MORE[POP]&&MORE[POP].length)h=head3("외 "+MORE[POP].length+"명")+MORE[POP].map(function(f){return row3(f.name,WORD[f.st]+(f.job?" · "+f.job:""),f.key)}).join("");
+  else if(MORE[POP]&&MORE[POP].length)h=head3("외 "+MORE[POP].length+(MORE[POP].every(function(f){return f.d})?"장":"명"))+MORE[POP].map(function(f){return f.d?row3(f.d.no+" "+BoardKinds.shortName(f.d.it),BoardKinds.stageWord(f.d)[0]+(f.name?" · "+f.name:"")+(f.now?" · "+f.now:""),f.key):row3(f.name,(WORD[f.st]||"")+(f.job?" · "+f.job:""),f.key)}).join("");
   if(!h){POP="";POPUP.hidden=true;return}POPUP.hidden=false;if(POPUP._h!==h){POPUP._h=h;POPUP.innerHTML=h}}
 function pop(k,from){POP=POP===k?"":k;if(!POP)POPUP.hidden=true;popup();foot();if(POP){POPUP.tabIndex=-1;POPUP.focus()}else if(from)from.focus()}
 
@@ -409,10 +443,12 @@ function param(k){var q=location.search;try{if(parent!==window&&!new RegExp("[?&
 function mins(s,d){var m=/^(\d+):(\d+)$/.exec(s||"");return m?+m[1]*60+ +m[2]:d}
 function hour(){if(document.documentElement.getAttribute("data-theme")==="dark")return "night";var d=new Date(),i=window.BoardSky&&BoardSky.info()||{},m=mins(param("sky"),d.getHours()*60+d.getMinutes()),r=mins(i.rise,390),s=mins(i.set,1110);
   return m<r-40||m>=s+40?"night":m<r+80?"dawn":m>=s-80?"dusk":"day"}
-function clock(){var t=hour(),big=S*(window.devicePixelRatio||1)>80?"@2x":"";if(t===TIME&&big===TIER)return;var time=t!==TIME;TIME=t;TIER=big;ROOT.dataset.time=t;
-  var i=new Image(),old=BASE.querySelector(".o3g.on");i.className="o3g";area(i,WIDE);i.alt="";i.draggable=false;WAIT.textContent=old?"":"사무실을 여는 중";i.onload=function(){if(TIME!==t||TIER!==big)return;WAIT.textContent="";BASE.insertBefore(i,BASE.querySelector(".o3s"));i.getBoundingClientRect();i.classList.add("on");
-      var gone=[].filter.call(BASE.querySelectorAll(".o3g"),function(x){return x!==i});setTimeout(function(){gone.forEach(function(x){x.remove()})},time?900:0);seats.forEach(function(s){if(s.spare&&s.who)spare(s,true)})};
-  i.onerror=function(){WAIT.textContent="사무실 그림을 받지 못했습니다. 새로 고쳐 주세요.";TIME=""};i.src=ART+"room-"+t+big+".webp";vtime();if(time)isle();
+// CABV: the pictures drawn with the 서류함 or without (config "cabinet"; known only once live.json is in)
+var CABV=null;
+function clock(){var t=hour(),big=S*(window.devicePixelRatio||1)>80?"@2x":"",cv=O.cabinetOn();if(t===TIME&&big===TIER&&cv===CABV)return;var time=t!==TIME;TIME=t;TIER=big;CABV=cv;ROOT.dataset.time=t;
+  var i=new Image(),old=BASE.querySelector(".o3g.on");i.className="o3g";area(i,WIDE);i.alt="";i.draggable=false;WAIT.textContent=old?"":"사무실을 여는 중";i.onload=function(){if(TIME!==t||TIER!==big||CABV!==cv)return;WAIT.textContent="";BASE.insertBefore(i,BASE.querySelector(".o3s"));i.getBoundingClientRect();i.classList.add("on");
+      var gone=[].filter.call(BASE.querySelectorAll(".o3g"),function(x){return x!==i});setTimeout(function(){gone.forEach(function(x){x.remove()})},time?900:0);seats.forEach(function(s){if(s.spare&&s.who)spare(s,true)});if(window.Branch3D)Branch3D.room(i)};
+  i.onerror=function(){WAIT.textContent="사무실 그림을 받지 못했습니다. 새로 고쳐 주세요.";TIME=""};i.src=ART+"room-"+t+(cv?"":"-nocab")+big+".webp";vtime();if(time)isle();
   Object.keys(IMG).forEach(function(k){if(k!=="front"&&/@2x$/.test(k)!==!!big&&!/@2x$/.test(k)===!!big)IMG[k].old=1});for(var id in P){P[id].last="";img(P[id].look)}
   if(big)Object.keys(IMG).forEach(function(k){if(IMG[k].old&&k!=="front")setTimeout(function(){if(TIER===big)delete IMG[k]},5000)})}
 
@@ -441,7 +477,10 @@ function minS(){return Math.min(Math.max(VW/WIDE.w,VH/WIDE.h),fitS())}
 function hold(){S=Math.max(minS(),Math.min(PX*2,S));X=edge(X,WIDE.x*S,WIDE.w*S,VW);Y=edge(Y,WIDE.y*S,WIDE.h*S,VH)}
 function edge(p,a,l,v){return l<=v?(v-l)/2-a:Math.max(v-l-a,Math.min(-a,p))}
 function move(){hold();G=S/S0;W.style.transform="translate3d("+X.toFixed(2)+"px,"+Y.toFixed(2)+"px,0)"+(G!==1?" scale("+G.toFixed(5)+")":"");if(G!==1)W.style.setProperty("--g",(1/G).toFixed(5));W.classList.add("mv");glow();percent();shut();clearTimeout(T);T=setTimeout(rest,140)}
-function rest(){clearTimeout(T);if(!J)return;hold();X=Math.round(X);Y=Math.round(Y);S0=S;G=1;W.style.width=FRAME.w*S+"px";W.style.height=FRAME.h*S+"px";W.style.setProperty("--g",1);W.style.transform="translate("+X+"px,"+Y+"px)";W.classList.remove("mv");W.classList.toggle("tight",S<46);W.classList.toggle("near",S>=46&&S<52);W.classList.toggle("snug",S<60);tight();lift();percent();clock();glow();
+// 확인할 것 (one office only, office.js drawTodo) in the 3D view: two rows, the rest behind 「더 보기」; one button on a narrow screen
+function todo(){var t=document.getElementById("todo");if(!t||t.hidden)return;var n=t.querySelectorAll(".tr").length,b=t.querySelector(".o3m"),m=VW&&VW<=1100?0:2;t.classList.toggle("o3few",!m&&n>0);if(n<=m){if(b)b.remove();t.classList.remove("o3all");return}
+  if(!b){b=el("button","o3m",t);b.type="button";b.addEventListener("click",function(){t.classList.toggle("o3all");todo()})}var w=t.classList.contains("o3all")?"접기":m?"더 보기 "+(n-m):"보기";if(b.textContent!==w)b.textContent=w;b.setAttribute("aria-expanded",t.classList.contains("o3all"))}
+function rest(){clearTimeout(T);if(!J)return;hold();X=Math.round(X);Y=Math.round(Y);S0=S;G=1;W.style.width=FRAME.w*S+"px";W.style.height=FRAME.h*S+"px";W.style.setProperty("--g",1);W.style.transform="translate("+X+"px,"+Y+"px)";W.classList.remove("mv");todo();W.classList.toggle("tight",S<46);W.classList.toggle("near",S>=46&&S<52);W.classList.toggle("snug",S<60);tight();lift();percent();clock();glow();
   if(TOUCHED)keep(VIEW,{s:+(S/PX).toFixed(3),x:+((VW/2-X)/S).toFixed(3),y:+((VH/2-Y)/S).toFixed(3)})}
 function fit(){var r=room();S=fitS();X=VW/2-S*(r.x0+r.x1)/2;Y=VH/2-S*(r.y0+r.y1)/2;TOUCHED=false;try{localStorage.removeItem(VIEW)}catch(e){}rest()}
 function zoom(s,cx,cy){if(cx==null){cx=VW/2;cy=VH/2}s=Math.max(minS(),Math.min(PX*2,s));X=cx-(cx-X)*s/S;Y=cy-(cy-Y)*s/S;S=s;TOUCHED=true;move()}
@@ -459,7 +498,7 @@ VP.addEventListener("pointerdown",function(e){if(e.button!==0)return;drag={x:e.c
 VP.addEventListener("pointermove",function(e){if(!drag||e.pointerId!==drag.id)return;var dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(!drag.on){if(Math.abs(dx)<4&&Math.abs(dy)<4)return;drag.on=dragged=true;VP.classList.add("pan");try{VP.setPointerCapture(e.pointerId)}catch(x){}}X=drag.X+dx;Y=drag.Y+dy;TOUCHED=true;move()});
 ["pointerup","pointercancel","lostpointercapture"].forEach(function(n){VP.addEventListener(n,function(){if(drag&&drag.on)VP.classList.remove("pan");drag=null})});
 // 3D cards answer here; a press must not reach the 2D office's own page-wide clicks
-VP.addEventListener("click",function(e){if(dragged){dragged=false;e.preventDefault();e.stopPropagation();return}var t=e.target.closest("[data-id]");if(!t){shut();if(POP)pop(POP);return}if(!/^more|server/.test(t.dataset.id)&&e.detail)shut();var id=t.dataset.id,q=P[id],from=q?q.tag:t;
+VP.addEventListener("click",function(e){if(dragged){dragged=false;e.preventDefault();e.stopPropagation();return}if(window.Branch3D&&Branch3D.click(e)){shut();return}var t=e.target.closest("[data-id]");if(!t){shut();if(POP)pop(POP);return}if(t.dataset.helper){shut();O.openPanel({t:"helper",id:t.dataset.helper,of:t.dataset.of},P[t.dataset.id]&&P[t.dataset.id].tag);return}if(!/^more|server/.test(t.dataset.id)&&e.detail)shut();var id=t.dataset.id,q=P[id],from=q?q.tag:t;
   if(id==="boss")O.openPanel({t:"tray",id:0},from);else if(id==="lead"){var mg=O.igMgr();if(!mg)O.openPanel({t:"lead",id:0},from);else if(mg.s.sid)O.openPanel({t:"sess",id:mg.s.sid},from)}else if(id==="cab")O.openPanel({t:"cab",id:0},from);else if(id==="moreDesk")pop("desk",from);else if(id==="moreSofa")pop("sofa",from);else if(q&&q.info&&q.info.key)O.openPanel({t:"desk",id:q.info.key},from);else if(q&&q.info&&q.info.sid)O.openPanel({t:"sess",id:q.info.sid},from)});
 VP.addEventListener("mouseover",function(e){var t=e.target.closest("[data-id]");if(t&&!/^more/.test(t.dataset.id))point(t.dataset.id);else if(t||CID)leave()});VP.addEventListener("mouseout",function(e){if(!e.relatedTarget||!VP.contains(e.relatedTarget))leave()});
 TAGS.addEventListener("focusin",function(e){var t=e.target.closest(".t3");if(t&&t.matches(":focus-visible")&&!/^more/.test(t.dataset.id))open3(t.dataset.id)});
@@ -567,7 +606,7 @@ function show(on){keep(KEY,on?"3d":"2d");turn(on)}
 function turn(on){var was=ON;ON=on;seg.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",String((b.dataset.dim==="3d")===on))});CVW.classList.toggle("on3d",on);ROOT.hidden=!on;
   if(!on){glow();shut();over3();clearInterval(CLOCK);CLOCK=0;POP="";POPUP.hidden=true;CVW.classList.remove("o3out");if(was){O.repaint();O.igFocus()}return}if(!was)O.repaint();
   load().then(function(){if(!ON||!J)return;VW=VH=0;VK=null;size();clock();update();isle();if(!CLOCK)CLOCK=setInterval(tick,125)})}
-function update(){if(!ON||!J||!O.ready())return;percent();igloo();FOLK=folk();
+function update(){if(!ON||!J||!O.ready())return;if(TIME)clock();percent();igloo();FOLK=folk();
   if(!P.boss){var b=person("boss","boss");b.st="rest";take(b,boss);var l=person("lead","lead");l.st=O.lead().on?"work":"rest";take(l,lead);clock();img("boss");img("lead")}
   lead3();settle();village()}
 addEventListener("message",function(e){if(e.origin===location.origin&&e.data&&e.data.board==="sel"){SEL=e.data.open===false?-1:typeof e.data.no==="string"&&/^s:/.test(e.data.no)?e.data.no:+e.data.no||0;if(ON&&J){label();ties()}}});
@@ -575,4 +614,5 @@ addEventListener("boardtheme",function(){if(ON&&J)clock()});
 document.addEventListener("visibilitychange",function(){glow();if(ON&&J&&!document.hidden){clock();settle()}});
 if(typeof ResizeObserver==="function")new ResizeObserver(function(){size();vfit()}).observe(VP);else addEventListener("resize",function(){size();vfit()});
 var dim="";try{dim=localStorage.getItem(KEY)||""}catch(e){}turn(dim==="3d");
+window.Office3DIn={J:function(){return J},at:at,pc:pc,near:near,go:go,take:take,paint:paint,stand:stand,P:P,seats:function(){return seats},folk:function(){return FOLK},BASE:BASE,PEOPLE:PEOPLE,TAGS:TAGS,W:W,ROOT:ROOT,VP:VP,CARD:CARD,FRAME:FRAME,WIDE:WIDE,CELL:CELL,S:function(){return S},time:function(){return TIME},tier:function(){return TIER},RM:RM,settle:settle,spare:function(){return SPARE},front:function(){return FRONT},frontImg:function(){return IMG.front},shut:shut,away:away,on:function(){return ON&&!!J}};
 return {on:function(){return ON&&!!J},update:update,focusIg:focusIg,mail:mail,sheet:sheet3,lite:lite,mark:function(){if(ON&&J)label()}}})();

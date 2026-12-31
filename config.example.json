@@ -6,6 +6,10 @@
  "notify": true,
  "play": true,
  "sound": true,
+ "terminal": false,
+ "cabinet": true,
+ "village": true,
+ "terminal_cwd": "",
  "project": "~/work/my-project",
  "worktrees": "~/work/my-project",
  "features": "",
@@ -15,6 +19,11 @@
  "envs": [
   {"branch": "develop", "name": "dev"},
   {"branch": "release/", "name": "staging", "waits": true}
+ ],
+ "groups": [
+  {"branch": "feature/big-work", "name": "큰 일 모음", "next": "develop"},
+  {"branch": "develop", "next": "release/"},
+  {"branch": "release/", "name": "운영", "shelf": "운영 대기", "next": "main"}
  ],
  "orca": "/Applications/Orca.app/Contents/Resources/bin/orca",
  "run": "",

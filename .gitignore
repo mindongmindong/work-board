@@ -6,6 +6,11 @@
 !/LICENSE
 !/AGENTS.md
 !/server.py
+!/terminal.py
+!/term.js
+!/term-frame.html
+!/term-frame.js
+!/xterm/
 !/board.sh
 !/reply.sh
 !/mirror-hook.py
