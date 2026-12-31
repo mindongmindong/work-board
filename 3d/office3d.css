@@ -225,3 +225,14 @@ html[data-theme="dark"] .o3gl .cnt span.k{color:#1F1300}
 .o3[data-time="night"] .o3sk i{background:radial-gradient(circle at 40% 40%,rgba(205,212,226,.75),rgba(180,188,204,.5) 60%,rgba(180,188,204,0) 72%)}
 @keyframes o3stk{0%{transform:translate(0,0) scale(.5);opacity:0}12%{opacity:.85}60%{opacity:.5}100%{transform:translate(14px,-70px) scale(2.4);opacity:0}}
 @media (prefers-reduced-motion:reduce){.o3sk i{animation:none;opacity:.7;transform:translate(3px,-14px)}.o3sk i+i{display:none}}
+/* the server racks' lights (office3d.js SRV): off by default, green for machines left on, blue running for a deploy */
+.o3sv{position:absolute;pointer-events:none;z-index:1;overflow:visible}
+.o3sv ellipse{fill:#34394a}.o3[data-time="dawn"] .o3sv ellipse{fill:#3b3846}.o3[data-time="dusk"] .o3sv ellipse{fill:#332d34}.o3[data-time="night"] .o3sv ellipse{fill:#36322f}
+.o3 .o3sv ellipse.grn{fill:#5df08a;filter:drop-shadow(0 0 2px #5df08a);animation:o3svg 1.6s ease-in-out infinite}
+.o3 .o3sv ellipse.blu{fill:#64b5ff;filter:drop-shadow(0 0 3px #64b5ff);animation:o3svb 1.2s linear infinite}
+@keyframes o3svg{50%{opacity:.45}}@keyframes o3svb{0%,100%{opacity:.25}20%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.o3 .o3sv ellipse.grn,.o3 .o3sv ellipse.blu{animation:none}}
+/* the 서류함's open lid and the unopened results in it (office3d.js CAB) */
+.o3cb{position:absolute;pointer-events:none;z-index:1;overflow:visible}
+.o3cb .in{fill:#5a3d22}.o3cb .wall{fill:#3e2915}.o3cb .sh{fill:#fbfbf7;stroke:#c9ced6;stroke-width:.6}.o3cb .lid{fill:#d6ac72;stroke:#a97c45;stroke-width:.8}.o3cb .rim{fill:#e6c48f}
+.o3[data-time="dawn"] .o3cb{filter:sepia(.15) brightness(.95)}.o3[data-time="dusk"] .o3cb{filter:sepia(.3) brightness(.82)}.o3[data-time="night"] .o3cb{filter:brightness(.6) saturate(.8)}

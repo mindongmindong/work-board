@@ -18,8 +18,8 @@ function fit(J,w,h){var C=camera(J),F=J["바닥"],W=F["가로x"],D=F["세로y"],
     s=Math.min((w-2*m)/(x1-x0),(h-2*m)/(y1-y0)),ox=w/2-s*(x0+x1)/2,oy=h/2-s*(y0+y1)/2;
   return {s:s,C:C,at:function(x,y,z){var q=C.p(x,y,z);return [ox+s*q[0],oy+s*q[1]]}}}
 
-// a shape's own point (it looks toward +y) → the room, for a seat that looks toward "y" or "x"
-function turn(seat,x,y){return seat["쪽"]==="x"?[seat.x+y,seat.y+x]:[seat.x+x,seat.y+y]}
+// a shape's own point (it looks toward +y) → the room, for a seat that looks toward "y", "-y" (turned half round) or "x"
+function turn(seat,x,y){var s=seat["쪽"];return s==="x"?[seat.x+y,seat.y+x]:s==="-y"?[seat.x-x,seat.y-y]:[seat.x+x,seat.y+y]}
 function placed(seat,b){var a=turn(seat,b[0],b[1]),c=turn(seat,b[0]+b[3],b[1]+b[4]);
   return {x0:Math.min(a[0],c[0]),x1:Math.max(a[0],c[0]),y0:Math.min(a[1],c[1]),y1:Math.max(a[1],c[1]),z0:b[2],z1:b[2]+b[5],color:b[6]}}
 function seatPoints(J,seat){return (J["모양"][seat["종류"]]["앉는곳"]||[]).map(function(p){return turn(seat,p[0],p[1]).concat(p[2])})}
@@ -67,7 +67,8 @@ function draw(el,J,people){
     function el(dx,dy,a,b,fill,more){return '<ellipse cx="'+(c[0]+dx*rx).toFixed(1)+'" cy="'+(c[1]+dy*ry).toFixed(1)+'" rx="'+(a*rx).toFixed(1)+'" ry="'+(b*ry).toFixed(1)+'" fill="'+fill+'"'+(more||"")+'/>'}
     var g='<g class="p3" data-who="'+esc(o.name)+'">';
     if(o.state==="ask"&&!o.boss)g+='<path d="M'+pt([c[0]-f*rx*.75,c[1]])+' L'+pt([c[0]-f*rx*1.25,c[1]-ry*.95])+'" stroke="#1f2430" stroke-width="'+(rx*.38).toFixed(1)+'" stroke-linecap="round"/>';
-    g+=el(0,0,1,1,"#1f2430")+el(f*.3,.34,.62,.6,"#ffffff")+el(f*.1,-.42,.11,.08,"#fff")+el(f*.62,-.42,.09,.08,"#fff")+el(f*.4,-.24,.16,.08,"#f0a63a");
+    // one who looks toward "-y" turns their back to the camera: no belly, eyes or beak
+    g+=el(0,0,1,1,"#1f2430")+(side==="-y"?"":el(f*.3,.34,.62,.6,"#ffffff")+el(f*.1,-.42,.11,.08,"#fff")+el(f*.62,-.42,.09,.08,"#fff")+el(f*.4,-.24,.16,.08,"#f0a63a"));
     if(o.headset)g+='<path d="M'+pt([c[0]-rx*.8,c[1]-ry*.35])+' A'+pt([rx*.85,ry*.75])+' 0 0 1 '+pt([c[0]+rx*.8,c[1]-ry*.35])+'" fill="none" stroke="#6b7280" stroke-width="'+(rx*.16).toFixed(1)+'"/>'+el(-.86,-.3,.16,.17,"#6b7280")+el(.86,-.3,.16,.17,"#6b7280");
     if(o.boss)g+=el(f*.32,-.04,.2,.07,"#c0392b");
     g+='</g>';thing({x0:p[0]-r*.7,x1:p[0]+r*.7,y0:p[1]-r*.7,y1:p[1]+r*.7,z0:p[2],z1:p[2]+hh},g);

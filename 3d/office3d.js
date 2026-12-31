@@ -28,6 +28,21 @@ var ROOT=el("div","o3"),VP=el("div","o3v",ROOT),W=el("div","o3w",VP),BASE=el("di
 /* the igloos seen from afar (see 「the igloos」 below): over the room, under the line at the lower left */
 var VIL=el("div","o3i"),VWL=el("div","o3iw",VIL),VGR=el("img","o3ig0",VWL),VIS=el("div","o3is",VWL);ROOT.insertBefore(VIL,FOOT);VGR.alt="";VGR.draggable=false;VIL.hidden=true;VIL.setAttribute("role","group");VIL.setAttribute("aria-label","이글루 마을");
 /* the stove's smoke (user 12-31): the stove is in the room picture, its pipe's top at frame point 18.76, 11.14 m */
+// the server racks' lights (user 12-31): off when nothing runs, a green pair for each machine left on, a blue run down the
+// racks while a deploy runs. Dots over the lights of the room picture, in its @2x pixels (rack crop 2650,850 460x360)
+var SRV=(function(){var s=document.createElementNS("http://www.w3.org/2000/svg","svg"),h="";s.setAttribute("class","o3sv");s.setAttribute("viewBox","0 0 460 360");s.setAttribute("aria-hidden","true");
+  [[228,123,235,127],[281,154,288,157]].forEach(function(r,k){for(var i=0;i<8;i++)for(var q=0;q<2;q++)h+='<ellipse data-i="'+(k*8+i)+'" data-q="'+q+'" cx="'+(r[q*2]).toFixed(1)+'" cy="'+(r[q*2+1]+i*16.6).toFixed(1)+'" rx="4.2" ry="3.2" style="animation-delay:'+(i*.12).toFixed(2)+'s"/>'});
+  s.innerHTML=h;s.style.cssText="left:"+(2650/38.88).toFixed(3)+"%;top:"+(850/21.6).toFixed(3)+"%;width:"+(460/38.88).toFixed(3)+"%;height:"+(360/21.6).toFixed(3)+"%";PEOPLE.appendChild(s);return s})();
+// the 서류함 (user 12-31): while results wait unopened, the front crate's lid stands open and that many sheets (up to 6) lie in it
+var CAB=SRV.cloneNode(false);CAB.setAttribute("class","o3cb");PEOPLE.appendChild(CAB);
+function cabPaper(n){n=Math.min(6,n);if(CAB.dataset.n===String(n))return;CAB.dataset.n=n;if(!n){CAB.innerHTML="";return}
+  var L=[130,91],T=[170,71],R=[206,99],B=[167,117],C=[168,95],P=function(a){return a.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" ")},
+    mv=function(p,t){return [p[0]+(C[0]-p[0])*t,p[1]+(C[1]-p[1])*t]},add=function(p,x,y){return [p[0]+x,p[1]+y]},ins=[L,T,R,B].map(function(p){return mv(p,.12)}),
+    h='<defs><clipPath id="o3cbc"><polygon points="'+P(ins)+'"/></clipPath></defs><polygon class="in" points="'+P(ins)+'"/><g clip-path="url(#o3cbc)"><polygon class="wall" points="'+P([ins[0],ins[1],add(ins[1],0,6),add(ins[0],0,6)])+'"/>';
+  for(var i=0;i<n;i++)h+='<polygon class="sh" points="'+P([L,T,R,B].map(function(p){return add(mv(p,.38),i%2?1.5:-.5,10-i*1.7)}))+'"/>';
+  CAB.innerHTML=h+'</g><polygon class="lid" points="'+P([T,R,add(R,-3,-40),add(T,-3,-40)])+'"/><polygon class="rim" points="'+P([add(T,-3,-40),add(R,-3,-40),add(R,-1,-37),add(T,-1,-37)])+'"/>'}
+function srvLights(ms,pipe){var n=Math.min(8,ms),k=n+"/"+(pipe?1:0);if(SRV.dataset.k===k)return;SRV.dataset.k=k;
+  [].forEach.call(SRV.children,function(e){var i=+e.dataset.i,q=+e.dataset.q;e.setAttribute("class",pipe&&!q?"blu":i<n*2?"grn":"")})}
 var SMOKE=el("span","o3sk",PEOPLE);SMOKE.setAttribute("aria-hidden","true");SMOKE.innerHTML="<i></i><i></i><i></i><i></i>";SMOKE.style.cssText="left:"+(18.76/36*100).toFixed(3)+"%;top:"+(11.12/20*100).toFixed(3)+"%";
 ROOT.hidden=true;POPUP.hidden=true;WAIT.setAttribute("role","status");VP.setAttribute("aria-label","3D 사무실");VP.setAttribute("role","group");CVW.insertBefore(ROOT,document.getElementById("todo"));
 
@@ -50,7 +65,7 @@ function way(s,e){if((s.a===e.a&&s.b===e.b))return [s.q,e.q];var D=NODES.map(fun
   while(todo.length){todo.sort(function(a,b){return D[a]-D[b]});var i=todo.shift();NODES[i].to.forEach(function(j){var d=D[i]+dist(NODES[i].p,NODES[j].p);if(d<D[j]-1e-9){D[j]=d;from[j]=i}})}
   var z=D[e.a]+dist(NODES[e.a].p,e.q)<=D[e.b]+dist(NODES[e.b].p,e.q)?e.a:e.b,out=[e.q];while(z!=null){out.unshift(NODES[z].p);z=from[z]}out.unshift(s.q);
   return out.filter(function(p,i){return !i||dist(p,out[i-1])>.02})}
-function place(seat,p){var side=seat["쪽"],desk=seat["종류"]==="책상",face=side==="x"?[1,0]:[0,1],out=desk?null:[p[0]+face[0]*.95,p[1]+face[1]*.95],n=near(out||p),
+function place(seat,p){var side=seat["쪽"],desk=seat["종류"]==="책상",face=side==="x"?[1,0]:side==="-y"?[0,-1]:[0,1],out=desk?null:[p[0]+face[0]*.95,p[1]+face[1]*.95],n=near(out||p),
     d=dist(p,n.q),off=desk?(d>1.1?[p[0]+(n.q[0]-p[0])*.75/d,p[1]+(n.q[1]-p[1])*.75/d]:n.q):out;
   return {name:seat["이름"],p:p,side:side,desk:desk,spare:!!seat["빈자리"],lean:seat["이름표쪽"]||"",off:off,on:n}}
 function plan(){C=Board3D.camera(J);lanes();seats=[];sofas=[];
@@ -63,7 +78,8 @@ function boxes(){var m={},t=J["유리"]["두께"]/2;J["자리"].forEach(function
   m["유리"]=J["유리"]["선"].map(function(l){return {x0:l[0][0]-t,x1:l[1][0]+t,y0:l[0][1]-t,y1:l[1][1]+t}});return m}
 var BOXES={};
 // the outlines in front of someone at p (own = the seat they sit in, already right in the picture)
-function front(p,own){var c=at(p[0],p[1],(p[2]||0)+.5),out=[];Object.keys(FRONT).forEach(function(n){if(n===own)return;var f=FRONT[n],s=seats.filter(function(x){return x.name===n})[0];if(s&&s.spare&&!s.who)return;
+function front(p,own){var c=at(p[0],p[1],(p[2]||0)+.5),out=own&&FRONT[own+" 등"]?[FRONT[own+" 등"]]:[]; // 「등」: the back and arms of a seat that looks away, in front of its own sitter
+  Object.keys(FRONT).forEach(function(n){if(n===own)return;var f=FRONT[n],s=seats.filter(function(x){return x.name===n})[0];if(s&&s.spare&&!s.who)return;
     if(c[0]+.6<f.x||c[0]-.6>f.x+f.w||c[1]+.85<f.y||c[1]-.85>f.y+f.h)return;
     // glass: one picture for every pane, so a pane counts only when it is not wholly behind on the other axis
     if((BOXES[n]||[]).some(function(b){return n==="유리"?b.x0>=p[0]-.05&&b.y1>=p[1]-.05||b.y0>=p[1]-.05&&b.x1>=p[0]-.05:b.x0>=p[0]-.05||b.y0>=p[1]-.05}))out.push(f)});return out}
@@ -71,7 +87,8 @@ function front(p,own){var c=at(p[0],p[1],(p[2]||0)+.5),out=[];Object.keys(FRONT)
 /* ---------- pictures: only the ones in use, in the size in use ---------- */
 function img(name){var k=name+TIER;if(!IMG[k]){var i=IMG[k]=new Image();i.decoding="async";i.src=ART+name+TIER+".webp";i.onload=function(){i.ok=true;for(var id in P)P[id].last=""};i.onerror=function(){delete IMG[k]}}return IMG[k]}
 function strip(look){var i=img(look);if(i.ok)return i;var o=IMG[look+(TIER?"":"@2x")];return o&&o.ok?o:null}
-function start(ps,look){var l=NEED[look]||WORKER,n=0;for(var i=0;i<l.length;i++){if(l[i]===ps)return n;n+=CNT[l[i]]}return 0}
+function start(ps,look){if(ps==="rest-y")ps="walkne"; // seen from the back: the first step away, held still
+  var l=NEED[look]||WORKER,n=0;for(var i=0;i<l.length;i++){if(l[i]===ps)return n;n+=CNT[l[i]]}return 0}
 var TINT={day:"",dawn:"rgba(255,176,150,.10)",dusk:"rgba(150,62,40,.16)",night:"rgba(14,18,44,.22)"};
 function paint(q){var s=strip(q.look),k=q.ps+q.f+TIME+(q.cutv||0)+(q.paper?"p":"");if(!s||q.last===k)return;q.last=k;var n=s.naturalHeight,c=q.cv,g=q.g;if(c.width!==n)c.width=c.height=n;
   g.globalCompositeOperation="source-over";g.clearRect(0,0,n,n);g.drawImage(s,(start(q.ps,q.look)+q.f)*n,0,n,n,0,0,n,n);
@@ -167,7 +184,7 @@ function run(){if(!RAF){LASTT=0;RAF=requestAnimationFrame(function f(t){RAF=0;va
   Object.keys(P).forEach(function(id){var q=P[id];if(!q||!q.walk)return;step(q,dt);if(P[id]){paint(q);if(q.walk)on=true}});lift();if(CID&&P[CID]&&P[CID].walk)spot3();if(on)RAF=requestAnimationFrame(f);else settle()})}}
 function away(){return document.hidden||O.away()}
 // the one clock of everyone who is not on foot: 8 pictures a second
-function tick(){if(!ON||away()||!INSIDE)return;TICK++;for(var id in P){var q=P[id];if(q.fx)continue;if(q.walk){if(!RAF)run();continue}q.n++;var ps=q.ps,six=CNT[ps]===7,slow=ps==="type"?1:ps==="hand"?2:4,still=RM.matches||(ps==="type"&&(q.st!=="work"||q.n%56>44));
+function tick(){if(!ON||away()||!INSIDE)return;TICK++;for(var id in P){var q=P[id];if(q.fx)continue;if(q.walk){if(!RAF)run();continue}q.n++;var ps=q.ps,six=CNT[ps]===7,slow=ps==="type"?1:ps==="hand"?2:4,still=RM.matches||ps==="rest-y"||(ps==="type"&&(q.st!=="work"||q.n%56>44));
     if(!still)q.f=Math.floor(q.n/slow)%6;else q.f=0;(q.kids||[]).forEach(function(o){o.n++;o.f=RM.matches?0:Math.floor(o.n/4)%6;paint(o)});if(--q.blink<=0&&six&&!RM.matches&&(q.f===0||slow===4)){q.f=6;q.blink=18+Math.random()*34|0}paint(q)}
   if(TICK%8===0)settle();if(TICK%240===0)clock()}
 
@@ -240,8 +257,8 @@ function label(){var op=O.opened()||{};FOLK.forEach(function(f){var q=P[f.id];if
   if(l&&!l.el.hidden&&mg){kids(l,[]);l.st=mg.s.state==="working"?"work":"rest";put(l.tag,l.st+(op.t==="lead"?" sel":""),card(mt,0,""),mt+" 자리 · 관리 세션 · "+(l.st==="work"?"일하는 중":"쉬는 중"));if(l.spot&&!l.walk&&!l.fx){var ps=seated(l);if(ps!==l.ps){l.ps=ps;l.f=0}}}
   else if(l&&!l.el.hidden){kids(l,helpersOf(O.leadGuests(),O.helpers().filter(function(h){return h.run}),"lead"));l.st=L.on?"work":"rest";put(l.tag,l.st+(O.leadSel()||op.t==="lead"?" sel":""),card("팀장"+(hp?" · 조수 "+hp:""),0,L.on&&l.spot?cut(L.say,20):""),"팀장 자리 · "+(L.on?L.say||"일하는 중":"쉬는 중"));if(l.spot&&!l.walk&&!l.fx){var ps=seated(l);if(ps!==l.ps){l.ps=ps;l.f=0}}}
   var rd=O.READ(),nw=O.outs().filter(function(o){return !rd[o.href]&&O.inIg(o.no)}).length,F={};J["자리"].forEach(function(s){if(s["이름표"])F[s["이름"]]=s});
-  put(fixed("cab",F["서류함"]["이름표"],F["서류함"]["이름표쪽"]),"sys",card("서류함"+(nw?" · 안 본 것 "+nw:""),0,""),"서류함"+(nw?" · 안 본 것 "+nw:""));
-  var ms=O.machines().length+FOLK.reduce(function(n,f){return n+f.ms},0),pipe=(O.live().pipes||[])[0],sv=fixed("server",F["서버"]["이름표"],F["서버"]["이름표쪽"]);
+  cabPaper(nw);put(fixed("cab",F["서류함"]["이름표"],F["서류함"]["이름표쪽"]),"sys",card("서류함"+(nw?" · 안 본 것 "+nw:""),0,""),"서류함"+(nw?" · 안 본 것 "+nw:""));
+  var ms=O.machines().length+FOLK.reduce(function(n,f){return n+f.ms},0),pipe=(O.live().pipes||[])[0],sv=fixed("server",F["서버"]["이름표"],F["서버"]["이름표쪽"]);srvLights(ms,!!pipe);
   put(sv,pipe?"work sys":"sys",card(pipe?"배포 #"+pipe.no:"서버",0,ms?"켜 둔 기계 "+ms:""),"서버"+(pipe?" · 배포 #"+pipe.no+" "+(pipe.name||""):"")+(ms?" · 켜 둔 기계 "+ms:""));
   // more people than places: one card that opens the list
   [["desk","moreDesk",[14,2.9,0]],["sofa","moreSofa",[14,12.4,0]]].forEach(function(m){var n=MORE[m[0]].length,c=TAGS.querySelector('[data-id="'+m[1]+'"]');if(!n){if(c)c.remove();return}put(fixed(m[1],m[2]),"sys",card("외 "+n+"명",0,""),"외 "+n+"명 · 목록 보기")});
@@ -301,7 +318,7 @@ CARD.addEventListener("focusout",function(){setTimeout(function(){if(CID&&!CARD.
    are until it ends, whatever news comes in. Someone on foot is played when they have sat down. */
 var FX=null,FXL=el("canvas","o3z",W),SAY=el("div","o3say",W),FXW=3,FXH=4.4,FXY=2.9; // the canvas around the seat, in metres; the seat's own height in it
 FXL.hidden=true;SAY.hidden=true;SAY.setAttribute("aria-hidden","true");
-function spotOf(q){return q.spot.desk?"desk":"rest"+q.spot.side}
+function spotOf(q){return q.spot.desk?"desk":q.spot.side==="-y"?"resty":"rest"+q.spot.side} // no back-view strip: a sofa that looks away plays the "y" one
 function canPlay(q){return !!q&&q.look!=="boss"&&!document.body.classList.contains("noplay")}
 function ready3(q){if(canPlay(q)&&q.spot){Play3D.need("hit",q.look,spotOf(q)).catch(function(){});Play3D.need("joy",q.look,spotOf(q)).catch(function(){})}}
 function play(id,kind){var q=P[id];if(FX||!canPlay(q))return;if(q.walk||q.hold||q.busy||!q.spot){q.want=kind;return}q.want="";
