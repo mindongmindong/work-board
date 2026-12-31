@@ -17,9 +17,14 @@
 .o3w.mv{will-change:transform}
 .o3b,.o3p,.o3t{position:absolute;inset:0}
 .o3p,.o3t{pointer-events:none}
-.o3g{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .8s;-webkit-user-drag:none}
+.o3b{isolation:isolate}
+.o3g{position:absolute;opacity:0;transition:opacity .8s;-webkit-user-drag:none}
 .o3g.on{opacity:1}
 .o3g.on:first-child{transition:none}
+/* the island's lights lie on the ground's picture; soft edges, so no line shows where the two meet */
+.o3lt{position:absolute;z-index:1;opacity:0;pointer-events:none;object-fit:fill;transition:opacity .8s;-webkit-mask:linear-gradient(90deg,transparent,#000 6%),linear-gradient(0deg,transparent,#000 6%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 6%),linear-gradient(0deg,transparent,#000 6%);mask-composite:intersect}
+.o3lt.on{opacity:1}
+.o3st{position:absolute;z-index:2;pointer-events:none}
 .o3s{position:absolute}
 .o3p,.o3t{isolation:isolate}
 .o3h{position:absolute;width:var(--cell);height:var(--cellh);transform:translate(-50%,-50%)}
@@ -69,7 +74,7 @@ button.o3r:hover{background:var(--ds-color-fill-subtle-hover)}
 .on3d>.todo.o3few:not(.o3all){width:auto;flex-direction:row;align-items:center;padding:8px}
 .on3d>.todo.o3few:not(.o3all) :is(.tl,.all){display:none}
 .on3d>.todo.o3few:not(.o3all) .o3m{margin:0}
-@media (prefers-reduced-motion:reduce){.o3g{transition:none}}
+@media (prefers-reduced-motion:reduce){.o3g,.o3lt{transition:none}}
 
 /* what the 2D seat marks beside the name: a failed check, something to do oneself, a fix waiting to be merged */
 .t3 u{color:var(--ds-color-text-danger);font-weight:600;text-decoration:none}

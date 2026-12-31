@@ -4,11 +4,13 @@
    before 3D is chosen (localStorage "officeDim").
    Every place comes from 3d/자리.json. A point of the room becomes a point of the picture in at(); the picture is a
    FRAME of 36 × 20 metres and everything on it is placed in % of it, so a zoom only changes the size of one box.
+   The ground reaches past the frame: room-<time>.webp covers WIDE (metres from the frame's top left corner), and the
+   lights of the island at its right move in ISLE (isle-<time>.mp4, a loop laid over the same picture).
    People: one canvas each (1.7 m square), drawn from a strip of frames (3d/art/<look>.webp, order in NEED); what stands
    in front of someone is cut out of their canvas with its outline (3d/art/front.webp + front.json). */
 var Office3D=(function(){
 var O=window.BoardOffice,CVW=document.querySelector(".ocvw"),BAR=CVW&&CVW.querySelector(".zb");if(!O||!BAR)return null;
-var ART="3d/art/",FRAME={w:36,h:20,cy:5.2},CELL=1.7,PX=72, // PX: pixels of one metre at 100%
+var ART="3d/art/",FRAME={w:36,h:20,cy:5.2},WIDE={x:0,y:-4.5,w:53,h:29.8},ISLE={x:31.92,y:-4.5,w:21.08,h:20.8},CELL=1.7,PX=72, // PX: pixels of one metre at 100%
   RM=matchMedia("(prefers-reduced-motion: reduce)"),KEY="officeDim",VIEW="office3dView",DESKS="office3dDesks",
   SIT=20e3,LEAVE=180e3,SPEED=.96, // sits down after 20 s of work, gets up 3 min after it; metres a second on foot (a step is .12 m a frame)
   CNT={type:7,idle:7,hand:7,resty:7,restx:7,stand:7,walksw:4,walkse:4,walkne:4,walknw:4},
@@ -49,6 +51,7 @@ ROOT.hidden=true;POPUP.hidden=true;WAIT.setAttribute("role","status");VP.setAttr
 /* ---------- the room: places, ways ---------- */
 // a point of the room → metres from the frame's top left corner
 function at(x,y,z){var q=C.p(x,y,z||0),F=J["바닥"];return [q[0]-(F["가로x"]-F["세로y"])/2*Math.SQRT1_2+FRAME.w/2,q[1]-FRAME.cy+FRAME.h/2]}
+function area(e,r){e.style.left=r.x/FRAME.w*100+"%";e.style.top=r.y/FRAME.h*100+"%";e.style.width=r.w/FRAME.w*100+"%";e.style.height=r.h/FRAME.h*100+"%"}
 function pc(p){return [(p[0]/FRAME.w*100).toFixed(3)+"%",(p[1]/FRAME.h*100).toFixed(3)+"%"]}
 function dist(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])}
 function near(p){var best=null;NODES.forEach(function(n,i){n.to.forEach(function(j){if(j<i)return;var a=n.p,b=NODES[j].p,l=dist(a,b),t=l?Math.max(0,Math.min(1,((p[0]-a[0])*(b[0]-a[0])+(p[1]-a[1])*(b[1]-a[1]))/l/l)):0,q=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],d=dist(p,q);
@@ -340,7 +343,7 @@ function side3(){if(!FX||!FX.c||SAY.hidden)return;var c=FX.c,V={l:4,t:4,r:ROOT.c
 // the desk jumps under the blow: its own piece of the room's picture, drawn a little higher or lower for a moment
 function jolt(f,y){var q=f.q,F=q.spot&&q.spot.desk&&FRONT[q.spot.name],on=Math.abs(y)>.004;if(!F||!on){if(f.dk){f.dk.remove();f.dk=null}return}
   if(!f.dk){var pic=el("canvas","");f.dk=el("canvas","o3s",PEOPLE);f.dk._p=pic;var b=BASE.querySelector(".o3g.on"),M=IMG.front;c=f.dk,g=pic.getContext("2d");c.width=pic.width=F.sw;c.height=pic.height=F.sh;if(!b||!b.complete||!M||!M.ok)return;g.drawImage(M,F.sx,F.sy,F.sw,F.sh,0,0,F.sw,F.sh);g.globalCompositeOperation="source-in";
-    var kx=b.naturalWidth/FRAME.w,ky=b.naturalHeight/FRAME.h,sp=q.spot.spare&&BASE.querySelector('[data-s="'+/\d+/.exec(q.spot.name)[0]+'"]');if(sp){var sx=SPARE[/\d+/.exec(q.spot.name)[0]],x0=sx[0]*FRAME.w,y0=sx[1]*FRAME.h,ax=sp.naturalWidth/(sx[2]*FRAME.w),ay=sp.naturalHeight/(sx[3]*FRAME.h);g.drawImage(sp,(F.x-x0)*ax,(F.y-y0)*ay,F.w*ax,F.h*ay,0,0,F.sw,F.sh)}else g.drawImage(b,F.x*kx,F.y*ky,F.w*kx,F.h*ky,0,0,F.sw,F.sh);
+    var kx=b.naturalWidth/WIDE.w,ky=b.naturalHeight/WIDE.h,sp=q.spot.spare&&BASE.querySelector('[data-s="'+/\d+/.exec(q.spot.name)[0]+'"]');if(sp){var sx=SPARE[/\d+/.exec(q.spot.name)[0]],x0=sx[0]*FRAME.w,y0=sx[1]*FRAME.h,ax=sp.naturalWidth/(sx[2]*FRAME.w),ay=sp.naturalHeight/(sx[3]*FRAME.h);g.drawImage(sp,(F.x-x0)*ax,(F.y-y0)*ay,F.w*ax,F.h*ay,0,0,F.sw,F.sh)}else g.drawImage(b,(F.x-WIDE.x)*kx,(F.y-WIDE.y)*ky,F.w*kx,F.h*ky,0,0,F.sw,F.sh);
     c.style.cssText="left:"+F.x/FRAME.w*100+"%;top:"+F.y/FRAME.h*100+"%;width:"+F.w/FRAME.w*100+"%;height:"+F.h/FRAME.h*100+"%;z-index:"+(+q.el.style.zIndex+1)}
   // the one who sits there stays in front of the chair
   var k=f.dk.getContext("2d"),u=F.sw/F.w,dy=y*COS3*u;k.globalCompositeOperation="copy";k.drawImage(f.dk._p,0,0);k.globalCompositeOperation="destination-out";k.drawImage(q.cv,(q.at[0]-CELL/2-F.x)*u,(q.at[1]-CELL/2-F.y)*u-dy,CELL*u,CELL*u);
@@ -398,20 +401,38 @@ function mins(s,d){var m=/^(\d+):(\d+)$/.exec(s||"");return m?+m[1]*60+ +m[2]:d}
 function hour(){if(document.documentElement.getAttribute("data-theme")==="dark")return "night";var d=new Date(),i=window.BoardSky&&BoardSky.info()||{},m=mins(param("sky"),d.getHours()*60+d.getMinutes()),r=mins(i.rise,390),s=mins(i.set,1110);
   return m<r-40||m>=s+40?"night":m<r+80?"dawn":m>=s-80?"dusk":"day"}
 function clock(){var t=hour(),big=S*(window.devicePixelRatio||1)>80?"@2x":"";if(t===TIME&&big===TIER)return;var time=t!==TIME;TIME=t;TIER=big;ROOT.dataset.time=t;
-  var i=new Image(),old=BASE.querySelector(".o3g.on");i.className="o3g";i.alt="";i.draggable=false;WAIT.textContent=old?"":"사무실을 여는 중";i.onload=function(){if(TIME!==t||TIER!==big)return;WAIT.textContent="";BASE.insertBefore(i,BASE.querySelector(".o3s"));i.getBoundingClientRect();i.classList.add("on");
+  var i=new Image(),old=BASE.querySelector(".o3g.on");i.className="o3g";area(i,WIDE);i.alt="";i.draggable=false;WAIT.textContent=old?"":"사무실을 여는 중";i.onload=function(){if(TIME!==t||TIER!==big)return;WAIT.textContent="";BASE.insertBefore(i,BASE.querySelector(".o3s"));i.getBoundingClientRect();i.classList.add("on");
       var gone=[].filter.call(BASE.querySelectorAll(".o3g"),function(x){return x!==i});setTimeout(function(){gone.forEach(function(x){x.remove()})},time?900:0);seats.forEach(function(s){if(s.spare&&s.who)spare(s,true)})};
-  i.onerror=function(){WAIT.textContent="사무실 그림을 받지 못했습니다. 새로 고쳐 주세요.";TIME=""};i.src=ART+"room-"+t+big+".webp";vtime();
+  i.onerror=function(){WAIT.textContent="사무실 그림을 받지 못했습니다. 새로 고쳐 주세요.";TIME=""};i.src=ART+"room-"+t+big+".webp";vtime();if(time)isle();
   Object.keys(IMG).forEach(function(k){if(k!=="front"&&/@2x$/.test(k)!==!!big&&!/@2x$/.test(k)===!!big)IMG[k].old=1});for(var id in P){P[id].last="";img(P[id].look)}
   if(big)Object.keys(IMG).forEach(function(k){if(IMG[k].old&&k!=="front")setTimeout(function(){if(TIER===big)delete IMG[k]},5000)})}
+
+// the island's lights: fetched whole, so the loop never asks again; still while out of sight, and not at all with reduced motion
+var SHINE=null,SHINES={};
+function isle(){var t=TIME;if(SHINE&&SHINE.dataset.time!==t){SHINE.pause();SHINE.remove();SHINE=null}if(!ON||!J||!t||RM.matches){if(SHINE)SHINE.pause();return}if(SHINE){glow();return}
+  (SHINES[t]||(SHINES[t]=fetch(ART+"isle-"+t+".mp4").then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return URL.createObjectURL(b)}))).then(function(u){if(TIME!==t||SHINE||!ON)return;var v=SHINE=el("video","o3lt",BASE);area(v,ISLE);v.dataset.time=t;v.muted=v.loop=v.playsInline=true;v.setAttribute("aria-hidden","true");v.addEventListener("playing",function(){v.classList.add("on")});v.src=u;glow()},function(){delete SHINES[t]})}
+function glow(){star();if(!SHINE)return;var on=ON&&INSIDE&&!document.hidden&&!RM.matches&&X+ISLE.x*S<VW&&X+(ISLE.x+ISLE.w)*S>0&&Y+ISLE.y*S<VH&&Y+(ISLE.y+ISLE.h)*S>0;if(!on)SHINE.pause();else if(SHINE.paused){var p=SHINE.play();if(p)p.catch(function(){})}}
+// the dancer on the stage (star-<day|night>.webp): a grid of STAR.n frames drawn through
+// the plan's camera, feet at STAR.x, STAR.y (metres of the frame). No picture, no dancer. Still while out of sight; one
+// held frame with reduced motion
+var STAR={x:39.799,y:11.205,ax:2.068,ay:3.002,w:4.078,h:4.049,fw:568,fh:564,n:67,col:10,fps:20},STARS={},DANCE=null,STARF=0,START=0;
+function star(){if(!ON||!J||!TIME){STARF&&cancelAnimationFrame(STARF);STARF=0;return}var t=TIME==="night"?"night":"day",i=STARS[t];
+  if(!i){i=STARS[t]=new Image();i.onload=function(){i.ok=true;star()};i.src=ART+"star-"+t+".webp"}if(!i.ok)return;
+  if(!DANCE){DANCE=el("canvas","o3st",BASE);DANCE.width=STAR.fw;DANCE.height=STAR.fh;DANCE.setAttribute("aria-hidden","true");area(DANCE,{x:STAR.x-STAR.ax,y:STAR.y-STAR.ay,w:STAR.w,h:STAR.h})}
+  if(DANCE.dataset.t!==t){DANCE.dataset.t=t;DANCE.f=-1}var x=X+(STAR.x-STAR.ax)*S,y=Y+(STAR.y-STAR.ay)*S,on=INSIDE&&!document.hidden&&x<VW&&x+STAR.w*S>0&&y<VH&&y+STAR.h*S>0;
+  if(!on||RM.matches){if(STARF)cancelAnimationFrame(STARF);STARF=0;if(on)step3(0);return}if(!STARF)STARF=requestAnimationFrame(function go(n){STARF=requestAnimationFrame(go);if(!START)START=n;step3(Math.floor((n-START)/1000*STAR.fps)%STAR.n)})}
+function step3(f){var i=STARS[DANCE.dataset.t],g=DANCE.getContext("2d");if(DANCE.f===f)return;DANCE.f=f;g.clearRect(0,0,STAR.fw,STAR.fh);g.drawImage(i,f%STAR.col*STAR.fw,Math.floor(f/STAR.col)*STAR.fh,STAR.fw,STAR.fh,0,0,STAR.fw,STAR.fh)}
+RM.addEventListener("change",function(){if(SHINE&&RM.matches){SHINE.pause();SHINE.remove();SHINE=null}else isle();star()});
 
 /* ---------- moving about: one transform while it moves, the true size when it stops ---------- */
 var S=64,X=0,Y=0,S0=0,G=1,T=0,VW=0,VH=0,TOUCHED=false;
 function room(){var F=J["바닥"],a=F["가로x"],d=F["세로y"],h=F["벽높이"],t=F["벽두께"],ps=[[-t,-t,h],[a,-t,h],[-t,d,h],[a,-t,0],[-t,d,-F["두께"]],[a,d,-F["두께"]]].map(function(q){return at(q[0],q[1],q[2])}),xs=ps.map(function(p){return p[0]}),ys=ps.map(function(p){return p[1]});return {x0:Math.min.apply(null,xs),x1:Math.max.apply(null,xs),y0:Math.min.apply(null,ys),y1:Math.max.apply(null,ys)}}
 function fitS(){var r=room(),m=J["카메라"]["둘레여백px"];return Math.min((VW-2*m)/(r.x1-r.x0),(VH-2*m)/(r.y1-r.y0))}
-function minS(){return Math.min(Math.max(VW/FRAME.w,VH/FRAME.h),fitS())}
-function hold(){S=Math.max(minS(),Math.min(PX*2,S));var w=FRAME.w*S,h=FRAME.h*S;X=w<=VW?(VW-w)/2:Math.max(VW-w,Math.min(0,X));Y=h<=VH?(VH-h)/2:Math.max(VH-h,Math.min(0,Y))}
-function move(){hold();G=S/S0;W.style.transform="translate3d("+X.toFixed(2)+"px,"+Y.toFixed(2)+"px,0)"+(G!==1?" scale("+G.toFixed(5)+")":"");if(G!==1)W.style.setProperty("--g",(1/G).toFixed(5));W.classList.add("mv");percent();shut();clearTimeout(T);T=setTimeout(rest,140)}
-function rest(){clearTimeout(T);if(!J)return;hold();X=Math.round(X);Y=Math.round(Y);S0=S;G=1;W.style.width=FRAME.w*S+"px";W.style.height=FRAME.h*S+"px";W.style.setProperty("--g",1);W.style.transform="translate("+X+"px,"+Y+"px)";W.classList.remove("mv");todo();W.classList.toggle("tight",S<46);W.classList.toggle("near",S>=46&&S<52);W.classList.toggle("snug",S<60);tight();lift();percent();clock();
+function minS(){return Math.min(Math.max(VW/WIDE.w,VH/WIDE.h),fitS())}
+function hold(){S=Math.max(minS(),Math.min(PX*2,S));X=edge(X,WIDE.x*S,WIDE.w*S,VW);Y=edge(Y,WIDE.y*S,WIDE.h*S,VH)}
+function edge(p,a,l,v){return l<=v?(v-l)/2-a:Math.max(v-l-a,Math.min(-a,p))}
+function move(){hold();G=S/S0;W.style.transform="translate3d("+X.toFixed(2)+"px,"+Y.toFixed(2)+"px,0)"+(G!==1?" scale("+G.toFixed(5)+")":"");if(G!==1)W.style.setProperty("--g",(1/G).toFixed(5));W.classList.add("mv");glow();percent();shut();clearTimeout(T);T=setTimeout(rest,140)}
+function rest(){clearTimeout(T);if(!J)return;hold();X=Math.round(X);Y=Math.round(Y);S0=S;G=1;W.style.width=FRAME.w*S+"px";W.style.height=FRAME.h*S+"px";W.style.setProperty("--g",1);W.style.transform="translate("+X+"px,"+Y+"px)";W.classList.remove("mv");todo();W.classList.toggle("tight",S<46);W.classList.toggle("near",S>=46&&S<52);W.classList.toggle("snug",S<60);tight();lift();percent();clock();glow();
   if(TOUCHED)keep(VIEW,{s:+(S/PX).toFixed(3),x:+((VW/2-X)/S).toFixed(3),y:+((VH/2-Y)/S).toFixed(3)})}
 function fit(){var r=room();S=fitS();X=VW/2-S*(r.x0+r.x1)/2;Y=VH/2-S*(r.y0+r.y1)/2;TOUCHED=false;try{localStorage.removeItem(VIEW)}catch(e){}rest()}
 function zoom(s,cx,cy){if(cx==null){cx=VW/2;cy=VH/2}s=Math.max(minS(),Math.min(PX*2,s));X=cx-(cx-X)*s/S;Y=cy-(cy-Y)*s/S;S=s;TOUCHED=true;move()}
@@ -451,9 +472,9 @@ function seen(q){return q&&!q.el.hidden?q:null}
 function lead3(){var l=P.lead;if(!l)return;var off=!!VK&&VK!=="lead"&&!O.igMgr();if(l.el.hidden===off)return;l.el.hidden=l.tag.hidden=off;nokids(l);l.kk=""}
 function igloo(){var k=O.igOpen()||"";if(k===VK)return;var from=VK;VK=k;
   var anim=from!==null&&!RM.matches&&!away()&&!!IGL,node;shut();over3();if(POP==="igs")pop(POP);CVW.classList.toggle("o3out",!k);
-  if(k){Object.keys(P).forEach(function(id){if(id!=="boss"&&id!=="lead")drop(P[id])});ERRAND=[];FIRST=true;INSIDE=true;lead3();
+  if(k){Object.keys(P).forEach(function(id){if(id!=="boss"&&id!=="lead")drop(P[id])});ERRAND=[];FIRST=true;INSIDE=true;glow();lead3();
     node=anim&&!from&&igNode(k,true);if(node)dive(node,true);else{VIL.hidden=true;VP.style.visibility=""}}
-  else{INSIDE=false;VIL.hidden=false;village();node=anim&&igNode(from,true);if(node)dive(node,false);else VP.style.visibility="hidden"}}
+  else{INSIDE=false;glow();VIL.hidden=false;village();node=anim&&igNode(from,true);if(node)dive(node,false);else VP.style.visibility="hidden"}}
 // the camera to the igloo and into its room (inn), or back out to the island
 function dive(node,inn){var r=ROOT.getBoundingClientRect(),a=node.querySelector(".o3ga").getBoundingClientRect(),W0=r.width,H0=r.height,cx=a.left-r.left,cy=a.top-r.top,
     iw=node.offsetWidth*1,Z=Math.max(2.6,W0*1.6/iw),vl=VWL.offsetLeft,vt=VWL.offsetTop,tx=W0/2-vl-(cx-vl)*Z,ty=H0/2-vt-(cy-vt)*Z,s0=Math.min(.45,iw*.9/W0),
@@ -535,14 +556,14 @@ function load(){return LOADING||(LOADING=Promise.all([get("3d/"+encodeURICompone
     var F=IMG.front=new Image();F.onload=function(){F.ok=true;for(var id in P)P[id].last=""};F.src=ART+"front.webp";W.style.setProperty("--cell",CELL/FRAME.w*100+"%");W.style.setProperty("--cellh",CELL/FRAME.h*100+"%")},function(){LOADING=null;WAIT.textContent="사무실 그림을 받지 못했습니다. 새로 고쳐 주세요."}))}
 function show(on){keep(KEY,on?"3d":"2d");turn(on)}
 function turn(on){var was=ON;ON=on;seg.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",String((b.dataset.dim==="3d")===on))});CVW.classList.toggle("on3d",on);ROOT.hidden=!on;
-  if(!on){shut();over3();clearInterval(CLOCK);CLOCK=0;POP="";POPUP.hidden=true;CVW.classList.remove("o3out");if(was){O.repaint();O.igFocus()}return}if(!was)O.repaint();
-  load().then(function(){if(!ON||!J)return;VW=VH=0;VK=null;size();clock();update();if(!CLOCK)CLOCK=setInterval(tick,125)})}
+  if(!on){glow();shut();over3();clearInterval(CLOCK);CLOCK=0;POP="";POPUP.hidden=true;CVW.classList.remove("o3out");if(was){O.repaint();O.igFocus()}return}if(!was)O.repaint();
+  load().then(function(){if(!ON||!J)return;VW=VH=0;VK=null;size();clock();update();isle();if(!CLOCK)CLOCK=setInterval(tick,125)})}
 function update(){if(!ON||!J||!O.ready())return;percent();igloo();FOLK=folk();
   if(!P.boss){var b=person("boss","boss");b.st="rest";take(b,boss);var l=person("lead","lead");l.st=O.lead().on?"work":"rest";take(l,lead);clock();img("boss");img("lead")}
   lead3();settle();village()}
 addEventListener("message",function(e){if(e.origin===location.origin&&e.data&&e.data.board==="sel"){SEL=+e.data.no||0;if(ON&&J){label();ties()}}});
 addEventListener("boardtheme",function(){if(ON&&J)clock()});
-document.addEventListener("visibilitychange",function(){if(ON&&J&&!document.hidden){clock();settle()}});
+document.addEventListener("visibilitychange",function(){glow();if(ON&&J&&!document.hidden){clock();settle()}});
 if(typeof ResizeObserver==="function")new ResizeObserver(function(){size();vfit()}).observe(VP);else addEventListener("resize",function(){size();vfit()});
 var dim="";try{dim=localStorage.getItem(KEY)||""}catch(e){}turn(dim==="3d");
 return {on:function(){return ON&&!!J},update:update,focusIg:focusIg,mail:mail,sheet:sheet3,lite:lite,mark:function(){if(ON&&J)label()}}})();
