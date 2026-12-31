@@ -50,13 +50,13 @@ function mailTo(x){var t=String(x.dir||"").split(" → ")[1];return t?"→ "+t:"
 var IC=function(d,s){return '<svg width="'+(s||16)+'" height="'+(s||16)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+"</svg>"};
 var ICON={back:IC('<path d="M15 6l-6 6 6 6"/>'),x:IC('<path d="M6 6l12 12M18 6L6 18"/>'),right:IC('<path d="M9 6l6 6-6 6"/>'),plus:IC('<path d="M12 5v14M5 12h14"/>'),
   up:IC('<path d="M12 19V5M6 11l6-6 6 6"/>'),down:IC('<path d="M12 5v14M6 13l6 6 6-6"/>'),ok:IC('<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'),
-  toLeft:IC('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15M17 12h-4M14.5 9.5L12.5 12l2 2.5"/>'),toRight:IC('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15M7 12h4M9.5 9.5l2 2.5-2 2.5"/>')};
+  toLeft:IC('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15M17 12h-4M14.5 9.5L12.5 12l2 2.5"/>'),toRight:IC('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15M7 12h4M9.5 9.5l2 2.5-2 2.5"/>'),list:IC('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>')};
 var root=document.createElement("aside");root.className="chat";root.setAttribute("aria-label","팀장과 대화");
 root.innerHTML='<button type="button" class="chat-tab" id="chTab" aria-controls="chPanel" aria-expanded="false">대화<span class="cnt" id="chTabN" hidden></span></button>'+
  '<div class="chat-panel" id="chPanel">'+
-  '<div class="chat-head" id="chHead"><button type="button" class="cb ghost back" id="chBack">'+ICON.back+'<span id="chBackT">전체</span></button>'+
+  '<div class="chat-head" id="chHead"><button type="button" class="ib back" id="chBack">'+ICON.back+'</button>'+
    '<div class="ttl" id="chTitle"></div>'+
-   '<button type="button" class="cb ghost" id="chListBtn" title="카드마다 나눈 대화 목록">대화 목록<span class="c" id="chBackN" hidden></span></button>'+
+   '<button type="button" class="ib" id="chListBtn" title="대화 목록">'+ICON.list+'<span class="dot" id="chBackN" hidden></span></button>'+
    '<button type="button" class="ib" id="chSide"></button>'+
    '<button type="button" class="ib" id="chFold" aria-label="대화창 접기" title="대화창 접기">'+ICON.x+'</button></div>'+
   '<button type="button" class="chat-mine" id="chMine" hidden></button>'+
@@ -79,20 +79,26 @@ root.innerHTML='<button type="button" class="chat-tab" id="chTab" aria-controls=
    '</div></div></div>';
 document.body.appendChild(root);document.body.classList.add("chat2");
 var LOG=$("chLog"),TA=$("chText"),HINT=$("chHint");
+// the same blue diamond the office puts above the penguin of this talk (3d/office3d.css .t3.sel::before)
+var DIA='<svg class="dia" width="10" height="16" viewBox="0 0 26 40" aria-hidden="true"><polygon points="13,0 26,16 13,40 0,16" fill="#3b82f6" stroke="#1d4fc4" stroke-width="1.5"/><polygon points="13,0 26,16 13,18" fill="#93c5fd"/></svg>';
 var HINT0=HINT.textContent;
 var INFO=false,ASK=false,CARDNO=null; // what is open under the card line (자세히 or 정할 것, one at a time); another card starts folded
 
-function setOpen(v){OPEN=v;SV("chatOpen",v);document.body.classList.toggle("chat-open",v);$("chTab").setAttribute("aria-expanded",v);
+// the office marks the penguin of the talk on screen: none while the panel is folded or shows a list
+window.chatTalkOpen=function(){return !!OPEN&&MODE==="conv"};
+// the 결정함 is on screen: the office marks the 사장 (its desk or tag) with the same diamond
+window.chatMineOpen=function(){return !!OPEN&&MODE==="mine"};
+function setOpen(v){OPEN=v;SV("chatOpen",v);document.body.classList.toggle("chat-open",v);$("chTab").setAttribute("aria-expanded",v);if(window.boardSelect)window.boardSelect(CONV);
   setTimeout(function(){dispatchEvent(new Event("resize"))},0);if(v){draw(true);markSeen()}}
 // which side the panel stands on
 var LEFT=LS("chatSide","right")==="left";
 function setSide(left,save){LEFT=left;if(save)SV("chatSide",left?"left":"right");document.body.classList.toggle("chat-left",left);
   var b=$("chSide"),t=left?"오른쪽으로 옮기기":"왼쪽으로 옮기기";b.innerHTML=left?ICON.toRight:ICON.toLeft;b.title=t;b.setAttribute("aria-label","대화창 "+t);dispatchEvent(new Event("resize"))}
 $("chSide").addEventListener("click",function(){setSide(!LEFT,true)});setSide(LEFT,false);
-function setMode(m){MODE=m;SV("chatMode",m);$("chList").hidden=m!=="list";$("chFind").hidden=m!=="list";$("chMineList").hidden=m!=="mine";$("chConv").hidden=m!=="conv";draw(true)}
-function pick(no,focus){no=+no||0;delete TA.dataset.alt;if(CONV!==no){DRAFT[CONV]=TA.value;TA.value=DRAFT[no]||"";grow();CONV=no;SV("chatConv",no);lastSig=""}
+function setMode(m){MODE=m;SV("chatMode",m);$("chList").hidden=m!=="list";$("chFind").hidden=m!=="list";$("chMineList").hidden=m!=="mine";$("chConv").hidden=m!=="conv";if(window.boardSelect)window.boardSelect(CONV);draw(true)}
+function pick(no,focus){no=isSess(no)?no:+no||0;delete TA.dataset.alt;if(CONV!==no){DRAFT[CONV]=TA.value;TA.value=DRAFT[no]||"";grow();CONV=no;SV("chatConv",no);lastSig=""}
   if(window.boardSelect)window.boardSelect(no);
-  if(MODE!=="conv")setMode("conv");else draw(true);toBottom(true);markSeen();pollLog();if(focus){if(!OPEN)setOpen(true);TA.focus()}}
+  if(MODE!=="conv")setMode("conv");else draw(true);toBottom(true);markSeen();pollLog();sessPoll();if(focus){if(!OPEN)setOpen(true);TA.focus()}}
 
 /* 내 차례: 결정 · 직접 할 일, 가장 먼저 볼 것부터 (BoardFirst, 현황판의 「내 차례」 목록이 하던 일) */
 function held(it){return it.state!=="done"&&!it.answered&&(it.state==="wait"||it.state==="user"||!!it.decide)}
@@ -132,20 +138,27 @@ function decHtml(it){var p=decideParts(it),c=p.c,no=it.no,r=c?c.opts.filter(func
 function keepTyping(el,html){var a=document.activeElement,f=a&&el.contains(a)&&a.closest("[data-dzsay]"),no=f?f.dataset.dzsay:"",v=f?a.value:"",at=f?a.selectionStart:0;
   el.innerHTML=html;if(!f)return;var g=el.querySelector('[data-dzsay="'+no+'"] input');if(g){g.value=v;g.focus({preventScroll:true});try{g.setSelectionRange(at,at)}catch(x){}}}
 function actsHtml(it){return it.decide?'<div class="acts"><button type="button" class="cb ghost sm" data-act="보류" data-no="'+it.no+'">보류</button><button type="button" class="cb ghost sm" data-talk="'+it.no+'">다르게 말하기</button><button type="button" class="cb pri sm" data-act="추천대로 해" data-no="'+it.no+'">추천대로 해</button></div>':""}
-// the 결정함 (the 사장 desk opens it): what to choose first, each with the decision part; the cards where the person
-// does something themselves (state user, nothing to choose) under them. A choice made anywhere takes the card out.
-function isAsk(it){return !!it.decide||it.state==="wait"}
-function mineWord(m){var a=m.filter(isAsk).length,u=m.length-a;return [a?"정할 것 "+a:"",u?"할 일 "+u:""].filter(Boolean).join(" · ")}
-function drawMine(){var m=mine(),s=$("chMine"),as=m.filter(isAsk),us=m.filter(function(it){return !isAsk(it)});
-  s.hidden=!m.length||MODE==="mine";if(m.length){var f=as[0]||m[0];s.innerHTML='<span class="bdg warn">'+e(mineWord(m))+'</span><span class="t">'+e(f.no+" "+f.title)+'</span><span class="w">'+e(waited(f))+'</span>'+ICON.right}
+// the 결정함 (the 사장 desk opens it): one list of what the person must decide, each with the decision part; a card
+// where the person does something themselves (state user) is in the same list. A choice made anywhere takes the card out.
+// one count everywhere (사장 · 결정함 · 칸반 「정할 것」): choices, things to do oneself and decision pages
+function pages(){return window.BoardPages?BoardPages.list():[]}
+function mineWord(m){var n=m.length+pages().length;return n?"정할 것 "+n:"정할 것 없음"}
+function drawMine(){var m=mine(),s=$("chMine"),pg=pages(),n=m.length+pg.length;
+  s.hidden=!n||MODE==="mine";if(n){var f=m[0];s.innerHTML='<span class="bdg warn">'+e(mineWord(m))+'</span><span class="t">'+e(f?f.no+" "+f.title:pg[0].title)+'</span><span class="w">'+e(f?waited(f):"결정 페이지")+'</span>'+ICON.right}
   s.setAttribute("aria-label","결정함 열기 · "+mineWord(m));
-  if(MODE!=="mine")return m.length;
+  if(MODE!=="mine")return n;
   var row=function(it){return '<div class="mrow"><button type="button" class="mt" data-conv="'+it.no+'"><span class="n">'+it.no+'</span><span class="tt">'+e(it.title)+'</span><span class="w">'+e(waited(it))+'</span></button>'+
     (it.decide?'<div class="mq md">'+decHtml(it)+'</div>':'<div class="mq"><span class="bdg warn">'+heldWord(it)+'</span>'+e(clean(it.short||""))+'</div>')+'</div>'};
-  var h=m.length?(as.length?'<div class="mh">정할 것 <span>'+as.length+'</span></div>'+as.map(row).join(""):'<div class="mh">정할 것 <span>0</span></div><div class="chat-empty sm">지금 고를 것이 없습니다.</div>')+
-      (us.length?'<div class="mh">직접 할 일 <span>'+us.length+'</span></div>'+us.map(row).join(""):''):'<div class="chat-empty">지금 고를 것도, 직접 할 일도 없습니다.</div>';
-  var L=$("chMineList");if(L.innerHTML!==h)keepTyping(L,h);return m.length}
-window.boardOpenMine=function(){if(!OPEN)setOpen(true);setMode("mine");var b=$("chMineList").querySelector("button");if(b)b.focus()};
+  // one list in the BoardFirst order (직접 할 일 is a decision too), the decision pages after the cards
+  var prow=function(p){return '<div class="mrow"><a class="mt" href="'+e(BoardKinds.link(p.href))+'" target="_blank" rel="noopener"><span class="n">결정</span><span class="tt">'+e(p.title)+'</span><span class="w">결정 페이지</span></a></div>'};
+  // opened from an igloo's 사장: the office sends what it counted (MSCOPE: card nos, page hrefs); those first, the rest folded
+  var S=MSCOPE,inS=function(it){return !S||S.nos.indexOf(it.no)>=0},inP=function(p){return !S||S.pages.indexOf(p.href)>=0},
+    aM=m.filter(inS),aP=pg.filter(inP),oM=m.filter(function(it){return !inS(it)}),oP=pg.filter(function(p){return !inP(p)}),an=aM.length+aP.length,on=oM.length+oP.length;
+  var h=(an?'<div class="mh">정할 것 <span>'+an+'</span></div>'+aM.map(row).join("")+aP.map(prow).join(""):'<div class="chat-empty"><b>정할 것 없음</b><br>카드의 질문, 직접 할 일, 답하지 않은 결정 페이지가 생기면 여기에 모입니다.</div>')+
+    (on?'<button type="button" class="mmore" data-mother aria-expanded="'+MOPEN+'">다른 곳 '+on+'건</button>'+(MOPEN?oM.map(row).join("")+oP.map(prow).join(""):''):'');
+  var L=$("chMineList");if(L.innerHTML!==h)keepTyping(L,h);return n}
+var MSCOPE=null,MOPEN=false;
+window.boardOpenMine=function(scope){MSCOPE=scope&&Array.isArray(scope.nos)&&Array.isArray(scope.pages)?scope:null;MOPEN=false;if(!OPEN)setOpen(true);setMode("mine");var b=$("chMineList").querySelector("button");if(b)b.focus()};
 window.boardMine=function(){draw()};
 
 /* the card of a card room: one line under the head (drawCard) */
@@ -382,7 +395,75 @@ var FSHOW=3,FMORE=false;
 function setFilt(v){FILT=v==null?"":String(v);SV("chatFilt",FILT);lastSig="";drawFilt();drawConv(true);toBottom(true)}
 function nearBottom(){return LOG.scrollHeight-LOG.scrollTop-LOG.clientHeight<48}
 function toBottom(now){var b=LOG.style.scrollBehavior;if(now)LOG.style.scrollBehavior="auto";LOG.scrollTop=LOG.scrollHeight;LOG.style.scrollBehavior=b;$("chNew").hidden=true}
-function drawConv(force){var list=convList(),sig=CONV+"/"+FILT+"|"+(liveOn()?"L":"T")+wkSig()+"|"+JSON.stringify(list.map(function(x){return [x.cid||x.id,x.state||"",x.fail?1:0,(x.body||x.subject||"").length]}))+"|"+JSON.stringify(EXP)+JSON.stringify(MAILX)+JSON.stringify(MIDX)+JSON.stringify(DONE)+"|"+items().length;
+
+/* 세션 방 (user 12-31): 카드 없는 Orca 세션 펭귄(이글루의 손님 · 이글루의 관리 세션)을 누르면 그 세션 방이 열린다.
+   CONV 가 "s:<orca session id>" 이다. 말은 그 세션의 Claude 기록에서 읽고(GET /session-talk, 3초마다), 보낸 말은 그 세션의
+   Orca 창에 쳐 넣는다(POST /session-say). 사람이 누르거나 Enter 를 칠 때만 보낸다. */
+function isSess(no){return typeof no==="string"&&/^s:[0-9a-f-]{8,64}$/.test(no)}
+var SESS={},SPEND=[];
+var SSW={working:"일하는 중",waiting:"답 기다림",blocked:"답 기다림"};
+function roomLab(r){return !r?"":/\//.test(r.name||"")?r.folder:r.name||r.folder||""}
+function sessInfo(no){var sid=no.slice(2),d=SESS[sid],L=window.LIVE||{},R=L.rooms||[],hit=null;
+  R.forEach(function(r){(r.sessions||[]).forEach(function(s){if(s.sid===sid)hit={r:r,s:s}})});
+  var top=hit?R.filter(function(x){return x.id===hit.r.top})[0]||hit.r:null,ok=d?d.ok!==false&&d.listed!==false:!!hit,can=d&&d.ok?!!d.can:!!(hit&&hit.s.term);
+  // the same name as the 2D desk and the 3D tag (BoardSessTitle, kinds.js): live.json's title first, the server's second
+  return {sid:sid,listed:ok,loaded:!!d,read:!!(d&&d.read),msgs:(d&&d.msgs)||[],title:BoardSessTitle(hit&&hit.s.title?hit.s:{title:d&&d.title})||"세션",
+    state:(d&&d.state)||(hit&&hit.s.state)||"",room:(d&&d.room)||roomLab(hit&&hit.r),igloo:(d&&d.igloo)||roomLab(top),mgr:!!(hit&&hit.s.who==="manager"),
+    can:ok&&can,why:!ok?(d&&d.why)||"지금 목록에 없는 세션입니다":can?"":(d&&d.why)||"Orca 창이 없는 세션이라 보낼 수 없습니다"}}
+function sessPeng(I){var K=window.BoardKinds,st=K&&K.lookStem&&I.room?K.lookStem(I.room):"";return st?K.artBase()+st+"-work.png":"art/penguin/p1-work.png"}
+function sessAv(I){return '<span class="av pg" aria-hidden="true" style="background-image:url('+e(sessPeng(I))+')"></span>'}
+function sessWord(I){return SSW[I.state]||"쉬는 중"}
+function norm(s){return String(s||"").replace(/\s+/g," ").trim()}
+function sessHtml(I){var list=I.msgs.map(function(m){return {r:m.r,t:m.t,at:m.at,id:"s"+I.sid.slice(0,8)+(m.at||"")+m.r}}),h="",prev=null;
+  SPEND.forEach(function(p){if(p.sid===I.sid)list.push({r:"u",t:p.t,at:p.at,id:p.cid,p:p})});
+  var gone=!I.listed&&I.loaded?'<div class="chat-empty sgone" role="note">'+e(I.why)+"</div>":"";
+  if(!list.length)return '<div class="chat-empty">'+(!I.listed?e(I.why):!I.loaded?"이 세션의 대화를 불러오는 중입니다.":!I.read?"이 세션의 대화 기록을 찾지 못했습니다.":"이 세션에서 주고받은 말이 아직 없습니다.")+(I.can?"<br>아래에 쓰면 이 세션의 Orca 창으로 갑니다.":"")+"</div>";
+  list.forEach(function(x){var at=x.at||localIso();if(!prev||day(prev.at||at)!==day(at))h+='<div class="chat-day" role="separator">'+e(dayName(at))+"</div>";prev={at:at};
+    if(x.r==="u"){var p=x.p,stt=!p?"":p.state==="sending"?'<div class="st">보내는 중</div>':p.state==="failed"?'<div class="st bad">보내지 못했습니다<button type="button" class="cb ghost sm" data-sretry="'+e(p.cid)+'">다시 보내기</button></div>':'<div class="st">'+(sessLate(p)?"보냄 · 기록에 아직 없음":"보냄")+"</div>",
+        pics=p&&p.prev&&p.prev.length?'<div class="pics">'+p.prev.map(function(u,i){return '<img src="'+e(u)+'" alt="보낸 그림 '+(i+1)+'">'}).join("")+"</div>":"";
+      h+='<div class="grp me"><div class="src">'+avatar("me")+'<span class="sr">나</span><time>'+e(hhmm(at))+'</time></div><div class="msg me msgf'+(p&&p.state==="sending"?" sending":p&&p.state==="failed"?" failed":"")+'" tabindex="-1" data-id="'+e(x.id)+'" aria-label="'+e("세션에 간 말 "+hhmm(at))+'">'+
+        (x.t?'<div class="bub"><div class="bt'+(EXP[x.id]?"":" clip")+'">'+e(x.t)+'</div><button type="button" class="fold msgf" tabindex="-1" data-fold="'+e(x.id)+'" aria-expanded="'+!!EXP[x.id]+'" hidden>'+(EXP[x.id]?"접기":"더 보기")+"</button></div>":"")+pics+stt+"</div></div>";return}
+    var html=md(x.t);
+    h+='<div class="grp"><div class="src">'+sessAv(I)+'<span class="who" title="'+e(I.title)+'">'+e(I.title)+'</span><time>'+e(hhmm(at))+'</time></div><div class="msg lead msgf" tabindex="-1" data-id="'+e(x.id)+'" aria-label="'+e(I.title+" 말 "+hhmm(at))+'"><div class="md">'+html+"</div>"+hvLinks(html)+"</div></div>"});
+  if(I.state==="working")h+='<div class="grp"><div class="src">'+sessAv(I)+'<span class="who">'+e(I.title)+'</span></div><div class="shim" role="status">일하는 중</div></div>';
+  return h+gone}
+// a sent line the session's record does not show a minute after it went: still shown, said plainly, no spinner
+function sessLate(p){return p.state==="sent"&&Date.now()-p.sent>60000}
+// the record writes the person's words as Claude Code got them: spaces may differ, a picture path may turn into [Image #N]
+function sessSeen(m,p){if(m.r!=="u"||Date.parse(m.at)<p.sent-120000)return false;var a=norm(m.t),b=norm(p.t);
+  if(!b)return (p.pics||[]).some(function(u){return a.indexOf(u.split("/").pop())>=0})||/\[Image #\d+\]/.test(a);
+  return a===b||a.indexOf(b.slice(0,60))===0||(b.indexOf(a)===0&&a.length>=Math.min(20,b.length))}
+var sessN={};
+function drawSess(force){var I=sessInfo(CONV),z=I.msgs[I.msgs.length-1],mine=SPEND.filter(function(p){return p.sid===I.sid}),
+    sig="S"+CONV+"|"+[I.msgs.length,z?z.at+z.t.length:"",I.state,I.listed,I.read,I.loaded,I.title,mine.map(function(p){return p.cid+p.state+(sessLate(p)?"L":"")}).join(","),JSON.stringify(EXP)].join("/");
+  if(sig===lastSig&&!force)return;var same=lastSig.split("|")[0]===sig.split("|")[0],n=I.msgs.length+mine.length,grew=same&&n>(sessN[CONV]||0);lastSig=sig;sessN[CONV]=n;
+  var stick=nearBottom(),top=LOG.scrollTop;LOG.innerHTML=sessHtml(I);fitHv(LOG);
+  [].forEach.call(LOG.querySelectorAll(".msg.me .fold"),function(b){var t=b.previousElementSibling;b.hidden=!(EXP[b.dataset.fold]||t.scrollHeight>t.clientHeight+2)});
+  if(!same||stick)toBottom(true);else{LOG.scrollTop=top;if(grew)$("chNew").hidden=false}}
+function sessHead(tot){var I=sessInfo(CONV);$("chHead").classList.add("wk","two");markHead();
+  // one line under the name: the state and the worktree it sits in (the full words are in the tooltip)
+  var where=I.room||I.igloo||"",full=I.title+" · "+(I.mgr?"관리 세션":"세션")+" · "+sessWord(I)+(where?" · "+where:"")+(I.igloo&&I.igloo!==I.room?" · "+I.igloo:"");
+  $("chTitle").innerHTML='<span class="tw" title="'+e(full)+'"><span class="with">'+e(I.title)+'</span><span class="rm"><span class="bdg'+(SSW[I.state]==="답 기다림"?" warn":"")+'">'+sessWord(I)+'</span>'+(where?'<span class="sep" aria-hidden="true">·</span><span class="nm">'+e(where)+'</span>':'')+'</span></span>';
+  backBtn(false,true);listBtn(tot);
+  $("chTabN").hidden=!tot;$("chTabN").textContent=tot;
+  $("chTo").innerHTML='받는 사람 <span class="to-wk"><i style="background-image:url('+e(sessPeng(I))+')"></i><b title="'+e(I.title)+'">'+e(I.title)+'</b></span><span class="tp">Orca 창</span><button type="button" class="x" id="chToX" aria-label="세션 방 닫고 전체로" title="세션 방 닫고 전체로">×</button>';
+  TA.disabled=!I.can;$("chAttach").disabled=!I.can;TA.setAttribute("aria-label",I.title+" 세션에 보낼 말");
+  TA.placeholder=I.can?I.title+" 세션에 보낼 말을 쓰세요":I.why;if(!I.can)hint(I.why,true)}
+function sessPoll(){if(DEMO||document.hidden||!OPEN||MODE!=="conv"||!isSess(CONV))return;var no=CONV,sid=no.slice(2);
+  getLive("session-talk?id="+encodeURIComponent(sid)).then(function(j){if(!j)return;if(!j.title&&SESS[sid]&&SESS[sid].title)j.title=SESS[sid].title;SESS[sid]=j;
+    // a sent line leaves once the session's own record shows it (loose match: sessSeen); unmatched it stays, marked late
+    SPEND=SPEND.filter(function(p){if(p.sid!==sid||p.state!=="sent")return true;return !(j.msgs||[]).some(function(m){return sessSeen(m,p)})});
+    if(CONV===no){drawSess();drawHead(drawList());canSend()}})}
+setInterval(sessPoll,3000);
+function sessPost(p){p.state="sending";drawSess();
+  fetch("session-say",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:p.sid,text:p.t,pics:p.pics||[]})}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})
+    .then(function(j){p.state=j&&j.ok?"sent":"failed";p.sent=Date.now();if(isSess(CONV))drawSess();sessPoll()})}
+function sessSend(v){var I=sessInfo(CONV);if(!I.can||(!v&&!PICS.length)||PICS.some(function(x){return !x.url}))return;
+  if(PICS.some(function(x){return x.html})){hint("세션에는 그림만 보낼 수 있습니다. HTML 은 빼고 보내세요.",true);return}
+  // pictures go up first (POST /upload); the server adds their full paths to the words, so the session can open them
+  var p={cid:cid(),sid:I.sid,t:v,at:localIso(),state:"sending",pics:PICS.map(function(x){return x.url}),prev:PICS.map(function(x){return x.preview||x.url})};
+  SPEND.push(p);TA.value="";DRAFT[CONV]="";PICS=[];drawPics();grow();toBottom(true);sessPost(p);TA.focus()}
+function drawConv(force){if(isSess(CONV))return drawSess(force);var list=convList(),sig=CONV+"/"+FILT+"|"+(liveOn()?"L":"T")+wkSig()+"|"+JSON.stringify(list.map(function(x){return [x.cid||x.id,x.state||"",x.fail?1:0,(x.body||x.subject||"").length]}))+"|"+JSON.stringify(EXP)+JSON.stringify(MAILX)+JSON.stringify(MIDX)+JSON.stringify(DONE)+"|"+items().length;
   if(sig===lastSig&&!force)return;var grew=lastSig&&sig.split("|")[0]===lastSig.split("|")[0]&&list.length>(lastCount[CONV]||0);
   var newFromOthers=grew&&list.slice(lastCount[CONV]||0).some(function(x){return who(x)!=="me"});lastSig=sig;
   var stick=nearBottom(),top=LOG.scrollTop,fid=document.activeElement&&LOG.contains(document.activeElement)?(document.activeElement.dataset.id||document.activeElement.dataset.more||document.activeElement.dataset.mail||document.activeElement.dataset.mid||document.activeElement.dataset.chip):null;
@@ -478,14 +559,18 @@ function pollLive(){if(DEMO||document.hidden)return;
   if(wkSig()!==before)drawConv(true);
   WKS.forEach(function(w){getLive(wkSrc(w)).then(function(j){var b=wkSig();w.data=j;if(wkSig()!==b)drawConv(true);else drawLive();drawCard()})})}
 setInterval(pollLive,2000);setInterval(tick,1000);
+// the head's icon buttons: back (to 「전체」, or out of the list back to the talk) and 대화 목록 with a dot when another room has unread words
+function backBtn(out,show){var t=out?"대화로 돌아가기":"전체로",b=$("chBack");b.hidden=!show;b.removeAttribute("data-tip");b.title=t;b.setAttribute("aria-label",t)}
+function listBtn(n){var b=$("chListBtn");b.hidden=n<0;$("chBackN").hidden=!(n>0);b.setAttribute("aria-label","대화 목록"+(n>0?" · 안 읽은 말 "+n+"개":""));b.removeAttribute("data-tip");b.title=n>0?"대화 목록 · 안 읽은 말 "+n+"개":"대화 목록"}
 function drawHead(tot){var no=CONV,list=MODE==="list",mn=MODE==="mine",it=item(no);
+  if(isSess(no)&&!list&&!mn)return sessHead(tot);if(TA.disabled){TA.disabled=false;hint()}$("chAttach").disabled=false;
   // whom this room talks to comes first (the lead or the card's worker), then which room it is
   var tw=roomWorker(no),at=!(list||mn);
-  $("chHead").classList.toggle("wk",at&&!!tw);$("chHead").classList.toggle("two",at);
-  $("chTitle").innerHTML=list?"대화 목록":mn?"결정함":avatar("lead","",tw?no:0)+'<span class="tw"><span class="with">'+(tw?e(tw.name):"팀장")+'과 대화</span><span class="rm">'+
-    (no&&topicNo(no)?'<span class="tp">주제</span><span class="nm">'+e(title(no))+'</span>':no?'<span class="n">'+no+'</span><span class="nm">'+e(title(no))+'</span>'+(it?'<span class="bdg'+(held(it)?" warn":"")+'">'+(held(it)?heldWord(it):it.answered?"답함":STATE[it.state]||"")+'</span>':''):"전체")+'</span></span>';
-  $("chBack").hidden=!(list||mn||no);$("chBackT").textContent=list||mn?"돌아가기":"전체";$("chBack").setAttribute("aria-label",list||mn?"대화로 돌아가기":"전체 대화로");
-  $("chListBtn").hidden=list||mn;var other=tot-(list?0:unread(no));$("chBackN").hidden=!other;$("chBackN").textContent=other;$("chListBtn").setAttribute("aria-label","대화 목록"+(other?", 안 읽은 말 "+other+"개":""));
+  $("chHead").classList.toggle("wk",at&&!!tw);markHead();$("chHead").classList.toggle("two",at);
+  var wn=(tw?tw.name:"팀장")+"과 대화",sub=no&&topicNo(no)?"주제 · "+title(no):no?no+" "+title(no):"전체",bw=no&&!topicNo(no)&&it?(held(it)?heldWord(it):it.answered?"답함":STATE[it.state]||""):"";
+  $("chTitle").innerHTML=list?"대화 목록":mn?"결정함":'<span class="tw" title="'+e(wn+" · "+sub+(bw?" · "+bw:""))+'"><span class="with">'+e(wn)+'</span><span class="rm">'+
+    '<span class="nm">'+e(sub)+'</span>'+(bw?'<span class="sep" aria-hidden="true">·</span><span class="bdg'+(held(it)?" warn":"")+'">'+bw+'</span>':'')+'</span></span>';
+  backBtn(list||mn,!!(list||mn||no));listBtn(list||mn?-1:tot-(list?0:unread(no)));
   $("chTabN").hidden=!tot;$("chTabN").textContent=tot;
   var rw=roomWorker(no);
   $("chTo").innerHTML='받는 사람 <span class="to-wk">'+(rw?'<i style="background-image:url('+e(pengUrl(no))+')"></i>':avatar("lead"))+'<b>'+(rw?e(rw.name):"팀장")+'</b></span>'+(no?chip(no)+'<button type="button" class="x" id="chToX" aria-label="카드 빼고 전체로 보내기" title="카드 빼고 전체로 보내기">×</button>':"");
@@ -505,14 +590,14 @@ function post(p){if(DEMO)return new Promise(function(r){setTimeout(function(){va
 function send(p){var rw=p.to==="lead"?null:roomWorker(p.no);p.state="sending";p.at=p.at||localIso();p.dir=rw?"사용자 → 팀원":"사용자 → 팀장";if(rw)p.who=rw.name;p.kind=p.act?"결정":"지시";p.subject=p.text||p.act;p.body=p.text;
   if(PEND.indexOf(p)<0)PEND.push(p);if(p.no===CONV)toBottom(true);draw();
   return post(p).then(function(ok){p.state=ok?"sent":"failed";draw();if(p.no===CONV&&ok)toBottom();if(DEMO&&ok){PEND=PEND.filter(function(q){return q!==p});draw()}return ok})}
-function sendNow(){var v=TA.value.replace(/\s+$/,"").replace(/^\s*\n/,"");if(PICS.some(function(x){return !x.url}))return;if(!v.trim()&&!PICS.length)return;
+function sendNow(){var v=TA.value.replace(/\s+$/,"").replace(/^\s*\n/,"");if(isSess(CONV))return sessSend(v.trim());if(PICS.some(function(x){return !x.url}))return;if(!v.trim()&&!PICS.length)return;
   var p={cid:cid(),no:CONV,text:v.trim(),imgs:PICS.map(function(x){return x.url})};if(TA.dataset.alt)p.answer=true; // 다르게 말하기 answers the card's question
   if(!CONV&&FILT)setFilt(""); // a word said in 전체 has no tag yet: back to 모두 so it is seen
   TA.value="";delete TA.dataset.alt;DRAFT[CONV]="";PICS=[];drawPics();grow();send(p);TA.focus()}
 // a button answer (보류 · 추천대로 해) answers the card's question, which the 팀장 wrote: it goes to the 팀장 from any room
 window.say=function(no,text,act){return send({cid:cid(),no:+no||0,text:text||"",act:act||"",to:act?"lead":"",imgs:[]})};
 window.sayTarget=function(no){pick(no||0,false)};
-function canSend(){$("chSend").disabled=(!TA.value.trim()&&!PICS.length)||PICS.some(function(x){return !x.url})}
+function canSend(){$("chSend").disabled=(isSess(CONV)&&!sessInfo(CONV).can)||(!TA.value.trim()&&!PICS.length)||PICS.some(function(x){return !x.url})}
 function grow(){TA.style.height="auto";TA.style.height=Math.min(TA.scrollHeight,160)+"px";canSend()}
 
 /* 그림 */
@@ -521,6 +606,7 @@ function drawPics(){$("chPics").innerHTML=PICS.map(function(x,i){var nm=x.html?"
 function htmlFile(f){return f.type==="text/html"||/\.html?$/i.test(f.name||"")}
 function addFiles(files){[].slice.call(files||[]).forEach(function(f){
   var page=htmlFile(f);
+  if(page&&isSess(CONV)){hint("세션에는 그림만 보낼 수 있습니다. png · jpg · webp 를 넣으세요.",true);return}
   if(!page&&!/^image\/(png|jpeg|webp)$/.test(f.type)){hint("png · jpg · webp 그림과 HTML 파일만 넣을 수 있습니다. 다른 형식은 바꿔서 넣으세요.",true);return}
   if(page&&f.size>50*1024*1024){hint("50MB 넘는 HTML 파일은 보낼 수 없습니다. 줄여서 다시 넣으세요.",true);return}
   if(!page&&f.size>10*1024*1024){hint("10MB 넘는 그림은 보낼 수 없습니다. 줄여서 다시 넣으세요.",true);return}
@@ -541,6 +627,7 @@ function showHit(){if(!HIT)return;var el=LOG.querySelector('[data-id="'+HIT+'"],
 $("chQ").addEventListener("input",function(){Q=this.value;drawList()});
 $("chQ").addEventListener("keydown",function(ev){if(ev.key==="ArrowDown"){var b=$("chList").querySelector("button");if(b){ev.preventDefault();b.focus()}}else if(ev.key==="Escape"&&this.value){ev.preventDefault();this.value="";Q="";drawList()}});
 $("chList").addEventListener("click",convClick);
+$("chMineList").addEventListener("click",function(ev){if(!ev.target.closest("[data-mother]"))return;ev.stopImmediatePropagation();MOPEN=!MOPEN;drawMine();var b=$("chMineList").querySelector("[data-mother]");if(b)b.focus()});
 $("chMineList").addEventListener("click",convClick);
 $("chList").addEventListener("keydown",function(ev){var bs=[].slice.call(this.querySelectorAll("button")),i=bs.indexOf(document.activeElement);if(i<0)return;
   var j=ev.key==="ArrowDown"?i+1:ev.key==="ArrowUp"?i-1:ev.key==="Home"?0:ev.key==="End"?bs.length-1:-9;if(j===-9)return;ev.preventDefault();(bs[Math.max(0,Math.min(bs.length-1,j))]).focus()});
@@ -576,6 +663,7 @@ $("chNew").addEventListener("click",function(){toBottom();LOG.focus()});
 LOG.addEventListener("click",function(ev){var t=ev.target,b;
   if(b=t.closest("[data-conv]")){pick(+b.dataset.conv,false);return}
   if(b=t.closest("[data-fold]")){EXP[b.dataset.fold]=!EXP[b.dataset.fold];drawConv(true);return}
+  if(b=t.closest("[data-sretry]")){var sp=SPEND.filter(function(q){return q.cid===b.dataset.sretry})[0];if(sp)sessPost(sp);return}
   if(b=t.closest("[data-filt]")){setFilt(b.dataset.filt);return}
   if(b=t.closest("[data-mid]")){MIDX[b.dataset.mid]=!MIDX[b.dataset.mid];drawConv(true);return}
   if(b=t.closest("[data-wlx]")){WLX[b.dataset.wlx]=!WLX[b.dataset.wlx];drawConv(true);return}
@@ -596,7 +684,10 @@ document.addEventListener("click",function(ev){var t=ev.target.closest("[data-ta
   if(root.contains(ev.target))return;
   if(ev.target.closest("[data-act],a,button,[data-fold]"))return;var c=ev.target.closest(".page [data-no]");if(c){pick(+c.dataset.no,false);return}
   var g=ev.target.closest(".task[data-id^='c:']");if(g)pick(+g.dataset.id.slice(2),false)},true);
-addEventListener("message",function(ev){if(ev.origin===location.origin&&ev.data&&ev.data.board==="pick"){pick(ev.data.no,false);if(!OPEN)setOpen(true)}}); // a press in the office (확인할 것, a desk) opens the folded chat too
+// the office says whether it marked a penguin for this talk (office.js markedPost): the head's diamond shows only then
+var MARK={no:null,on:false};function markHead(){$("chHead").classList.toggle("pen",!!MARK&&MARK.on&&MARK.no===CONV)}
+addEventListener("message",function(ev){if(ev.origin===location.origin&&ev.data&&ev.data.board==="marked"){MARK={no:isSess(ev.data.no)?ev.data.no:+ev.data.no,on:!!ev.data.on};markHead()}});
+addEventListener("message",function(ev){if(ev.origin===location.origin&&ev.data&&ev.data.board==="pick"){pick(ev.data.no,false);if(!OPEN)setOpen(true)}}); // a press in the office (a desk) opens the folded chat too
 document.addEventListener("visibilitychange",markSeen);
 // 현황판이 다시 그릴 때(events) 함께 다시 그림
 var orig=window.render;window.render=function(d){orig(d);if(!SEEN){SEEN={};convs().forEach(function(no){var x=entries(no);if(x.length)SEEN[no]=x[x.length-1].at});SV("chatSeen",SEEN)}draw();markSeen()};

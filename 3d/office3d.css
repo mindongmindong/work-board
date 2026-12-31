@@ -40,7 +40,11 @@
 .o3t .t3.to-r{transform:translate(-18px,-100%) scale(var(--g));transform-origin:18px 100%}
 .o3t .t3.to-l{transform:translate(calc(-100% + 18px),-100%) scale(var(--g));transform-origin:calc(100% - 18px) 100%}
 .o3t .t3:hover,.o3t .t3.lit{background:var(--ds-color-surface-raised,var(--ds-color-surface-overlay));box-shadow:0 0 0 1px var(--ds-color-border-strong),var(--ds-effect-shadow-md);z-index:5}
-.o3t .t3.sel{box-shadow:0 0 0 2px var(--ds-color-border-inverse,var(--ds-color-text-strong)),var(--ds-effect-shadow-sm)}
+.o3t .t3.sel{z-index:4;box-shadow:0 0 0 2px #2f6fed,var(--ds-effect-shadow-sm)}
+/* the penguin whose talk is open in the board's chat: a blue diamond over its name card (the chat head shows the same one) */
+.o3t .t3.sel::before{content:"";position:absolute;left:50%;bottom:calc(100% + 6px);width:26px;height:40px;margin-left:-13px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 40'%3E%3Cpolygon points='13,0 26,16 13,40 0,16' fill='%233b82f6' stroke='%231d4fc4' stroke-width='1.5'/%3E%3Cpolygon points='13,0 26,16 13,18' fill='%2393c5fd'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 2px 2px rgba(29,79,196,.35));animation:o3dia 1.4s ease-in-out infinite}
+@keyframes o3dia{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.o3t .t3.sel::before{animation:none}}
 .o3t .t3:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:2px;z-index:5}
 .o3t .t3.sys:not(.work) i{display:none}
 .o3w.near .t3{max-width:122px}
@@ -67,13 +71,6 @@ button.o3r:hover{background:var(--ds-color-fill-subtle-hover)}
 .o3n{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--ds-color-text-subtle);pointer-events:none}
 .o3n:empty{display:none}
 .o3m{display:none}
-.on3d>.todo .o3m{display:block;align-self:flex-start;height:28px;margin:4px 0 0 8px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;font-weight:500;color:var(--ds-color-text-subtle);cursor:pointer}
-.on3d>.todo .o3m:hover{background:var(--ds-color-fill-subtle-hover)}
-.on3d>.todo .o3m:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
-.on3d>.todo:not(.o3all) .tr:nth-child(n+3){display:none}
-.on3d>.todo.o3few:not(.o3all){width:auto;flex-direction:row;align-items:center;padding:8px}
-.on3d>.todo.o3few:not(.o3all) :is(.tl,.all){display:none}
-.on3d>.todo.o3few:not(.o3all) .o3m{margin:0}
 @media (prefers-reduced-motion:reduce){.o3g,.o3lt{transition:none}}
 
 /* what the 2D seat marks beside the name: a failed check, something to do oneself, a fix waiting to be merged */
@@ -82,6 +79,7 @@ button.o3r:hover{background:var(--ds-color-fill-subtle-hover)}
 .t3 em.ready{display:none;padding:0 3px;background:var(--ds-color-bg-neutral-subtle);color:var(--ds-color-text-subtle)}
 .o3w.snug .t3.rdy em.ready{display:inline-block}
 .o3w.snug .t3.rdy .j{display:none}
+.t3 em.nw{background:var(--ds-color-fill-brand,#2563EB);color:var(--ds-color-text-on-fill,#fff)}
 .t3 em.own{background:var(--ds-color-bg-warning-bold,#F59E0B);color:#1F1300}
 /* who waits for whom */
 .o3x{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
@@ -240,4 +238,10 @@ html[data-theme="dark"] .o3gl .cnt span.k{color:#1F1300}
 /* the 서류함's open lid and the unopened results in it (office3d.js CAB) */
 .o3cb{position:absolute;pointer-events:none;z-index:1;overflow:visible}
 .o3cb .in{fill:#5a3d22}.o3cb .wall{fill:#3e2915}.o3cb .sh{fill:#fbfbf7;stroke:#c9ced6;stroke-width:.6}.o3cb .lid{fill:#d6ac72;stroke:#a97c45;stroke-width:.8}.o3cb .rim{fill:#e6c48f}
+.o3bp{position:absolute;pointer-events:none;z-index:1;overflow:visible}
+.o3bp .hit{fill:transparent;stroke:transparent;stroke-width:2;stroke-linejoin:round;pointer-events:auto;cursor:pointer;transition:fill var(--ds-motion-duration-fast,150ms)}
+.o3bp .hit:hover,.o3bp:has(.sh:hover) .hit{fill:rgba(47,111,237,.14);stroke:rgba(47,111,237,.7)}
+.o3bp .sh,.o3bp .flag{pointer-events:auto;cursor:pointer}
+.o3bp .sh{fill:#fff3d1;stroke:#b8955a;stroke-width:.8;stroke-linejoin:round}.o3bp .pole{stroke:#7a5a33;stroke-width:1.1;stroke-linecap:round}.o3bp .flag{fill:#f5a524;stroke:#c97f0c;stroke-width:.5}
+.o3[data-time="dawn"] .o3bp{filter:sepia(.15) brightness(.95)}.o3[data-time="dusk"] .o3bp{filter:sepia(.3) brightness(.82)}.o3[data-time="night"] .o3bp{filter:brightness(.6) saturate(.8)}
 .o3[data-time="dawn"] .o3cb{filter:sepia(.15) brightness(.95)}.o3[data-time="dusk"] .o3cb{filter:sepia(.3) brightness(.82)}.o3[data-time="night"] .o3cb{filter:brightness(.6) saturate(.8)}

@@ -43,10 +43,21 @@ function cabPaper(n){n=Math.min(6,n);if(CAB.dataset.n===String(n))return;CAB.dat
     h='<defs><clipPath id="o3cbc"><polygon points="'+P(ins)+'"/></clipPath></defs><polygon class="in" points="'+P(ins)+'"/><g clip-path="url(#o3cbc)"><polygon class="wall" points="'+P([ins[0],ins[1],add(ins[1],0,6),add(ins[0],0,6)])+'"/>';
   for(var i=0;i<n;i++)h+='<polygon class="sh" points="'+P([L,T,R,B].map(function(p){return add(mv(p,.38),i%2?1.5:-.5,10-i*1.7)}))+'"/>';
   CAB.innerHTML=h+'</g><polygon class="lid" points="'+P([T,R,add(R,-3,-40),add(T,-3,-40)])+'"/><polygon class="rim" points="'+P([add(T,-3,-40),add(R,-3,-40),add(R,-1,-37),add(T,-1,-37)])+'"/>'}
+// the 사장 desk (user 12-31, 결정함 A): one yellow sheet per open decision (up to 6) stacked flat on the desk left of the
+// laptop, a small orange flag on the top sheet while any wait; nothing at 0. In the room picture's @2x pixels (desk crop
+// 1650,350 600x450); the sheet is the desk top's own rhombus (side 45°, up 36°), each next one 1.8 px higher
+var BOSSP=SRV.cloneNode(false);BOSSP.setAttribute("class","o3bp");BOSSP.setAttribute("viewBox","0 0 600 450");BOSSP.style.cssText="left:"+(1650/38.88).toFixed(3)+"%;top:"+(350/21.6).toFixed(3)+"%;width:"+(600/38.88).toFixed(3)+"%;height:"+(450/21.6).toFixed(3)+"%";BOSSP.dataset.id="boss";PEOPLE.appendChild(BOSSP);
+// the desk top itself is pressable too (the 결정함, like the 사장's tag and penguin), with 0 papers as well
+var BOSSHIT='<polygon class="hit" points="250,253 313,233 421,297 360,321"/>';
+function bossPaper(n){n=Math.max(0,Math.min(6,n|0));if(BOSSP.dataset.n===String(n))return;BOSSP.dataset.n=n;if(!n){BOSSP.innerHTML=BOSSHIT;return}
+  var S=[[278.2,255.5],[308.2,273.5],[288.2,284.5],[258.2,266.5]],P=function(a){return a.map(function(p){return p[0].toFixed(1)+","+p[1].toFixed(1)}).join(" ")},h="";
+  for(var i=0;i<n;i++)h+='<polygon class="sh" points="'+P(S.map(function(p){return [p[0]+(i%2?1.6:0),p[1]-1.8*i]}))+'"/>';
+  var x=298+((n-1)%2?1.6:0),y=268.5-1.8*(n-1); // the pole stands near the top sheet's right corner
+  BOSSP.innerHTML=BOSSHIT+h+'<line class="pole" x1="'+x+'" y1="'+y+'" x2="'+x+'" y2="'+(y-17).toFixed(1)+'"/><polygon class="flag" points="'+P([[x,y-17],[x+11,y-13.5],[x,y-10]])+'"/>'}
 function srvLights(ms,pipe){var n=Math.min(8,ms),k=n+"/"+(pipe?1:0);if(SRV.dataset.k===k)return;SRV.dataset.k=k;
   [].forEach.call(SRV.children,function(e){var i=+e.dataset.i,q=+e.dataset.q;e.setAttribute("class",pipe&&!q?"blu":i<n*2?"grn":"")})}
 var SMOKE=el("span","o3sk",PEOPLE);SMOKE.setAttribute("aria-hidden","true");SMOKE.innerHTML="<i></i><i></i><i></i><i></i>";SMOKE.style.cssText="left:"+(18.76/36*100).toFixed(3)+"%;top:"+(11.12/20*100).toFixed(3)+"%";
-ROOT.hidden=true;POPUP.hidden=true;WAIT.setAttribute("role","status");VP.setAttribute("aria-label","3D 사무실");VP.setAttribute("role","group");CVW.insertBefore(ROOT,document.getElementById("todo"));
+ROOT.hidden=true;POPUP.hidden=true;WAIT.setAttribute("role","status");VP.setAttribute("aria-label","3D 사무실");VP.setAttribute("role","group");CVW.insertBefore(ROOT,document.getElementById("igbar"));
 
 /* ---------- the room: places, ways ---------- */
 // a point of the room → metres from the frame's top left corner
@@ -215,7 +226,7 @@ var FOLK=[],MORE={desk:[],sofa:[]},ERRAND=[];
 function folk(){var by={},out=[];TODO=[];OVER=[];O.seats(O.desks()).forEach(function(x){var jobs=x.jobs||[x.one],d=x.rep||x.one;if(!jobs.some(function(j){return O.inIg(j.no)}))return;if(d.over){OVER.push(d);return}if(d.kind==="empty"){TODO.push(d);return}
     var ask=jobs.filter(function(j){return j.kind==="hand"}),q=ask[0]||x.cur||d,name=x.who||(d.it?O.memberOf(d.it):"")||O.clean(d.title),live=O.seatLive(jobs),st=ask.length?"hand":x.cur||d.kind==="work"?"work":"rest",id="m:"+name;if(by[id])id+=":"+(d.no||d.key);by[id]=1;
     out.push({id:id,name:name,look:BoardKinds.lookStem(name,LOOKS),st:st,ask:ask.length,x:x,job:O.now(q)||(q.it&&O.clean(q.title)!==name?O.clean(q.title):""),mark:mark(jobs),no:q.no||0,key:q.no||q.key,nos:jobs.map(function(j){return j.no}),kids:helpersOf(O.guests(x),live.hs.filter(function(h){return h.run}),BoardKinds.lookStem(name,LOOKS)),hs:live.hs.filter(function(h){return h.run}).length,ms:live.ms.length,mn:live.ms})});
-  O.igRooms().forEach(function(r){var s=(r.sessions||[]).map(function(x){return x.state}),name=O.roomLabel(r);var g=(r.sessions||[]).filter(function(x){return x.state==="working"})[0]||(r.sessions||[]).slice(-1)[0]||{},t=O.clean(g.title||"");out.push({id:"r:"+r.id,x:{room:r},kids:helpersOf(O.guests({room:r}),[]),mark:null,name:name,look:BoardKinds.lookStem(name,LOOKS),st:s.indexOf("working")>=0?"work":"hand",ask:0,job:t&&t!==name?t:"사장이 연 세션",no:0,key:null,nos:[],hs:0,ms:0})});
+  O.igRooms().forEach(function(r){var s=(r.sessions||[]).map(function(x){return x.state}),name=O.roomLabel(r);var g=O.sessionOf(r),t=BoardSessTitle(g);out.push({sid:g.sid||"",id:"r:"+r.id,x:{room:r},kids:helpersOf(O.guests({room:r}),[]),mark:null,name:name,look:BoardKinds.lookStem(name,LOOKS),st:s.indexOf("working")>=0?"work":"hand",ask:0,job:t||"사장이 연 세션",no:0,key:null,nos:[],hs:0,ms:0})});
   return out}
 function deskFor(id){var m=kept(DESKS)||{},w=seats.filter(function(s){return s.name===m[id]&&(!s.who||s.who===id)})[0];
   if(!w){var held={};FOLK.forEach(function(f){if(f.id!==id&&m[f.id])held[m[f.id]]=1});w=seats.filter(function(s){return !s.who&&!held[s.name]})[0]||seats.filter(function(s){return !s.who})[0]}
@@ -252,20 +263,21 @@ function card(name,n,job,m){return '<span class="n"><i></i><b>'+esc(name)+'</b>'
 function fixed(id,pt,side){var b=TAGS.querySelector('[data-id="'+id+'"]');if(!b){b=el("button","t3",TAGS);b.type="button";b.dataset.id=id;var p=pc(at(pt[0],pt[1],pt[2]));b.style.left=p[0];b.style.top=p[1];if(side)b.classList.add(side==="오른쪽"?"to-r":"to-l")}return b}
 // the talk that is open: the board's chat, or this page's own panel
 function on3(no){var o=O.opened();return !!no&&(no===SEL||!!o&&o.t==="desk"&&+o.id===no)}
-function label(){var op=O.opened()||{};FOLK.forEach(function(f){var q=P[f.id];if(!q)return;kids(q,f.kids);var sel=f.nos.some(on3),tail=f.hs?" · 조수 "+f.hs:"",rdy=f.mark&&f.mark[1]==="ready"&&f.st==="rest",job=!q.spot?"":rdy?f.mark[0]:q.st==="rest"&&!q.spot.desk?"":cut(f.job,f.mark&&f.mark[1]==="bad"?13:20);
+function label(){var op=O.opened()||{};FOLK.forEach(function(f){var q=P[f.id];if(!q)return;kids(q,f.kids);var sel=f.nos.some(on3)||!!f.sid&&SEL==="s:"+f.sid,tail=f.hs?" · 조수 "+f.hs:"",rdy=f.mark&&f.mark[1]==="ready"&&f.st==="rest",job=!q.spot?"":rdy?f.mark[0]:q.st==="rest"&&!q.spot.desk?"":cut(f.job,f.mark&&f.mark[1]==="bad"?13:20);
     put(q.tag,(f.st==="hand"?"ask":f.st)+(sel?" sel":"")+(rdy?" rdy":""),card(f.name+(f.hs>2?tail:""),f.ask,job,q.spot?f.mark:null),f.name+" · "+WORD[f.st]+(f.job?" · "+f.job:"")+(f.mark?" · "+f.mark[0]:"")+(f.ask?" · 정할 것 "+f.ask:"")+tail);q.el.classList.toggle("sel",!!sel)});
   var my=O.mine().filter(function(it){return O.inIg(it.no)}).length,L=O.lead(),hp=O.helpers().filter(function(h){return h.run}).length,b=P.boss,l=P.lead;
-  if(b)put(b.tag,(my?"ask":"rest")+(op.t==="tray"?" sel":""),card("사장",my,""),"사장 자리 · "+(my?"확인할 것 "+my:"확인할 것 없음"));
-  var mg=O.igMgr(),mt=mg&&O.clean(mg.s.title||"")||"관리 세션";
-  if(l&&!l.el.hidden&&mg){kids(l,[]);l.st=mg.s.state==="working"?"work":"rest";put(l.tag,l.st+(op.t==="lead"?" sel":""),card(mt,0,""),mt+" 자리 · 관리 세션 · "+(l.st==="work"?"일하는 중":"쉬는 중"));if(l.spot&&!l.walk&&!l.fx){var ps=seated(l);if(ps!==l.ps){l.ps=ps;l.f=0}}}
+  my+=O.pages?O.pages().length:0;bossPaper(my);
+  if(b)put(b.tag,(my?"ask":"rest")+(O.bossOn&&O.bossOn()?" sel":""),card("사장",my,""),"사장 자리 · 결정함 · "+(my?"정할 것 "+my:"정할 것 없음"));
+  var mg=O.igMgr(),mt=mg&&BoardSessTitle(mg.s)||"관리 세션";
+  if(l&&!l.el.hidden&&mg){kids(l,[]);l.st=mg.s.state==="working"?"work":"rest";var msel=op.t==="lead"||!!mg.s.sid&&SEL==="s:"+mg.s.sid;put(l.tag,l.st+(msel?" sel":""),card(mt,0,""),mt+" 자리 · 관리 세션 · "+(l.st==="work"?"일하는 중":"쉬는 중")+(mg.s.sid?" · 대화 열기":""));if(l.spot&&!l.walk&&!l.fx){var ps=seated(l);if(ps!==l.ps){l.ps=ps;l.f=0}}}
   else if(l&&!l.el.hidden){kids(l,helpersOf(O.leadGuests(),O.helpers().filter(function(h){return h.run}),"lead"));l.st=L.on?"work":"rest";put(l.tag,l.st+(O.leadSel()||op.t==="lead"?" sel":""),card("팀장"+(hp?" · 조수 "+hp:""),0,L.on&&l.spot?cut(L.say,20):""),"팀장 자리 · "+(L.on?L.say||"일하는 중":"쉬는 중"));if(l.spot&&!l.walk&&!l.fx){var ps=seated(l);if(ps!==l.ps){l.ps=ps;l.f=0}}}
   var rd=O.READ(),nw=O.outs().filter(function(o){return !rd[o.href]&&O.inIg(o.no)}).length,F={};J["자리"].forEach(function(s){if(s["이름표"])F[s["이름"]]=s});
-  cabPaper(nw);put(fixed("cab",F["서류함"]["이름표"],F["서류함"]["이름표쪽"]),"sys",card("서류함"+(nw?" · 안 본 것 "+nw:""),0,""),"서류함"+(nw?" · 안 본 것 "+nw:""));
+  cabPaper(nw);put(fixed("cab",F["서류함"]["이름표"],F["서류함"]["이름표쪽"]),"sys"+(O.cabOn&&O.cabOn()?" sel":""),card("서류함",0,"").replace("</b>","</b>"+(nw?'<em class="nw">안 본 것 '+nw+'</em>':"")),"서류함"+(nw?" · 안 본 것 "+nw:""));
   var ms=O.machines().length+FOLK.reduce(function(n,f){return n+f.ms},0),pipe=(O.live().pipes||[])[0],sv=fixed("server",F["서버"]["이름표"],F["서버"]["이름표쪽"]);srvLights(ms,!!pipe);
   put(sv,pipe?"work sys":"sys",card(pipe?"배포 #"+pipe.no:"서버",0,ms?"켜 둔 기계 "+ms:""),"서버"+(pipe?" · 배포 #"+pipe.no+" "+(pipe.name||""):"")+(ms?" · 켜 둔 기계 "+ms:""));
   // more people than places: one card that opens the list
   [["desk","moreDesk",[14,2.9,0]],["sofa","moreSofa",[14,12.4,0]]].forEach(function(m){var n=MORE[m[0]].length,c=TAGS.querySelector('[data-id="'+m[1]+'"]');if(!n){if(c)c.remove();return}put(fixed(m[1],m[2]),"sys",card("외 "+n+"명",0,""),"외 "+n+"명 · 목록 보기")});
-  tight();lift();foot();todo();if(POP)popup();if(CID)fill()}
+  tight();lift();foot();if(POP)popup();if(CID)fill()}
 // a job that took two lines leaves the card as wide as its limit: narrow it to the words
 function tight(){[].forEach.call(TAGS.children,function(b){b._w=0});[].forEach.call(TAGS.querySelectorAll(".j"),function(j){var k=j.textContent+W.classList.contains("tight");if(j._k===k)return;j._k=k;j.style.width="";if(W.classList.contains("tight"))return;var r=document.createRange();r.selectNodeContents(j);var q=r.getBoundingClientRect(),z=G||1;if(q.height/z>20)j.style.width=Math.ceil(q.width/z)+1+"px"})}
 
@@ -297,7 +309,7 @@ function over(a,b){return Math.max(0,Math.min(a.r,b.r)-Math.max(a.l,b.l))*Math.m
 function spot3(){var t=TAGS.querySelector('[data-id="'+CSS.escape(CID)+'"]'),q=P[CID];if(!t||t.hidden)return shut();var a=box3(t);
   if(q){var h=box3(q.el),w=h.r-h.l;a={l:Math.min(a.l,h.l+w*.27),r:Math.max(a.r,h.l+w*.73),t:a.t,b:Math.max(a.b,h.t+w*.78)}}
   var W0=CARD.offsetWidth,H0=CARD.offsetHeight,VR=ROOT.clientWidth,VB=ROOT.clientHeight,my=(a.t+a.b)/2-H0/2,mx=(a.l+a.r)/2-W0/2,clampX=function(x){return Math.max(8,Math.min(VR-W0-8,x))},clampY=function(y){return Math.max(8,Math.min(VB-H0-8,y))};
-  var rest=[].filter.call(TAGS.children,function(b){return b!==t&&!b.hidden}).map(box3).concat([].filter.call(CVW.querySelectorAll(".todo,.zb"),function(e){return e.offsetWidth}).map(function(e){var b=box3(e);b.k=6;return b})),best=null;
+  var rest=[].filter.call(TAGS.children,function(b){return b!==t&&!b.hidden}).map(box3).concat([].filter.call(CVW.querySelectorAll(".zb"),function(e){return e.offsetWidth}).map(function(e){var b=box3(e);b.k=6;return b})),best=null;
   [[a.r+6,my],[a.l-W0-6,my],[mx,a.b+6],[mx,a.t-H0-6],[a.r+6,a.t],[a.l-W0-6,a.t],[a.r+6,a.b-H0],[a.l-W0-6,a.b-H0]].forEach(function(p,i){var c={l:clampX(p[0]),t:clampY(p[1])};c.r=c.l+W0;c.b=c.t+H0;var bad=over(c,a)*30+rest.reduce(function(n,b){return n+over(c,b)*(b.k||1)},0)+i*40;if(!best||bad<best.bad)best={bad:bad,c:c}});
   CARD.style.left=Math.round(best.c.l)+"px";CARD.style.top=Math.round(best.c.t)+"px";ties();side3()}
 function open3(id){clearTimeout(CT);if(CID===id)return;if(CID)lit(CID,false);CID=id;CARD._h="";CARD.hidden=false;lit(id,true);fill();ready3(P[id])}
@@ -308,7 +320,7 @@ function point(id){clearTimeout(CT);if(id===CID)return;CT=setTimeout(function(){
 function leave(){clearTimeout(CT);if(CID)CT=setTimeout(function(){if(!CARD.contains(document.activeElement)&&!(TAGS.contains(document.activeElement)&&document.activeElement.matches(":focus-visible")&&document.activeElement.dataset.id===CID))shut()},320)}
 CARD.addEventListener("mouseenter",function(){clearTimeout(CT)});CARD.addEventListener("mouseleave",leave);
 CARD.addEventListener("click",function(e){var t=TAGS.querySelector('[data-id="'+CSS.escape(CID)+'"]'),b=e.target.closest("button");if(!b)return;e.stopPropagation();
-  if(b.dataset.fx){play(CID,b.dataset.fx);return}var s=b.dataset;O.openPanel(s.lead?{t:"lead",id:0}:s.tray?{t:"tray",id:0}:s.cab?{t:"cab",id:0}:{t:"desk",id:s.job||s.desk},t);shut()});
+  if(b.dataset.fx){play(CID,b.dataset.fx);return}var s=b.dataset;O.openPanel(s.sess?{t:"sess",id:s.sess}:s.lead?{t:"lead",id:0}:s.tray?{t:"tray",id:0}:s.cab?{t:"cab",id:0}:{t:"desk",id:s.job||s.desk},t);shut()});
 // the keyboard goes from a name into its card and back to the names
 ROOT.addEventListener("keydown",function(e){if(!CID)return;var t=TAGS.querySelector('[data-id="'+CSS.escape(CID)+'"]'),bs=[].filter.call(CARD.querySelectorAll("button"),function(b){return b.offsetWidth}),i=bs.indexOf(document.activeElement);
   if(e.key==="Escape"){e.stopPropagation();if(i>=0)t.focus();shut();return}
@@ -362,7 +374,7 @@ var LITE="";function lite(no){if(LITE&&LITE!==CID)lit(LITE,false);var q=ON&&no&&
 
 /* lines from someone to the ones they wait for (status.json "after"): shown for the one pointed at and for the open talk */
 var LINES=document.createElementNS("http://www.w3.org/2000/svg","svg");LINES.setAttribute("class","o3x");LINES.setAttribute("aria-hidden","true");W.insertBefore(LINES,TAGS);
-function ties(){var q=P[CID],nos=q&&q.info?q.info.nos.slice():[];if(SEL)nos.push(SEL);var h="",seen={};
+function ties(){var q=P[CID],nos=q&&q.info?q.info.nos.slice():[];if(SEL>0)nos.push(SEL);var h="",seen={};
   if(nos.length)O.waits().forEach(function(p){if(nos.indexOf(p.from)<0&&nos.indexOf(p.to)<0)return;var a=who(p.from),b=who(p.to),k=a&&b&&a.id+">"+b.id;if(!a||!b||a===b||a.walk||b.walk||seen[k])return;seen[k]=1;
     var x1=a.at[0]*100,y1=a.at[1]*100-8,x2=b.at[0]*100,y2=b.at[1]*100-8,l=Math.hypot(x2-x1,y2-y1)||1,g=34/l;x1+=(x2-x1)*g;y1+=(y2-y1)*g;x2-=(x2-x1)*g;y2-=(y2-y1)*g;
     h+='<path d="M'+x1.toFixed(1)+" "+y1.toFixed(1)+" Q"+((x1+x2)/2).toFixed(1)+" "+((y1+y2)/2-l*.16).toFixed(1)+" "+x2.toFixed(1)+" "+y2.toFixed(1)+'" marker-end="url(#o3a)"/>'});
@@ -391,9 +403,6 @@ function popup(){var h="",R=O.rooms(),home=O.homeProject(),ps=[];
   else if(MORE[POP]&&MORE[POP].length)h=head3("외 "+MORE[POP].length+"명")+MORE[POP].map(function(f){return row3(f.name,WORD[f.st]+(f.job?" · "+f.job:""),f.key)}).join("");
   if(!h){POP="";POPUP.hidden=true;return}POPUP.hidden=false;if(POPUP._h!==h){POPUP._h=h;POPUP.innerHTML=h}}
 function pop(k,from){POP=POP===k?"":k;if(!POP)POPUP.hidden=true;popup();foot();if(POP){POPUP.tabIndex=-1;POPUP.focus()}else if(from)from.focus()}
-// 확인할 것 keeps to two rows here, so it does not grow over the desks; beside an open talk only its heading stays
-function todo(){var t=document.getElementById("todo"),n=t.querySelectorAll(".tr").length,b=t.querySelector(".o3m"),m=VW&&VW<=1100?0:2;t.classList.toggle("o3few",!m&&n>0);if(n<=m){if(b)b.remove();t.classList.remove("o3all");return}
-  if(!b){b=el("button","o3m",t);b.type="button";b.addEventListener("click",function(){t.classList.toggle("o3all");todo()})}var w=t.classList.contains("o3all")?"접기":m?"더 보기 "+(n-m):"보기";if(b.textContent!==w)b.textContent=w;b.setAttribute("aria-expanded",t.classList.contains("o3all"))}
 
 /* ---------- the time of day ---------- */
 function param(k){var q=location.search;try{if(parent!==window&&!new RegExp("[?&]"+k+"=").test(q))q=parent.location.search}catch(e){}var m=new RegExp("[?&]"+k+"=([^&]*)").exec(q);return m?decodeURIComponent(m[1]):""}
@@ -432,7 +441,7 @@ function minS(){return Math.min(Math.max(VW/WIDE.w,VH/WIDE.h),fitS())}
 function hold(){S=Math.max(minS(),Math.min(PX*2,S));X=edge(X,WIDE.x*S,WIDE.w*S,VW);Y=edge(Y,WIDE.y*S,WIDE.h*S,VH)}
 function edge(p,a,l,v){return l<=v?(v-l)/2-a:Math.max(v-l-a,Math.min(-a,p))}
 function move(){hold();G=S/S0;W.style.transform="translate3d("+X.toFixed(2)+"px,"+Y.toFixed(2)+"px,0)"+(G!==1?" scale("+G.toFixed(5)+")":"");if(G!==1)W.style.setProperty("--g",(1/G).toFixed(5));W.classList.add("mv");glow();percent();shut();clearTimeout(T);T=setTimeout(rest,140)}
-function rest(){clearTimeout(T);if(!J)return;hold();X=Math.round(X);Y=Math.round(Y);S0=S;G=1;W.style.width=FRAME.w*S+"px";W.style.height=FRAME.h*S+"px";W.style.setProperty("--g",1);W.style.transform="translate("+X+"px,"+Y+"px)";W.classList.remove("mv");todo();W.classList.toggle("tight",S<46);W.classList.toggle("near",S>=46&&S<52);W.classList.toggle("snug",S<60);tight();lift();percent();clock();glow();
+function rest(){clearTimeout(T);if(!J)return;hold();X=Math.round(X);Y=Math.round(Y);S0=S;G=1;W.style.width=FRAME.w*S+"px";W.style.height=FRAME.h*S+"px";W.style.setProperty("--g",1);W.style.transform="translate("+X+"px,"+Y+"px)";W.classList.remove("mv");W.classList.toggle("tight",S<46);W.classList.toggle("near",S>=46&&S<52);W.classList.toggle("snug",S<60);tight();lift();percent();clock();glow();
   if(TOUCHED)keep(VIEW,{s:+(S/PX).toFixed(3),x:+((VW/2-X)/S).toFixed(3),y:+((VH/2-Y)/S).toFixed(3)})}
 function fit(){var r=room();S=fitS();X=VW/2-S*(r.x0+r.x1)/2;Y=VH/2-S*(r.y0+r.y1)/2;TOUCHED=false;try{localStorage.removeItem(VIEW)}catch(e){}rest()}
 function zoom(s,cx,cy){if(cx==null){cx=VW/2;cy=VH/2}s=Math.max(minS(),Math.min(PX*2,s));X=cx-(cx-X)*s/S;Y=cy-(cy-Y)*s/S;S=s;TOUCHED=true;move()}
@@ -451,7 +460,7 @@ VP.addEventListener("pointermove",function(e){if(!drag||e.pointerId!==drag.id)re
 ["pointerup","pointercancel","lostpointercapture"].forEach(function(n){VP.addEventListener(n,function(){if(drag&&drag.on)VP.classList.remove("pan");drag=null})});
 // 3D cards answer here; a press must not reach the 2D office's own page-wide clicks
 VP.addEventListener("click",function(e){if(dragged){dragged=false;e.preventDefault();e.stopPropagation();return}var t=e.target.closest("[data-id]");if(!t){shut();if(POP)pop(POP);return}if(!/^more|server/.test(t.dataset.id)&&e.detail)shut();var id=t.dataset.id,q=P[id],from=q?q.tag:t;
-  if(id==="boss")O.openPanel({t:"tray",id:0},from);else if(id==="lead"){if(!O.igMgr())O.openPanel({t:"lead",id:0},from)}else if(id==="cab")O.openPanel({t:"cab",id:0},from);else if(id==="moreDesk")pop("desk",from);else if(id==="moreSofa")pop("sofa",from);else if(q&&q.info&&q.info.key)O.openPanel({t:"desk",id:q.info.key},from)});
+  if(id==="boss")O.openPanel({t:"tray",id:0},from);else if(id==="lead"){var mg=O.igMgr();if(!mg)O.openPanel({t:"lead",id:0},from);else if(mg.s.sid)O.openPanel({t:"sess",id:mg.s.sid},from)}else if(id==="cab")O.openPanel({t:"cab",id:0},from);else if(id==="moreDesk")pop("desk",from);else if(id==="moreSofa")pop("sofa",from);else if(q&&q.info&&q.info.key)O.openPanel({t:"desk",id:q.info.key},from);else if(q&&q.info&&q.info.sid)O.openPanel({t:"sess",id:q.info.sid},from)});
 VP.addEventListener("mouseover",function(e){var t=e.target.closest("[data-id]");if(t&&!/^more/.test(t.dataset.id))point(t.dataset.id);else if(t||CID)leave()});VP.addEventListener("mouseout",function(e){if(!e.relatedTarget||!VP.contains(e.relatedTarget))leave()});
 TAGS.addEventListener("focusin",function(e){var t=e.target.closest(".t3");if(t&&t.matches(":focus-visible")&&!/^more/.test(t.dataset.id))open3(t.dataset.id)});
 // a name card reached by the keyboard comes into view
@@ -561,7 +570,7 @@ function turn(on){var was=ON;ON=on;seg.querySelectorAll("button").forEach(functi
 function update(){if(!ON||!J||!O.ready())return;percent();igloo();FOLK=folk();
   if(!P.boss){var b=person("boss","boss");b.st="rest";take(b,boss);var l=person("lead","lead");l.st=O.lead().on?"work":"rest";take(l,lead);clock();img("boss");img("lead")}
   lead3();settle();village()}
-addEventListener("message",function(e){if(e.origin===location.origin&&e.data&&e.data.board==="sel"){SEL=+e.data.no||0;if(ON&&J){label();ties()}}});
+addEventListener("message",function(e){if(e.origin===location.origin&&e.data&&e.data.board==="sel"){SEL=e.data.open===false?-1:typeof e.data.no==="string"&&/^s:/.test(e.data.no)?e.data.no:+e.data.no||0;if(ON&&J){label();ties()}}});
 addEventListener("boardtheme",function(){if(ON&&J)clock()});
 document.addEventListener("visibilitychange",function(){glow();if(ON&&J&&!document.hidden){clock();settle()}});
 if(typeof ResizeObserver==="function")new ResizeObserver(function(){size();vfit()}).observe(VP);else addEventListener("resize",function(){size();vfit()});

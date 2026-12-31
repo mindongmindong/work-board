@@ -40,17 +40,19 @@ button{font-family:inherit}
 .pv.hot{color:var(--ds-color-text-warning)}
 .usepop{position:absolute;top:40px;right:0;z-index:30;width:536px;padding:16px 24px 16px;background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-150);box-shadow:var(--ds-effect-shadow-md);display:flex;flex-direction:column;gap:16px}
 .usepop[hidden]{display:none}
-/* 확인할 것 in the top bar */
+/* 정할 것 · 안 본 결과물 in the top bar */
+.use.zero{color:var(--ds-color-text-subtlest)}
+.use.zero .ul{color:var(--ds-color-text-subtlest)}
 .chat .bdg.unb{background:var(--ds-color-bg-danger-subtle);color:var(--ds-color-text-danger)}
-#unpop{width:440px;padding:16px 12px 12px;gap:4px;max-height:min(640px,calc(100vh - 80px));overflow:auto}
-#unpop .uh{display:flex;align-items:center;gap:8px;padding:0 12px 4px}
-#unpop .uh h2{flex:1}
-#unpop .unl{box-sizing:border-box;width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:var(--ds-shape-radius-100);text-decoration:none;color:var(--ds-color-text-strong)}
-#unpop .unl:hover,#unpop .unl:focus-visible{background:var(--ds-color-fill-subtle-hover)}
-#unpop .no{flex:none;width:24px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);font-variant-numeric:tabular-nums}
-#unpop .ux{flex:1;min-width:0;display:flex;flex-direction:column}
-#unpop .u1{font-size:14px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#unpop .u2{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#unpop,#dcpop{width:440px;padding:16px 12px 12px;gap:4px;max-height:min(640px,calc(100vh - 80px));overflow:auto}
+:is(#unpop,#dcpop) .uh{display:flex;align-items:center;gap:8px;padding:0 12px 4px}
+:is(#unpop,#dcpop) .uh h2{flex:1}
+:is(#unpop,#dcpop) .unl{box-sizing:border-box;width:100%;border:0;background:none;font:inherit;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px 12px;border-radius:var(--ds-shape-radius-100);text-decoration:none;color:var(--ds-color-text-strong)}
+:is(#unpop,#dcpop) .unl:hover,:is(#unpop,#dcpop) .unl:focus-visible{background:var(--ds-color-fill-subtle-hover)}
+:is(#unpop,#dcpop) .no{flex:none;width:24px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);font-variant-numeric:tabular-nums}
+:is(#unpop,#dcpop) .ux{flex:1;min-width:0;display:flex;flex-direction:column}
+:is(#unpop,#dcpop) .u1{font-size:14px;line-height:20px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:is(#unpop,#dcpop) .u2{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .usepop h2{margin:0;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
 .usepop h3{margin:0 0 4px;font-size:13px;line-height:18px;font-weight:600;color:var(--ds-color-text-base)}
 .urow{display:grid;grid-template-columns:72px 200px 40px 1fr;align-items:center;gap:12px;height:28px;font-size:13px;line-height:18px;color:var(--ds-color-text-base)}
@@ -199,7 +201,7 @@ body{padding-bottom:150px}
 <body>
 <div class="page">
   <div class="bar">
-    <h1>작업 현황판</h1><span class="sp"></span><span class="usew" id="unw" hidden><button type="button" class="use" id="un" aria-expanded="false" aria-controls="unpop"></button><div class="usepop" id="unpop" role="dialog" aria-label="확인할 것" hidden></div></span><span class="usew" id="usew" hidden><button type="button" class="use" id="use" aria-expanded="false" aria-controls="usepop"></button><div class="usepop" id="usepop" role="dialog" aria-label="사용량" hidden></div></span><span class="sub" id="upd">불러오는 중</span>
+    <h1>작업 현황판</h1><span class="sp"></span><span class="usew" id="dcw" hidden><button type="button" class="use" id="dc" aria-expanded="false" aria-controls="dcpop"></button><div class="usepop" id="dcpop" role="dialog" aria-label="정할 것" hidden></div></span><span class="usew" id="unw" hidden><button type="button" class="use" id="un" aria-expanded="false" aria-controls="unpop"></button><div class="usepop" id="unpop" role="dialog" aria-label="안 본 결과물" hidden></div></span><span class="usew" id="usew" hidden><button type="button" class="use" id="use" aria-expanded="false" aria-controls="usepop"></button><div class="usepop" id="usepop" role="dialog" aria-label="사용량" hidden></div></span><span class="sub" id="upd">불러오는 중</span>
     <span class="thw"><button type="button" class="ib" id="snd" aria-haspopup="menu" aria-expanded="false" aria-controls="sndpop"></button><div class="thpop" id="sndpop" role="menu" aria-label="소리" hidden></div></span>
     <span class="thw" id="thw"><button type="button" class="ib" id="th" aria-haspopup="menu" aria-expanded="false" aria-controls="thpop"></button><div class="thpop" id="thpop" role="menu" aria-label="화면 밝기" hidden></div></span>
     <button type="button" class="ib" aria-label="현황판 안내" title="바뀌면 바로 반영됩니다. 줄이나 카드를 누르면 대화가 그 일로 바뀝니다. 칸반에서 카드를 끌어 다른 칸으로 옮길 수 있습니다."><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path></svg></button>
@@ -337,15 +339,22 @@ function pctText(p){return '<span class="pv'+(p>=80?" hot":"")+'">'+p+'%</span>'
 // went on without it first
 function unseenList(){var r=[];(last?last.items.concat(AWAY):[]).forEach(function(it){BoardOpened.left(it).forEach(function(l){r.push({it:it,l:l,past:!held(it),at:l.at||""})})});
   return r.sort(function(a,b){return (b.past-a.past)||(a.at<b.at?1:a.at>b.at?-1:b.it.no-a.it.no)})}
-// 확인할 것 in the top bar of 칸반 and 그래프 (BoardTodo, kinds.js); the office has the same list as a box on its ground
-function drawTodo(){var T=BoardTodo(last?last.items.concat(AWAY):[]),w=document.getElementById("unw"),b=document.getElementById("un"),p=document.getElementById("unpop"),un=T.some(function(x){return x.left.length});
-  w.hidden=VIEW==="office";if(w.hidden){p.hidden=true;b.setAttribute("aria-expanded","false")} // elsewhere always there, also at 0: a button that hides cannot be found (user 12-23)
-  b.innerHTML='<span class="ul">확인할 것</span><span class="bd sm '+(T.length?"warning":"")+'">'+T.length+'</span>';
-  var h=!T.length?'<div class="uh"><h2>확인할 것 없음</h2></div><p>정할 것이나 새 결과물이 오면 여기에 모입니다.</p>':
-    '<div class="uh"><h2>확인할 것 '+T.length+'개</h2>'+(un?'<button type="button" class="b ghost sm" data-allseen>모두 본 것으로</button>':"")+'</div>'+T.map(function(x){var no=x.it.no,t=clean(x.it.title),s=clean(x.say),l=x.left[0],tip=' data-no="'+no+'" title="'+esc(t+"\n"+s)+'"';
-      return (l?'<a class="unl" href="'+esc(BoardKinds.link(l.href))+'" data-raw="'+esc(l.href)+'" target="_blank" rel="noopener"'+tip+'>':'<button type="button" class="unl"'+tip+'>')+
-        '<span class="no">'+no+'</span><span class="ux"><span class="u1">'+esc(t)+'</span><span class="u2">'+esc(s)+'</span></span>'+(x.ask?'<span class="bd sm warning">정할 것</span>':"")+(l?'<span class="bd sm danger">안 봄</span>':"")+(l?'</a>':'</button>')}).join("");
-  if(p.dataset.h!==h){p.dataset.h=h;p.innerHTML=h}}
+// two places in the top bar of 칸반 and 그래프 (the office has the 사장 desk and the 서류함 for them): 「정할 것」 = every
+// card waiting for the person's word (a choice or a task of their own, BoardTodo ask rows) and the decision pages;
+// 「안 본 결과물」 = every result not opened yet. Both always there, greyed at 0, so the place stays (user 12-23)
+function drawTodo(){var T=BoardTodo(last?last.items.concat(AWAY):[]),A=T.filter(function(x){return x.ask}),U=unseenList(),pg=BoardPages.list(),off=VIEW==="office";
+  [["dcw","dc","dcpop"],["unw","un","unpop"]].forEach(function(k){var w=document.getElementById(k[0]);w.hidden=off;if(off){document.getElementById(k[2]).hidden=true;document.getElementById(k[1]).setAttribute("aria-expanded","false")}});
+  var dn=A.length+pg.length,un=U.length,db=document.getElementById("dc"),ub=document.getElementById("un"),dp=document.getElementById("dcpop"),up=document.getElementById("unpop");
+  var bt=function(b,w,n,c){var h='<span class="ul">'+w+'</span><span class="bd sm '+(n?c:"")+'">'+n+'</span>';if(b.dataset.h!==h){b.dataset.h=h;b.innerHTML=h}b.classList.toggle("zero",!n);b.setAttribute("aria-label",w+" "+n)};
+  bt(db,"정할 것",dn,"warning");bt(ub,"안 본 결과물",un,"danger");
+  var pr=pg.map(function(p){return '<a class="unl" href="'+esc(BoardKinds.link(p.href))+'" data-raw="'+esc(p.href)+'" target="_blank" rel="noopener" title="'+esc(p.title+"\n결정 페이지")+'"><span class="no">결정</span><span class="ux"><span class="u1">'+esc(p.title)+'</span><span class="u2">결정 페이지 · '+esc(p.name)+'</span></span><span class="bd sm warning">정할 것</span></a>'}).join("");
+  var dh=!dn?'<div class="uh"><h2>정할 것 없음</h2></div><p>고를 것이나 직접 할 일이 오면 여기에 모입니다.</p>':
+    '<div class="uh"><h2>정할 것 '+dn+'개</h2></div>'+A.map(function(x){var no=x.it.no,t=clean(x.it.title),s=clean(x.say);
+      return '<button type="button" class="unl" data-no="'+no+'" title="'+esc(t+"\n"+s)+'"><span class="no">'+no+'</span><span class="ux"><span class="u1">'+esc(t)+'</span><span class="u2">'+esc(s)+'</span></span><span class="bd sm warning">'+(x.it.state==="user"&&!x.it.decide?"직접 할 일":"정할 것")+'</span></button>'}).join("")+pr;
+  var uh=!un?'<div class="uh"><h2>안 본 결과물 없음</h2></div><p>새 결과물이 오면 여기에 모입니다.</p>':
+    '<div class="uh"><h2>안 본 결과물 '+un+'개</h2><button type="button" class="b ghost sm" data-allseen>모두 본 것으로</button></div>'+U.map(function(u){var no=u.it.no,t=clean(u.it.title),l=u.l,n=clean(l.label||"보기");
+      return '<a class="unl" href="'+esc(BoardKinds.link(l.href))+'" data-raw="'+esc(l.href)+'" data-no="'+no+'" target="_blank" rel="noopener" title="'+esc(n+"\n"+no+"번 "+t)+'"><span class="no">'+no+'</span><span class="ux"><span class="u1">'+esc(n)+'</span><span class="u2">'+esc(t)+'</span></span><span class="bd sm danger">안 봄</span></a>'}).join("");
+  if(dp.dataset.h!==dh){dp.dataset.h=dh;dp.innerHTML=dh}if(up.dataset.h!==uh){up.dataset.h=uh;up.innerHTML=uh}}
 function drawUse(){var U=(LIVE&&LIVE.usage)||[],w=document.getElementById("usew");if(!U.length){w.hidden=true;return}w.hidden=false;
   var acc={},order=[];U.forEach(function(u){var k=u.tool+"|"+u.acct;if(!acc[k]){acc[k]={tool:u.tool,acct:u.acct,w:{}};order.push(k)}acc[k].w[u.win]=u});
   var cl=order.map(function(k){return acc[k]}).filter(function(a){return a.tool==="claude"});
@@ -378,16 +387,19 @@ function drawUseChart(){var el=document.getElementById("useChart");if(!el)return
     var bx=x(best[0]),by=y(best[1]);xh.setAttribute("x1",bx);xh.setAttribute("x2",bx);xh.style.display=hd.style.display="";tip.hidden=false;hd.setAttribute("cx",bx);hd.setAttribute("cy",by);
     tip.textContent=hm(best[0]*1000)+" · "+best[1]+"%";tip.style.left=Math.min(W-90,Math.max(0,bx-40))+"px";tip.style.top=Math.max(0,by-34)+"px"});
   sv.querySelector(".hit").addEventListener("pointerleave",function(){xh.style.display=hd.style.display="none";tip.hidden=true})}
-(function(){var b=document.getElementById("un"),p=document.getElementById("unpop");
-  function shut(){p.hidden=true;b.setAttribute("aria-expanded","false")}
-  b.addEventListener("click",function(e){e.stopPropagation();p.hidden=!p.hidden;b.setAttribute("aria-expanded",String(!p.hidden))});
-  p.addEventListener("click",function(e){e.stopPropagation();if(e.target.closest("[data-allseen]")){BoardOpened.mark(unseenList().map(function(u){return u.l.href}));shut();render(last);return}
-    var a=e.target.closest(".unl");if(!a)return;postMessage({board:"pick",no:+a.dataset.no},location.origin);if(!a.dataset.raw){shut();return}BoardOpened.mark([a.dataset.raw]);
-    if(!e.metaKey&&!e.ctrlKey&&!/^https?:/.test(a.getAttribute("href"))){e.preventDefault();boardView(a.getAttribute("href"),a.querySelector(".u1").textContent,a.dataset.no+"번")}
-    shut();render(last)});
-  document.addEventListener("click",function(e){if(!p.hidden&&!p.contains(e.target))shut()});
-  addEventListener("blur",function(){if(!p.hidden)shut()}); // a press inside the office frame
-  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!p.hidden){shut();b.focus()}});
+// the two top bar buttons (drawTodo): one popup open at a time; a press on a row opens that card's talk, a result or a
+// decision page opens in the board's modal and counts as seen
+(function(){var P=[["dc","dcpop"],["un","unpop"]].map(function(k){return {b:document.getElementById(k[0]),p:document.getElementById(k[1])}});
+  function shut(x){x.p.hidden=true;x.b.setAttribute("aria-expanded","false")}
+  P.forEach(function(x){var b=x.b,p=x.p;
+    b.addEventListener("click",function(e){e.stopPropagation();var open=p.hidden;P.forEach(shut);if(open){p.hidden=false;b.setAttribute("aria-expanded","true")}});
+    p.addEventListener("click",function(e){e.stopPropagation();if(e.target.closest("[data-allseen]")){BoardOpened.mark(unseenList().map(function(u){return u.l.href}));shut(x);render(last);return}
+      var a=e.target.closest(".unl");if(!a)return;if(a.dataset.no)postMessage({board:"pick",no:+a.dataset.no},location.origin);if(!a.dataset.raw){shut(x);return}BoardOpened.mark([a.dataset.raw]);
+      if(!e.metaKey&&!e.ctrlKey&&!/^https?:/.test(a.getAttribute("href"))){e.preventDefault();boardView(a.getAttribute("href"),a.querySelector(".u1").textContent,a.dataset.no?a.dataset.no+"번":"결정 페이지")}
+      shut(x);render(last)})});
+  document.addEventListener("click",function(e){P.forEach(function(x){if(!x.p.hidden&&!x.p.contains(e.target))shut(x)})});
+  addEventListener("blur",function(){P.forEach(function(x){if(!x.p.hidden)shut(x)})}); // a press inside the office frame
+  document.addEventListener("keydown",function(e){if(e.key!=="Escape")return;P.forEach(function(x){if(!x.p.hidden){shut(x);x.b.focus()}})});
   // any other card link on the board or in the talk (the office marks its own)
   ["click","auxclick"].forEach(function(ev){document.addEventListener(ev,function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a||!last||(ev==="auxclick"&&e.button!==1))return;
     var h=a.getAttribute("href");if(unseenList().some(function(u){return u.l.href===h||BoardKinds.link(u.l.href)===h})){BoardOpened.mark([h]);setTimeout(function(){render(last)},0)}},true)})})();
@@ -432,9 +444,9 @@ function paintGraph(){if(!last)return;drawGraph(document.getElementById("gview")
 addEventListener("resize",function(){if(VIEW==="graph")paintGraph();if(VIEW==="kanban")kanbanDeps()});
 function readOne(no){var it=last&&last.items.filter(function(x){return x.no===no})[0];if(!it||!mark(it))return;seen[it.no]=snap(it);saveSeen();render(last)}
 // the card the chat panel shows is marked in the list and the kanban (chat.js calls this)
-window.boardSelect=function(no){SEL=+no||0;[].forEach.call(document.querySelectorAll("[data-no]"),function(e){e.classList.toggle("sel",+e.dataset.no===SEL)});
+window.boardSelect=function(no){SEL=typeof no==="string"&&/^s:/.test(no)?no:+no||0; // "s:<orca session id>": a session room (chat.js)[].forEach.call(document.querySelectorAll("[data-no]"),function(e){e.classList.toggle("sel",+e.dataset.no===SEL)});
   [].forEach.call(document.querySelectorAll(".gwrap .task"),function(e){e.classList.toggle("sel",e.dataset.id==="c:"+SEL)});
-  var of=document.getElementById("obox");try{if(of&&of.contentWindow)of.contentWindow.postMessage({board:"sel",no:SEL},location.origin)}catch(e){}};
+  var of=document.getElementById("obox");try{if(of&&of.contentWindow)of.contentWindow.postMessage({board:"sel",no:SEL,open:window.chatTalkOpen?window.chatTalkOpen():true,mine:window.chatMineOpen?window.chatMineOpen():false},location.origin)}catch(e){}};
 var P=document.querySelector(".page");
 var V=document.getElementById("viewer"),VF=document.getElementById("vframe");
 // a link (시안 · 비교 페이지) opens over the board; outside pages refuse to show inside another page, so they get a new window
@@ -472,7 +484,7 @@ P.addEventListener("click",function(e){
   if(!document.body.classList.contains("chat2")){open[no]=!open[no];el.classList.toggle("open",open[no])}
   readOne(no)});
 // the 사장 desk in the office (and its count) opens 내 차례 in the chat panel
-addEventListener("message",function(e){if(e.origin===location.origin&&e.data&&e.data.board==="mine"&&window.boardOpenMine)window.boardOpenMine()});
+addEventListener("message",function(e){if(e.origin===location.origin&&e.data&&e.data.board==="mine"&&window.boardOpenMine)window.boardOpenMine(e.data.scope||null)});
 // the office (an iframe) opens its result links here, in the modal, not in a new tab
 addEventListener("message",function(e){var d=e.data;if(e.origin===location.origin&&d&&d.board==="view"&&typeof d.href==="string")boardView(d.href,String(d.label||"보기"),d.no?d.no+"번":"")});
 // drag a row or card to another group (내 차례 = 결정): the server keeps the move
@@ -488,7 +500,7 @@ P.addEventListener("drop",function(e){if(dragNo===null||!last)return;var z=zone(
   it.state=st;it.since=new Date().toISOString();SND=SND.then(function(){BoardSound.mine(no,st)});render(last);
   fetch("move",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({no:no,state:st,before:null})}).then(function(r){if(!r.ok)throw 0}).catch(function(){document.getElementById("upd").innerHTML='<span class="err">옮긴 것을 저장하지 못했습니다. 다시 옮기세요.</span>';load()})});
 function getJSON(u){return fetch(u+"?"+Date.now()).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
-function load(){if(dragNo!==null)return;Promise.all([getJSON("live.json"),getJSON("touched.json"),getJSON("status.json"),getJSON("feed.json"),getJSON("stages.json"),BoardKinds.load(),BoardOpened.load()]).then(function(x){LIVE=x[0];TOUCH=x[1]||{};FEED=x[3]||{};STG=x[4]||{};
+function load(){if(dragNo!==null)return;Promise.all([getJSON("live.json"),getJSON("touched.json"),getJSON("status.json"),getJSON("feed.json"),getJSON("stages.json"),BoardKinds.load(),BoardOpened.load(),BoardPages.load()]).then(function(x){LIVE=x[0];TOUCH=x[1]||{};FEED=x[3]||{};STG=x[4]||{};
   if(!x[2]){document.getElementById("upd").innerHTML='<span class="err">현황 파일을 읽지 못했습니다. 30초 뒤 다시 읽습니다.</span>';return}
   var d=x[2],snd={feed:FEED,items:d.items.map(function(it){return {no:it.no,state:it.state,decide:it.decide,dispatch:it.dispatch,workers:it.workers}}),live:LIVE};BoardKinds.settle(d.items,FEED);window.TOPICS=d.items.filter(BoardKinds.topic);d.items=d.items.filter(function(it){return !BoardKinds.topic(it)});AWAY=d.items.filter(BoardKinds.away);d.items=d.items.filter(function(it){return !BoardKinds.away(it)});render(d);soundAfter(officeDraw(),snd)})}
 // one read, one moment: the office (an iframe) draws the same change, then the sound for it. Hidden or slow, the sound waits 1.5 seconds at most

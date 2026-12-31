@@ -132,10 +132,16 @@ window.BoardHeld=function(n,all){var got={},go=[n];while(go.length){var t=go.pop
   return Object.keys(got).map(Number).sort(function(a,b){return a-b})};
 // the one order of the cards that wait for the person's word, everywhere: the card most others wait for, then the longest waiting
 window.BoardFirst=function(all){return function(a,b){var x=a.since||"",y=b.since||"";return BoardHeld(b.no,all).length-BoardHeld(a.no,all).length||(x<y?-1:x>y?1:a.no-b.no)}};
-/* 확인할 것: one row per card, whether it waits for the person's word (ask), has results not opened yet (left, newest
+/* decision pages (server GET /decisions): the .html files of the decisions folder whose <meta name="jy-kind"> is
+   "decision" and that no card already asks with. The 결정함 (사장) and the top bar's 「정할 것」 count them beside the cards; a press
+   opens the page. A page retagged 「decided」 or deleted leaves on the next load (the server's /events says so). */
+window.BoardPages=(function(){var L=[];
+  return {load:function(){return fetch("decisions?"+Date.now()).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&Array.isArray(j.pages))L=j.pages}).catch(function(){})},
+    list:function(){return L}}})();
+/* the rows behind 「정할 것」 (ask) and the results not opened yet: one row per card, whether it waits for the person's word (ask), has results not opened yet (left, newest
    first) or both. What to look at first is on top (user 12-23): a word waited for, the card more open cards wait for
    ("after", deps.js; the row says which), open work before finished; then the longest waited for a word, the newest
-   for a result. The office shows it as a box on the ground, the other views in the top bar: the same list, never both. */
+   for a result. 칸반 · 그래프 split it into the top bar's 「정할 것」 (ask rows) and 「안 본 결과물」. */
 window.BoardTodo=function(items){var K=BoardKinds,all=items||[],first=BoardFirst(all);
   return (items||[]).filter(function(it){return !K.topic(it)}).map(function(it){
     var ask=!K.away(it)&&!it.answered&&(it.state==="wait"||it.state==="user"||((it.state==="run"||it.state==="ready")&&!!it.decide)),
@@ -144,3 +150,5 @@ window.BoardTodo=function(items){var K=BoardKinds,all=items||[],first=BoardFirst
       say=ask?(typeof it.decide==="string"&&it.decide?it.decide:it.short||(it.state==="user"?"직접 할 일":"정해 주세요")):l?(l.label||"보기")+(left.length>1?" 외 "+(left.length-1)+"개":""):"";
     return {it:it,ask:ask,left:left,past:past&&!!l,hold:hold.length,say:say+(hold.length?" · "+hold.join(", ")+"번이 기다림":""),at:l&&l.at||it.since||""}}).filter(function(x){return x.ask||x.left.length})
     .sort(function(a,b){return (b.ask-a.ask)||(a.past-b.past)||(b.hold-a.hold)||(a.ask?first(a.it,b.it):a.at<b.at?1:a.at>b.at?-1:b.it.no-a.it.no)})};
+/* (user 12-31) the name of an Orca session's penguin: the same words on the 2D desk, the 3D tag and the chat room head */
+window.BoardSessTitle=function(s){return String(s&&s.title||"").replace(/\*\*/g,"").replace(/\bctx_[0-9a-f]+\b/g,"").replace(/\b(task|feat|fix)\/[\w.\-\/]+/g,"").replace(/\([0-9a-f]{7,40}\)/g,"").replace(/\b[0-9a-f]{7,40}\b/g,"").replace(/\(\s*[,·]?\s*\)/g,"").replace(/[ \t]{2,}/g," ").trim()};

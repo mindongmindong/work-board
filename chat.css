@@ -37,24 +37,33 @@ body.chat-left .chat-panel{right:auto;left:0;border-left:0;border-right:1px soli
 .chat .bdg{display:inline-flex;align-items:center;height:24px;padding:0 8px;border-radius:var(--ds-shape-radius-075);font-size:12px;line-height:16px;font-weight:500;white-space:nowrap;background:var(--ds-color-bg-neutral-subtle);color:var(--ds-color-text-base);flex:none}
 .chat .bdg.sm{height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-050);font-size:11px}
 .chat .bdg.warn{background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning)}
-/* head 48: one line — back · title · 대화 목록 (count as grey text) · fold */
+/* head 48 (a room 60): one row — back icon · face (the blue mark on its corner) · name over one short line · icon buttons */
 .chat-head{height:48px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8px 0 12px;border-bottom:1px solid var(--ds-color-border-subtle)}
-.chat-head .back{padding:0 8px 0 4px;color:var(--ds-color-text-subtle)}
+.chat-head .back{margin-left:-6px}
+.chat-head .ib{position:relative}
+.chat-head .ib .dot{position:absolute;top:6px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--ds-color-text-warning,#d97706);box-shadow:0 0 0 2px var(--ds-color-bg-base,#fff)}
 .chat-head .ttl{flex:1;min-width:0;display:flex;align-items:center;gap:8px;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong);padding-left:4px}
 .chat-head .ttl .n{color:var(--ds-color-text-subtlest);font-weight:500;font-variant-numeric:tabular-nums;flex:none}
 .chat-head .ttl .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 /* a room's head: whom it talks to (face, name) over which room; a worker's room is tinted so it never reads as the lead's */
 .chat-head.two{height:60px}
+.to-wk{min-width:0}.to-wk b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;max-width:180px}
+.grp .src .who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:260px}
+.chat-empty.sgone{padding:12px 16px;margin:8px 0 0}
 .chat-head.wk{background:var(--ds-color-bg-brand-subtle);border-bottom-color:var(--ds-color-border-brand,var(--ds-color-border-base))}
 .chat-head .ttl .av{width:32px;height:32px;margin:0}
-.chat-head .tw{min-width:0;display:flex;flex-direction:column}
+.chat-head .avw{position:relative;flex:none;display:flex}
+.chat-head .ttl .dia{display:none;position:absolute;left:-5px;top:-4px;filter:drop-shadow(0 0 1px #fff)}
+.chat-head.pen .ttl .dia{display:block}
+.chat-head .tw{min-width:0;flex:1;display:flex;flex-direction:column}
 .chat-head .with{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.chat-head .rm{display:flex;align-items:center;gap:6px;min-width:0;font-size:12px;line-height:16px;font-weight:400;color:var(--ds-color-text-subtle)}
-.chat-head .rm .bdg{height:16px;padding:0;background:none;color:var(--ds-color-text-subtle);font-weight:400}
+.chat-head .rm{display:flex;align-items:center;gap:4px;min-width:0;white-space:nowrap;overflow:hidden;font-size:12px;line-height:16px;font-weight:400;color:var(--ds-color-text-subtle)}
+.chat-head .rm .bdg{height:16px;padding:0;background:none;color:var(--ds-color-text-subtle);font-weight:400;flex:none}
+.chat-head .rm .sep{flex:none;color:var(--ds-color-text-subtlest)}
 .chat-head .rm .bdg.warn{color:var(--ds-color-text-warning);font-weight:500}
+.chat-head .rm .tp{margin-right:0;white-space:nowrap;flex:none}
 html[data-theme="dark"] .chat-head.wk{background:color-mix(in srgb,var(--ds-color-bg-brand-subtle) 45%,transparent)}
 .to-wk .av{width:18px;height:18px;font-size:10px;margin:0}
-.chat-head .c{margin-left:4px;color:var(--ds-color-text-subtlest);font-weight:400}
 /* 내 차례 line under the head (the board's 「내 차례」 list lives here and opens from the office's 사장 desk) */
 .chat-mine{flex:none;display:flex;align-items:center;gap:8px;height:44px;padding:0 12px 0 20px;border:0;border-bottom:1px solid var(--ds-color-border-subtle);background:var(--ds-color-bg-base);font:inherit;font-size:13px;color:var(--ds-color-text-base);cursor:pointer;text-align:left;width:100%}
 .chat-mine:hover{background:var(--ds-color-fill-subtle-hover)}
@@ -449,6 +458,9 @@ body.chat-resizing iframe{pointer-events:none}
 /* each decision stands apart like the talk's 정할 것 items (user 12-22): its own light box in the 결정함 and the card head */
 .dz{padding:12px;border:1px solid var(--ds-color-border-subtle);border-radius:8px;background:var(--ds-color-bg-subtle)}
 .chat-mlist .mrow{border-bottom:0;padding:10px 20px}
+.chat-mlist .mmore{display:flex;align-items:center;gap:6px;height:32px;margin:8px 12px 4px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-100);background:none;font:inherit;font-size:12px;color:var(--ds-color-text-subtle);cursor:pointer}
+.chat-mlist .mmore::before{content:"›";transition:transform .15s}.chat-mlist .mmore[aria-expanded="true"]::before{transform:rotate(90deg)}
+.chat-mlist .mmore:hover{background:var(--ds-color-fill-subtle-hover);color:var(--ds-color-text-base)}
 .dz .dzb,.dz .dzi input{background:var(--ds-color-surface-overlay)}
 /* the dark: a black penguin stands on a lighter disc, a badge over a (white) picture stays black */
 html[data-theme="dark"] :is(.av.pg,.to-wk i){background-color:var(--board-face);border-radius:50%}

@@ -131,7 +131,13 @@ body.popen .page{padding-right:428px}
 .mine button{display:block;width:100%;text-align:left;font:inherit;font-size:13px;background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-subtle);border-radius:8px;padding:8px 12px;margin-bottom:8px;cursor:pointer}
 .mine button:hover{background:var(--ds-color-fill-subtle-hover);border-color:var(--ds-color-border-base)}
 .mine button small{display:block;color:var(--ds-color-text-danger);font-size:12px}
+.mine a.dpg{display:block;text-align:left;font-size:13px;color:inherit;text-decoration:none;background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-subtle);border-radius:8px;padding:8px 12px;margin-bottom:8px}
+.mine a.dpg:hover{background:var(--ds-color-fill-subtle-hover);border-color:var(--ds-color-border-base)}
+.mine a.dpg small{display:block;color:var(--ds-color-text-warning);font-size:12px}
 .muted{color:var(--ds-color-text-subtle)}
+.tmore{display:inline-flex;align-items:center;height:28px;padding:0 8px;margin:0 0 8px -8px;border:0;border-radius:6px;background:none;font:inherit;font-size:12px;color:var(--ds-color-text-subtle);cursor:pointer}
+.tmore::before{content:"›";margin-right:6px;transition:transform .15s}.tmore[aria-expanded="true"]::before{transform:rotate(90deg)}
+.tmore:hover{background:var(--ds-color-fill-subtle-hover);color:var(--ds-color-text-base)}
 .psay{border-top:1px solid var(--ds-color-border-subtlest);padding:12px 20px 16px;display:flex;flex-direction:column;gap:6px}
 .psay label{font-size:14px;line-height:20px;font-weight:500;color:var(--ds-color-text-strong)}
 .psay textarea{font:inherit;font-size:14px;line-height:1.5;border:1px solid var(--ds-color-border-base);border-radius:8px;padding:6px 12px;resize:none;background:var(--ds-color-bg-base);color:var(--ds-color-text-base)}
@@ -214,6 +220,11 @@ html.embed .page{padding-top:24px}
 /* the desk whose card the chat panel is on: a 2px strong line around it (DS selected), its name in 600; the others stay */
 .desk.sel{outline:2px solid var(--ds-color-fill-strong);outline-offset:6px;border-radius:var(--ds-shape-radius-150)}
 .desk.sel .name .t{font-weight:600}
+/* the desk whose talk is open in the board's chat: the same blue diamond as the 3D office (3d/office3d.css .t3.sel::before),
+   drawn on the wrapper because the seat card clips what sticks out of it */
+.cabzone:has(>.desk.sel)::before,.dwrap:has(>.desk.sel)::before{content:"";position:absolute;z-index:3;left:50%;top:-48px;width:26px;height:40px;margin-left:-13px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 26 40'%3E%3Cpolygon points='13,0 26,16 13,40 0,16' fill='%233b82f6' stroke='%231d4fc4' stroke-width='1.5'/%3E%3Cpolygon points='13,0 26,16 13,18' fill='%2393c5fd'/%3E%3C/svg%3E") center/contain no-repeat;filter:drop-shadow(0 2px 2px rgba(29,79,196,.35));animation:deskDia 1.4s ease-in-out infinite}
+@keyframes deskDia{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.cabzone:has(>.desk.sel)::before,.dwrap:has(>.desk.sel)::before{animation:none}}
 
 /* org chart: 사장 on top in the middle, 팀장 under, then the team rows, all centred; the two seats are the same size
    with the same two text rows (role · one line); the speech bubbles sit to the right so they do not push the seats */
@@ -433,30 +444,6 @@ html[data-theme="dark"] .desk image{filter:drop-shadow(0 0 1px var(--ds-color-ne
 /* a question bubble shows the whole 정할 것, never cut (user 12-22: 「정할 것을 말줄임 표시하면 정보가 전달이 안돼」) */
 .bub.ask .s{display:block;-webkit-line-clamp:unset;overflow:visible}
 
-/* 확인할 것: fixed at the ground's top left, the zoom bar's twin on the other side; it scrolls inside itself */
-.todo{position:absolute;top:16px;left:16px;z-index:3;box-sizing:border-box;width:320px;max-width:calc(100% - 32px);max-height:min(400px,calc(100% - 32px));display:flex;flex-direction:column;padding:12px 8px 8px;
-  background:var(--ds-color-surface-overlay);border:1px solid var(--ds-color-border-base);border-radius:var(--ds-shape-radius-150);box-shadow:var(--ds-effect-shadow-md)}
-.todo.zero{width:auto;padding:8px 8px}
-.todo h2{display:flex;align-items:center;gap:8px;margin:0;padding:0 8px;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-strong)}
-.todo.zero h2{font-size:13px;line-height:18px;font-weight:500;color:var(--ds-color-text-subtle)}
-.todo h2 .c{box-sizing:border-box;min-width:20px;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning);font-size:13px;line-height:20px;text-align:center;font-variant-numeric:tabular-nums}
-.todo .tl{min-height:0;overflow:auto}
-.todo .all{margin-left:auto;height:24px;padding:0 8px;border:0;border-radius:var(--ds-shape-radius-075);background:none;font:inherit;font-size:13px;line-height:18px;font-weight:500;color:var(--ds-color-text-subtle);cursor:pointer}
-.todo .all:hover{background:var(--ds-color-fill-subtle-hover)}
-.todo .all:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
-.todo .tl{padding-top:8px}
-.todo .tr{box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:8px;border:0;border-radius:var(--ds-shape-radius-100);background:none;font:inherit;text-align:left;text-decoration:none;cursor:pointer;color:var(--ds-color-text-strong)}
-.todo .tr:hover{background:var(--ds-color-fill-subtle-hover)}
-.todo .tr:focus-visible{outline:2px solid var(--ds-color-focus-ring);outline-offset:-2px}
-.todo .n{flex:none;box-sizing:border-box;min-width:32px;height:28px;padding:0 8px;border-radius:var(--ds-shape-radius-100);background:var(--ds-color-fill-strong);color:var(--ds-color-text-inverse);font-size:14px;line-height:28px;font-weight:700;text-align:center;font-variant-numeric:tabular-nums}
-.todo .tx{flex:1;min-width:0;display:flex;flex-direction:column}
-.todo .t1,.todo .t2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.todo .t1{font-size:14px;line-height:20px}
-.todo .t2{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
-.todo .nb{flex:none;height:20px;padding:0 6px;border-radius:var(--ds-shape-radius-075);background:var(--ds-color-bg-danger-subtle);color:var(--ds-color-text-danger);font-size:12px;line-height:20px;font-weight:500}
-.todo .nb.ask{background:var(--ds-color-bg-warning-subtle);color:var(--ds-color-text-warning)}
-.todo .nb+.nb{margin-left:-8px}
-
 /* a report carried on foot (office.js carry): the card's own edge cuts the walker */
 .walkbox{position:absolute;box-sizing:border-box;overflow:hidden;border-radius:var(--ds-shape-radius-150) var(--ds-shape-radius-150) 0 0}
 .walker{position:absolute;left:0;top:0;will-change:transform}.walker svg{display:block;overflow:visible}
@@ -555,7 +542,7 @@ html[data-theme="dark"] .igm .igm-b{fill:#8994A3;stroke:#B4BDC9}
 .aide i{font-style:normal;white-space:nowrap;color:var(--ds-color-text-subtle)}
 .aide.off,.aide.off b{color:var(--ds-color-text-subtlest)}
 .seat .aides{margin:12px 0 0}
-/* the room that waits for the person: an orange edge and a 「확인할 것」 mark, first to the eye */
+/* the room that waits for the person: an orange edge and a 「정할 것」 mark, first to the eye */
 .floor .desk.seat.igwait{border:2px solid var(--ds-color-border-warning,#F59E0B);box-shadow:0 0 0 4px color-mix(in srgb,var(--ds-color-border-warning,#F59E0B) 22%,transparent)}
 .igbadge{position:absolute;z-index:4;right:14px;top:44px;height:24px;padding:0 10px;border-radius:12px;background:var(--ds-color-bg-warning-bold,#F59E0B);color:#fff;font-size:13px;line-height:24px;font-weight:700}
 html[data-theme="dark"] .igbadge{color:#1F1300}
@@ -626,6 +613,8 @@ html.far .job .jfs{font-size:18px;line-height:24px;color:var(--ds-color-text-bas
 /* a room with a window open and no card: the same card, nothing to press */
 .floor .desk.seat.iroom{width:380px;padding:24px 12px 16px;gap:0;align-items:center;cursor:default}
 .floor .desk.seat.iroom:hover{border-color:var(--ds-color-border-subtle)}
+.floor .desk.seat.iroom[data-sess]{cursor:pointer;font:inherit;color:inherit;text-align:center}
+.floor .desk.seat.iroom[data-sess]:hover .it{text-decoration:underline}
 .iroom .iw{margin-bottom:2px;font-size:14px;line-height:20px;font-weight:600;color:var(--ds-color-text-base)}
 .iroom .it{font-size:15px;line-height:22px;font-weight:600;color:var(--ds-color-text-strong);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .iroom .is{margin-top:4px;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}

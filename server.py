@@ -393,7 +393,8 @@ def collect_rooms(agents, workers=()):
         out.append({"id": wid, "name": w.get("displayName") or folder, "folder": folder,
                     "branch": (w.get("branch") or "").replace("refs/heads/", ""), "lead": bool(home) and wid == home, "top": top_of(wid),
                     "project": repos.get(wid.split("::")[0]) or (folder if w.get("isMainWorktree") else ""),
-                    "sessions": [{"title": a.get("title") or "", "state": a.get("state") or "", "who": who(a)} for a in mine],
+                    "sessions": [{"title": a.get("title") or "", "state": a.get("state") or "", "who": who(a), "sid": a.get("orcaSessionId") or "",
+                                  "term": str(a.get("terminalHandle") or "").startswith("term_")} for a in mine],
                     "terms": sum(1 for t in terms if t.get("worktreeId") == wid and t.get("verdict") == "live" and pane(t) not in panes)})
     return out
 
@@ -1297,6 +1298,81 @@ def page_kind(h):
     return (m.group(1) or m.group(2)).decode().lower() if m else ""
 
 
+# Decision pages (the 결정함 counts them like the user's mod 관제 does): an .html file directly in the features folder
+# (개발결정사항) whose own <meta name="jy-kind"> is "decision". Read only. The scan is cached on each file's mtime, so
+# /events can ask every second and a page retagged 「decided」 (or deleted) leaves the board within that second.
+TITLE_RE = re.compile(rb"<title[^>]*>(.*?)</title>", re.I | re.S)
+_DPAGES = {"sig": None, "pages": [], "ver": 0}  # ver: bumped when the list changes (/events sends "changed")
+_DPAGES_LOCK = threading.Lock()
+
+
+def decision_pages_all():
+    """[{title, name, mtime, href}] of every decision page, newest first; the cached list while no file changed."""
+    root = CFG.get("features")
+    sig = []
+    try:
+        for ent in os.scandir(root) if root else ():
+            if ent.name.startswith(".") or not ent.name.lower().endswith((".html", ".htm")) or not ent.is_file():
+                continue
+            try:
+                sig.append((ent.name, ent.stat().st_mtime))
+            except OSError:
+                pass
+    except OSError:
+        sig = []
+    sig = tuple(sorted(sig))
+    with _DPAGES_LOCK:
+        if sig == _DPAGES["sig"]:
+            return _DPAGES["pages"]
+    pages = []
+    for name, mt in sig:
+        path = os.path.join(root, name)
+        try:
+            with open(path, "rb") as fh:
+                head = fh.read(65536)
+        except OSError:
+            continue
+        m = JY_KIND.search(head[:4096])
+        if not m or (m.group(1) or m.group(2)).decode().lower() != "decision":
+            continue
+        t = TITLE_RE.search(head)
+        title = " ".join(_html.unescape(t.group(1).decode("utf-8", "replace")).split()) if t else ""
+        pages.append({"title": title or re.sub(r"\.html?$", "", name, flags=re.I), "name": name, "mtime": mt,
+                      "href": "/file" + urllib.parse.quote(path)})
+    pages.sort(key=lambda p: -p["mtime"])
+    with _DPAGES_LOCK:
+        if pages != _DPAGES["pages"]:
+            _DPAGES["ver"] += 1
+        _DPAGES["sig"], _DPAGES["pages"] = sig, pages
+    return pages
+
+
+def decision_pages_ver():
+    decision_pages_all()
+    return _DPAGES["ver"]
+
+
+def decision_pages():
+    """The decision pages the board shows on their own: not one that is already a card's open question page (the
+    card's compare link while it has a decide), so nothing is counted twice."""
+    pages = decision_pages_all()
+    if not pages:
+        return []
+    try:
+        items = json.load(open(STATUS)).get("items") or []
+    except Exception:
+        items = []
+    taken = set()
+    for it in items:
+        d = it.get("decide")
+        if not d:
+            continue
+        h = it.get("compare") or (d.get("compare") if isinstance(d, dict) else "") or ""
+        if h:
+            taken.add(open_key(h))
+    return [p for p in pages if open_key(p["href"]) not in taken]
+
+
 # Which card links the person has really opened: a press on the board (POST /opened), or the page itself, on screen for
 # two seconds in a browser window of its own (SEEN_JS, put into a /file/ page). The board counts the rest as 「안 본 것」.
 OPENED = os.path.join(HERE, "opened.json")
@@ -1959,6 +2035,196 @@ def worker_live(dispatch):
     return dict(r[0], subagents=subagents_of(f), machines=machines_of(f)), r[1]
 
 
+
+# ---------- a session's own talk for its room in the chat (GET /session-talk?id=<orca session id>, POST /session-say) ----------
+# (local, user 12-31) A penguin that is an Orca session without a card (an igloo's guest, an igloo's 관리 세션) opens a room
+# of its own: its recent words and the person's, read from its Claude transcript, and a box that types into its Orca window.
+# Orca links its session id to Claude's own session id in agent-hooks/agent-identities.db (provider_links); the
+# transcript is <projects root>/<folder>/<claude session id>.jsonl. Only a session `orca agent list` names now is read or
+# typed into, and only on the person's press (do_POST: local, the board page's own origin, JSON).
+ORCA_IDS = os.path.expanduser("~/Library/Application Support/orca/agent-hooks/agent-identities.db")
+SESS_FILE = {}  # orca session id → (checked at, transcript path or None)
+SESS_TALK = {}  # transcript path → ((mtime, size), messages)
+SESS_N = 30
+
+
+def listed_agent(oid):
+    if not re.fullmatch(r"[0-9a-f-]{8,64}", oid or ""):
+        return None
+    return next((a for a in AGENTS_RAW if a.get("orcaSessionId") == oid), None)
+
+
+def claude_ids(oid):
+    """The Claude session ids Orca linked to this Orca session (a resume or /clear adds one)."""
+    import sqlite3
+    try:
+        c = sqlite3.connect("file:" + urllib.parse.quote(ORCA_IDS) + "?mode=ro", uri=True, timeout=2)
+        try:
+            rows = c.execute("SELECT provider_session_id FROM provider_links WHERE orca_session_id = ? AND agent = 'claude'", (oid,)).fetchall()
+        finally:
+            c.close()
+    except Exception:
+        return []
+    return [r[0] for r in rows if re.fullmatch(r"[0-9A-Za-z-]{8,64}", r[0] or "")]
+
+
+def session_file(oid):
+    hit = SESS_FILE.get(oid)
+    if hit and time.time() - hit[0] < 30 and (hit[1] is None or os.path.exists(hit[1])):
+        return hit[1]
+    roots = projects_roots() + [os.path.expanduser("~/.claude/projects")]
+    best = None
+    for pid in claude_ids(oid):
+        for r in roots:
+            for f in _glob.glob(os.path.join(_glob.escape(r), "*", pid + ".jsonl")):
+                try:
+                    m = os.path.getmtime(f)
+                except OSError:
+                    continue
+                if not best or m > best[1]:
+                    best = (f, m)
+    SESS_FILE[oid] = (time.time(), best[0] if best else None)
+    if len(SESS_FILE) > 200:
+        SESS_FILE.clear()
+    return best[0] if best else None
+
+
+def talk_text(o):
+    """('u' | 'a', text, message id) for a person's prompt or the model's words; None for tools, results and notices."""
+    if o.get("isSidechain") or o.get("isMeta"):
+        return None
+    msg = o.get("message") or {}
+    c = msg.get("content")
+    if o.get("type") == "assistant":
+        t = "\n\n".join(b.get("text", "") for b in c or [] if isinstance(b, dict) and b.get("type") == "text").strip()
+        return ("a", t, msg.get("id") or "") if t else None
+    if not is_prompt(o):
+        return None
+    parts = [c] if isinstance(c, str) else [b.get("text", "") for b in c or [] if isinstance(b, dict) and b.get("type") == "text"]
+    t = "\n\n".join(human_part(p) for p in parts if p.strip() and not re.match(r"\s*<[a-z-]+>", p)).strip()
+    return ("u", t, "") if t and not NOT_HUMAN.match(t) else None
+
+
+# A user line that no person typed: Orca's mail notice, a worker brief from the coordinator, Claude Code's own notices.
+NOT_HUMAN = re.compile(r"\s*(You have \d+ orchestration messages?\b|Please carry out this task from my Orca coordinator|"
+                       r"You are working inside Orca\b|Caveat: The messages below were generated|\[Request interrupted by user|"
+                       r"Stop hook feedback:|Base directory for this skill:|This session is being continued from a previous)")
+
+
+def human_part(p):
+    """A person's words without what was injected into them (<system-reminder> blocks); a paste keeps its words, not its tag."""
+    p = re.sub(r"<(system-reminder|local-command-[a-z]+|command-[a-z]+)>.*?</\1>", "", p, flags=re.S)
+    return re.sub(r"</?pasted_content[^>]*>", "", p).strip()
+
+
+def talk_lines(lines, out):
+    for ln in lines:
+        if '"text"' not in ln and '"content":"' not in ln:
+            continue
+        try:
+            o = json.loads(ln)
+        except Exception:
+            continue
+        x = talk_text(o)
+        if not x:
+            continue
+        r, t, mid = x
+        if r == "a" and out and out[-1]["r"] == "a" and mid and out[-1].get("mid") == mid:
+            out[-1]["t"] = (out[-1]["t"] + "\n\n" + t)[:8000]  # one answer written as several lines of the file
+            continue
+        out.append({"r": r, "t": t[:8000], "at": o.get("timestamp") or "", "mid": mid})
+    return out
+
+
+def session_talk_of(f):
+    """The last SESS_N words of the transcript, oldest first. The first read goes back from the end, 8 MB at a time, until
+    it has SESS_N words or 256 MB (a long session's file passes 1 GB); later reads parse only what was added."""
+    try:
+        st = os.stat(f)
+    except OSError:
+        return None
+    with LOCK:
+        hit = SESS_TALK.get(f)
+    try:
+        with open(f, "rb") as fh:
+            if hit and hit[0] <= st.st_size and hit[2] == st.st_ino:
+                if hit[0] == st.st_size:
+                    return [{k: v for k, v in m.items() if k != "mid"} for m in hit[1]]
+                fh.seek(hit[0])
+                data = fh.read(st.st_size - hit[0])
+                cut = data.rfind(b"\n") + 1  # a line still being written waits for the next read
+                out = talk_lines(data[:cut].decode("utf-8", "replace").splitlines(), [dict(m) for m in hit[1]])[-SESS_N:]
+                end = hit[0] + cut
+            else:
+                end = st.st_size
+                pos, tail, out = end, b"", []
+                while pos > 0 and len(out) < SESS_N and end - pos < 256 * 1024 * 1024:
+                    n = min(8 * 1024 * 1024, pos)
+                    pos -= n
+                    fh.seek(pos)
+                    buf = fh.read(n) + tail
+                    k = buf.find(b"\n") if pos > 0 else -1
+                    tail, body = (buf[:k + 1], buf[k + 1:]) if k >= 0 else (b"", buf)  # the first line may be cut in half
+                    out = talk_lines(body.decode("utf-8", "replace").splitlines(), []) + out
+                out = out[-SESS_N:]
+    except OSError:
+        return None
+    with LOCK:
+        if len(SESS_TALK) > 20:
+            SESS_TALK.clear()
+        SESS_TALK[f] = (end, out, st.st_ino)
+    return [{k: v for k, v in m.items() if k != "mid"} for m in out]
+
+
+def session_place(oid):
+    """(worktree name, igloo name) of the room that lists this session in live.json."""
+    try:
+        rooms = json.load(open(LIVE)).get("rooms") or []
+    except Exception:
+        return "", ""
+    r = next((r for r in rooms if any(s.get("sid") == oid for s in r.get("sessions") or [])), None)
+    if not r:
+        return "", ""
+    top = next((x for x in rooms if x.get("id") == r.get("top")), r)
+    label = lambda x: x.get("folder") if "/" in (x.get("name") or "") else x.get("name") or x.get("folder") or ""
+    return label(r), label(top)
+
+
+SESS_SEEN = {}  # orca session id → its last title while it was listed (a session gone from the list keeps its name)
+
+
+def session_talk(oid):
+    a = listed_agent(oid)
+    if not a:
+        # gone from the list: its past talk stays readable, nothing is typed into it
+        f = session_file(oid) if re.fullmatch(r"[0-9a-f-]{8,64}", oid or "") else None
+        msgs = session_talk_of(f) if f else None
+        if msgs is None:
+            return {"ok": False, "why": "지금 목록에 없는 세션입니다"}
+        return {"ok": True, "listed": False, "id": oid, "title": SESS_SEEN.get(oid, ""), "state": "", "room": "", "igloo": "",
+                "can": False, "why": "지금 목록에 없는 세션입니다 · 지난 대화만 볼 수 있고 보낼 수는 없습니다", "msgs": msgs, "read": True}
+    SESS_SEEN[oid] = a.get("title") or SESS_SEEN.get(oid, "")
+    room, igloo = session_place(oid)
+    term = str(a.get("terminalHandle") or "")
+    can = term.startswith("term_") and a.get("kind") == "terminal"
+    out = {"ok": True, "listed": True, "id": oid, "title": a.get("title") or "", "state": a.get("state") or "", "room": room, "igloo": igloo,
+           "can": can, "why": "" if can else "Orca 창이 없는 세션이라 보낼 수 없습니다", "msgs": [], "read": False}
+    f = session_file(oid)
+    msgs = session_talk_of(f) if f else None
+    if msgs is not None:
+        out["msgs"], out["read"] = msgs, True
+    return out
+
+
+def session_say(oid, text):
+    """Type the person's words into the session's own Orca window and press Enter (type_into). Only a listed session
+    with a terminal handle."""
+    a = listed_agent(oid)
+    term = str((a or {}).get("terminalHandle") or "")
+    if not a or not term.startswith("term_") or a.get("kind") != "terminal":
+        return False
+    return type_into(term, text)
+
 # ---------- a worker's work record for its card room (GET /worker-log?d=<dispatch>, orca mode) ----------
 # What the worker actually did, read through `orca orchestration worker-read` (Orca knows the worker's own transcript;
 # a worker in the lead's folder made /worker-live find the lead's file). Only while a room asks: at most one read per
@@ -2414,8 +2680,13 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
             return
+        if name == "session-talk":
+            q = {k: urllib.parse.unquote(v) for k, v in (x.partition("=")[::2] for x in self.path.partition("?")[2].split("&") if x)}
+            return self.reply_json(200, session_talk(q.get("id", "")))
         if name == "people":
             return self.reply_json(200, people())
+        if name == "decisions":  # the decision pages of the features folder (decision_pages), for the 결정함
+            return self.reply_json(200, {"pages": decision_pages()})
         if self.path == "/events":  # one line each time status.json changes, so the board redraws at once
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream")
@@ -2424,7 +2695,7 @@ class Handler(SimpleHTTPRequestHandler):
             last = None
             try:
                 while True:
-                    m = (os.path.getmtime(STATUS), os.path.getmtime(LIVE) if os.path.exists(LIVE) else 0, os.path.getmtime(TOUCHED) if os.path.exists(TOUCHED) else 0, os.path.getmtime(FEED) if os.path.exists(FEED) else 0, os.path.getmtime(OUTPUTS) if os.path.exists(OUTPUTS) else 0, os.path.getmtime(OPENED) if os.path.exists(OPENED) else 0)
+                    m = (os.path.getmtime(STATUS), os.path.getmtime(LIVE) if os.path.exists(LIVE) else 0, os.path.getmtime(TOUCHED) if os.path.exists(TOUCHED) else 0, os.path.getmtime(FEED) if os.path.exists(FEED) else 0, os.path.getmtime(OUTPUTS) if os.path.exists(OUTPUTS) else 0, os.path.getmtime(OPENED) if os.path.exists(OPENED) else 0, decision_pages_ver())
                     if m != last:
                         last = m
                         self.wfile.write(b"data: changed\n\n")
@@ -2532,6 +2803,27 @@ class Handler(SimpleHTTPRequestHandler):
             if "Headless" not in (self.headers.get("User-Agent") or ""):  # an agent's own check is not the person
                 note_opened(hrefs)
             self.reply_json(200, {"ok": True})
+            return
+        if self.path == "/session-say":
+            try:
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                oid = str(body.get("id") or "")
+                text = str(body.get("text") or "").strip()[:4000]
+                # pictures put into a session room: names POST /upload gave (pictures only), sent as their absolute paths
+                pics = body.get("pics") or []
+                assert isinstance(pics, list) and len(pics) <= 6
+                pics = [str(p) for p in pics]
+                assert all(re.fullmatch(UPLOAD_NAME, p) and not p.endswith(".html") and os.path.isfile(os.path.join(HERE, p)) for p in pics)
+                assert text or pics
+            except Exception:
+                self.send_error(400)
+                return
+            if not listed_agent(oid):
+                self.send_error(404)
+                return
+            if pics:
+                text = (text + " " if text else "") + " ".join(os.path.join(HERE, p) for p in pics)
+            self.reply_json(200, {"ok": session_say(oid, text)})
             return
         if self.path == "/agent":
             try:
