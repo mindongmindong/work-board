@@ -212,3 +212,16 @@ html[data-theme="dark"] .o3gl .cnt span.k{color:#1F1300}
 .o3o.blow .o3rp::before{animation:o3ring 2s ease-out}
 @keyframes o3blow{0%{opacity:.95;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(var(--dx,0),-26px) scale(2.2)}}
 @keyframes o3ring{0%{opacity:.8;transform:scale(.6)}100%{opacity:0;transform:scale(3.2)}}
+/* the splash where someone who left drops into the sea (office3d.js splash): a 12-frame Blender strip, played once */
+.o3spl{position:absolute;transform:translate(-50%,-50%);pointer-events:none;z-index:0;background:no-repeat 0 0/1200% 100%;animation:o3splA 1.1s steps(12,jump-none) forwards}
+@keyframes o3splA{to{background-position:100% 0}}
+.o3[data-time="night"] .o3spl{filter:brightness(.62) saturate(.8)}.o3[data-time="dusk"] .o3spl{filter:sepia(.25) brightness(.9)}
+/* the 2D office's floe (office.css .isle) is not the 3D one's: no ice card behind a small igloo (user, 12-31) */
+.o3gi.isle{padding:0;border-radius:0;background:none;box-shadow:none}
+/* the stove's smoke in the room (office3d.js SMOKE): over whoever stands behind the stove */
+.o3sk{position:absolute;width:0;height:0;z-index:1840;pointer-events:none}
+.o3sk i{position:absolute;left:-7px;top:-10px;width:14px;height:14px;border-radius:50%;background:radial-gradient(circle at 40% 40%,rgba(250,250,250,.9),rgba(226,230,236,.65) 60%,rgba(226,230,236,0) 72%);filter:blur(.5px);opacity:0;animation:o3stk 4.4s ease-out infinite}
+.o3sk i:nth-child(2){animation-delay:1.1s}.o3sk i:nth-child(3){animation-delay:2.2s}.o3sk i:nth-child(4){animation-delay:3.3s}
+.o3[data-time="night"] .o3sk i{background:radial-gradient(circle at 40% 40%,rgba(205,212,226,.75),rgba(180,188,204,.5) 60%,rgba(180,188,204,0) 72%)}
+@keyframes o3stk{0%{transform:translate(0,0) scale(.5);opacity:0}12%{opacity:.85}60%{opacity:.5}100%{transform:translate(14px,-70px) scale(2.4);opacity:0}}
+@media (prefers-reduced-motion:reduce){.o3sk i{animation:none;opacity:.7;transform:translate(3px,-14px)}.o3sk i+i{display:none}}

@@ -27,6 +27,8 @@ seg.innerHTML='<button type="button" data-dim="2d">2D</button><button type="butt
 var ROOT=el("div","o3"),VP=el("div","o3v",ROOT),W=el("div","o3w",VP),BASE=el("div","o3b",W),PEOPLE=el("div","o3p",W),TAGS=el("div","o3t",W),FOOT=el("div","o3f",ROOT),POPUP=el("div","o3l",ROOT),WAIT=el("div","o3n",ROOT),CARD=el("div","o3c",ROOT);CARD.hidden=true;CARD.setAttribute("role","group");
 /* the igloos seen from afar (see 「the igloos」 below): over the room, under the line at the lower left */
 var VIL=el("div","o3i"),VWL=el("div","o3iw",VIL),VGR=el("img","o3ig0",VWL),VIS=el("div","o3is",VWL);ROOT.insertBefore(VIL,FOOT);VGR.alt="";VGR.draggable=false;VIL.hidden=true;VIL.setAttribute("role","group");VIL.setAttribute("aria-label","이글루 마을");
+/* the stove's smoke (user 12-31): the stove is in the room picture, its pipe's top at frame point 18.76, 11.14 m */
+var SMOKE=el("span","o3sk",PEOPLE);SMOKE.setAttribute("aria-hidden","true");SMOKE.innerHTML="<i></i><i></i><i></i><i></i>";SMOKE.style.cssText="left:"+(18.76/36*100).toFixed(3)+"%;top:"+(11.12/20*100).toFixed(3)+"%";
 ROOT.hidden=true;POPUP.hidden=true;WAIT.setAttribute("role","status");VP.setAttribute("aria-label","3D 사무실");VP.setAttribute("role","group");CVW.insertBefore(ROOT,document.getElementById("todo"));
 
 /* ---------- the room: places, ways ---------- */
@@ -86,6 +88,48 @@ function cutOut(q,g,n){if(q.front.length){var F=IMG.front;if(!F.ok)return false;
 function person(id,look){var e=el("div","o3h",PEOPLE),cv=el("canvas","",e),hit=el("i","",e),t=el("button","t3",TAGS);t.type="button";e.dataset.id=t.dataset.id=id;
   var q={id:id,look:look,el:e,cv:cv,g:cv.getContext("2d"),tag:t,front:[],ps:"stand",f:0,last:"",spot:null,p:[0,0,0],n:Math.floor(Math.random()*40),blink:20+Math.random()*30|0};P[id]=q;return q}
 function drop(q){nokids(q);q.el.remove();q.tag.remove();if(q.spot)q.spot.who=null;if(q.desk&&q.desk.who===q.id)q.desk.who=null;delete P[q.id];if(CID===q.id)shut()}
+
+/* ---------- out of the door (user 12-31): someone who leaves lies down on the belly at the door, slides out along the
+   snow slide behind the wall to its end and drops into the sea. SLIDE: that slide in frame metres, read off the room
+   picture (3d/art/room-*.webp); out there only the wall hides them (wallHole). Motion reduced: they just go, as before. */
+var SLIDE=[[24.89,8.13],[25.72,7.61],[26.69,7.06],[27.94,6.5],[29.33,5.94],[30.72,5.42],[31.97,4.86],[32.81,4.56]],SPLASH=[33.55,3.75];
+// the back wall, less its door, rubbed out of a canvas whose top left corner is frame point x0,y0 (m: pixels a metre)
+function wallHole(g,x0,y0,m){var F=J["바닥"],t=F["벽두께"],d=J["문"][0],H=F["벽높이"]+.18,P=function(a){var c=at(a[0],a[1],a[2]);return [(c[0]-x0)*m,(c[1]-y0)*m]};
+  g.beginPath();[[[-t,0,-.3],[F["가로x"]+t,0,-.3],[F["가로x"]+t,-t,H],[-t,-t,H]],[[d["에서"],0,-.3],[d["까지"],0,-.3],[d["까지"],0,d["높이"]],[d["에서"],0,d["높이"]]]].forEach(function(r){
+    r.forEach(function(a,i){var c=P(a);if(i)g.lineTo(c[0],c[1]);else g.moveTo(c[0],c[1])});g.closePath()});g.fill("evenodd")}
+// lying: the walking-away picture turned so the head leads (ang), rubbed out behind the wall once through the door
+// the slide sheet (3d/art/slide-<look>.webp, Blender, 1.7 m cells looking at a point .25 m up): 5 frames lying down at the door,
+// 4 headings × 4 frames on the belly (164, 170, 176, 182 degrees on the ground), 5 frames diving nose first off the end
+var SLH=[164,170,176,182],SF={flop:0,run:5,dive:21};
+function slidePaint(q,fr,hide){var s=img("slide-"+q.look);if(!s.ok)return;var n=s.naturalHeight,c=q.cv,g=q.g;if(c.width!==n)c.width=c.height=n;
+  g.globalCompositeOperation="source-over";g.globalAlpha=1;g.clearRect(0,0,n,n);g.drawImage(s,fr*n,0,n,n,0,0,n,n);
+  if(TINT[TIME]){g.globalCompositeOperation="source-atop";g.fillStyle=TINT[TIME];g.fillRect(0,0,n,n)}
+  if(hide){var z=CELL*(q.k||1);g.globalCompositeOperation="destination-out";g.fillStyle="#000";wallHole(g,q.at[0]-z/2,q.at[1]-z/2,n/z)}
+  g.globalCompositeOperation="source-over";q.last=""}
+// where a step on the picture heads on the ground (degrees, the sheet's frame of reference): right on the picture is (-x,+y)·√½,
+// up on the picture is away from the eye, (-x,-y)·√½ shortened by sin 36°
+function heading(a,b){var dx=b[0]-a[0],du=(a[1]-b[1])/.5878,x=-(dx+du)*Math.SQRT1_2,y=(dx-du)*Math.SQRT1_2,h=Math.atan2(y,x)*180/Math.PI;if(h<0)h+=360;
+  var best=0;SLH.forEach(function(v,i){if(Math.abs(v-h)<Math.abs(SLH[best]-h))best=i});return best}
+function slideAt(q,f){q.at=f;var l=pc(f);q.el.style.left=l[0];q.el.style.top=l[1];q.el.style.zIndex=0}
+// the splash: 12 Blender frames (3d/art/splash.webp, 2.6 m cells looking at a point .55 m above the water) played once
+function splash(f){var s=el("div","o3spl",PEOPLE),c=[f[0],f[1]-.55*.809],l=pc(c);s.style.cssText="left:"+l[0]+";top:"+l[1]+";width:"+(2.6/FRAME.w*100)+"%;height:"+(2.6/FRAME.h*100)+"%;background-image:url("+ART+"splash"+TIER+".webp)";
+  setTimeout(function(){s.remove()},1150)}
+// the slide's far end and the splash lie past the right edge of the usual view: glide the ground just enough to show them
+function inView(f){var cv=PEOPLE.parentElement;while(cv&&cv!==document.body&&cv.scrollWidth<=cv.clientWidth)cv=cv.parentElement;if(!cv||cv===document.body)return;
+  var r=PEOPLE.getBoundingClientRect(),c=cv.getBoundingClientRect(),x=r.left+r.width*f[0]/36,y=r.top+r.height*f[1]/20,dx=0,dy=0;
+  if(x>c.right-200)dx=x-(c.right-200);if(y<c.top+150)dy=y-(c.top+150);if(dx||dy)cv.scrollBy({left:dx,top:dy,behavior:"smooth"})}
+function slide(q){if(RM.matches||!ON||away()||!INSIDE||P[q.id]!==q){drop(q);label();return}
+  q.fx=true;q.front=[];q.el.classList.remove("walk");q.last="";
+  img("slide-"+q.look);var st=at(DOOR.q[0],DOOR.q[1],.25),lie=at(DOOR.q[0],DOOR.q[1],.25),pts=[lie].concat(SLIDE),ls=[0],i;for(i=1;i<pts.length;i++)ls.push(ls[i-1]+dist(pts[i-1],pts[i]));
+  var tot=ls[ls.length-1],last=pts[pts.length-1],UP=at(0,0,.22)[1]-at(0,0,0)[1],T0=0,FLOP=.5,RUN=3.2,LEAP=.6,head=function(a){return a+Math.PI/2};
+  function along(d){for(var i=1;i<pts.length;i++)if(d<=ls[i]){var u=(d-ls[i-1])/(ls[i]-ls[i-1]);return [pts[i-1][0]+(pts[i][0]-pts[i-1][0])*u,pts[i-1][1]+(pts[i][1]-pts[i-1][1])*u,Math.atan2(pts[i][1]-pts[i-1][1],pts[i][0]-pts[i-1][0])]}return [last[0],last[1],Math.atan2(last[1]-pts[pts.length-2][1],last[0]-pts[pts.length-2][0])]}
+  var segH=[];for(i=1;i<pts.length;i++)segH.push(heading(pts[i-1],pts[i]));function hAt(d){for(var i=1;i<pts.length;i++)if(d<=ls[i])return segH[i-1];return segH[segH.length-1]}
+  requestAnimationFrame(function f(t){if(P[q.id]!==q)return;if(!ON||away()||!INSIDE){drop(q);label();return}if(!T0)T0=t;var e=(t-T0)/1000;
+    if(e<FLOP){var u=e/FLOP,k=u*u*(3-2*u);slideAt(q,[st[0],st[1]-Math.sin(u*Math.PI)*.1]);slidePaint(q,SF.flop+Math.min(4,Math.floor(u*5)),false)}
+    else if(e<FLOP+RUN){if(!q.seen){q.seen=1;inView(SPLASH)}var u=(e-FLOP)/RUN,d=tot*(u*u*.4+u*.6),p=along(d);slideAt(q,[p[0],p[1]]);slidePaint(q,SF.run+hAt(d)*4+Math.floor(e*10)%4,d>.3)}
+    else if(e<FLOP+RUN+LEAP){var u=(e-FLOP-RUN)/LEAP;slideAt(q,[last[0]+(SPLASH[0]-last[0])*u,last[1]+(SPLASH[1]-UP-last[1])*u*u-Math.sin(u*Math.PI)*.35]);slidePaint(q,SF.dive+Math.min(4,Math.floor(u*5)),false)}
+    else{q.seen=0;splash(SPLASH);drop(q);label();return}
+    requestAnimationFrame(f)})}
 function stand(q,p,own){q.p=p;var c=q.at=at(p[0],p[1],(p[2]||0)+.5),l=pc(c),h=(J["이름표높이"]||1.14)+(q===P.boss?.08:q.ps==="hand"?.12:0),t=pc(at(p[0],p[1],(p[2]||0)+h));
   q.el.style.left=l[0];q.el.style.top=l[1];q.el.style.zIndex=Math.round((p[0]+p[1])*100);q.tag.style.left=t[0];q.tag.style.top=t[1];q.tag._p=null;
   var fr=front(p,own),v=fr.map(function(f){return f.n}).join();q.front=fr;q.cutv=q.walk?(q.cutv||0)+1:v}
@@ -116,7 +160,7 @@ function step(q,dt){var w=q.walk;w.el+=dt;
   if(w.i<w.pts.length-1){var p=w.pts[w.i],n=w.pts[w.i+1],l=dist(p,n);w.t+=dt*SPEED;w.d+=dt*SPEED;while(w.t>=l){w.t-=l;w.i++;if(w.i>=w.pts.length-1){stand(q,n);w.t=0;return}p=n;n=w.pts[w.i+1];l=dist(p,n)}
     var dx=n[0]-p[0],dy=n[1]-p[1];q.ps="walk"+(Math.abs(dx)>Math.abs(dy)?dx>0?"se":"nw":dy>0?"sw":"ne");q.f=Math.floor(w.d/.12)%4;stand(q,[p[0]+dx*w.t/l,p[1]+dy*w.t/l,0]);return}
   if(w.to){w.t+=dt/HOP;var u=Math.min(1,w.t),c=w.pts[w.pts.length-1],e=w.to.p;q.ps="stand";q.f=0;stand(q,[c[0]+(e[0]-c[0])*u,c[1]+(e[1]-c[1])*u,e[2]*u*(2-u)+Math.sin(u*Math.PI)*.12],w.to.name);if(u<1)return;take(q,w.to);label()}
-  else{q.walk=null;q.ps="stand";q.f=0;q.el.classList.remove("walk")} // stands at someone's place: the tag stays the short one that steps up
+  else{q.walk=null;if(!w.gone){q.ps="stand";q.f=0}q.el.classList.remove("walk")} // one who leaves keeps their last step (no turn to the front at the door) // stands at someone's place: the tag stays the short one that steps up
   if(w.then)w.then()}
 var LASTT=0;
 function run(){if(!RAF){LASTT=0;RAF=requestAnimationFrame(function f(t){RAF=0;var dt=LASTT?Math.min(.1,(t-LASTT)/1000):.016,on=false;LASTT=t;if(!ON||away())return;
@@ -167,7 +211,7 @@ function settle(){if(!J||!ON||!INSIDE)return;var now=Date.now(),here={};MORE={de
     if(q.spot){var n=null;if(!q.spot.desk&&q.st!=="rest"&&(q.st==="hand"||now-q.at0>=SIT)){n=deskFor(q.id);if(n&&n.spare)spare(n,true)}
       else if(q.spot.desk&&q.st==="rest"&&now-q.at0>=LEAVE)n=sofas.filter(function(s){return !s.who})[0];
       if(n){go(q,n);return}var ps=seated(q);if(ps!==q.ps){q.ps=ps;q.f=0;q.n=0;stand(q,q.p,q.spot.name)}}});
-  Object.keys(P).forEach(function(id){var q=P[id];if(id==="lead"||id==="boss"||here[id]||q.gone||q.fx)return;q.gone=true;q.hold=false;q.tag.hidden=true;if(q.walk||!q.spot||RM.matches){drop(q);return}go(q,null,function(){drop(q);label()},DOOR)});
+  Object.keys(P).forEach(function(id){var q=P[id];if(id==="lead"||id==="boss"||here[id]||q.gone||q.fx)return;q.gone=true;q.hold=false;q.tag.hidden=true;if(q.walk||!q.spot||RM.matches){drop(q);return}go(q,null,function(){slide(q)},DOOR)});
   seats.forEach(function(s){if(s.spare)spare(s,!!s.who)});FIRST=false;errand();label()}
 function spare(s,on){var n=/\d+/.exec(s.name)[0],i=BASE.querySelector('[data-s="'+n+'"]');if(!on){if(i)i.remove();s.shown=false;return}var src=ART+"seat"+n+"-"+TIME+TIER+".webp",f=FRONT["seat"+n];if(!i){i=el("img","o3s",BASE);i.alt="";i.dataset.s=n;var b=SPARE[n];i.style.cssText="left:"+b[0]*100+"%;top:"+b[1]*100+"%;width:"+b[2]*100+"%;height:"+b[3]*100+"%"}if(i.getAttribute("src")!==src)i.src=src}
 var SPARE={};

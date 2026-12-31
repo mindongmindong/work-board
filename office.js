@@ -642,17 +642,18 @@ function bigOut(key,r,st,stems){var plateT=r.folder||r.name||(key==="lead"?"팀�
     '<div class="iglab"><b title="'+esc(r.name)+'">'+esc(r.name)+'</b><small>'+esc(r.project?r.project+" 프로젝트":"이름 없는 프로젝트")+'</small><span class="cnt">'+st.chips.map(function(c){return '<span class="'+c[0]+'">'+esc(c[1])+'</span>'}).join("")+'</span></div>'}
 function igNos(x){return x.jobs?x.jobs.map(function(j){return j.no}):x.one.no&&!x.one.over?[x.one.no]:[]}
 function igDraw(my){var R=rooms(),plain=!R.length,G=igGroups(),lt=leadTop(),l=leadRoom()||{},el=$("iglead"),act=document.activeElement,foc=act&&act.dataset&&act.dataset.enter;
-  el.classList.toggle("plain",plain);
+  // the ledger's managing session is not open (no room is the lead's): no lead's igloo, its cards stay in the board's lists (user, 12-31)
+  var nol=!plain&&!l.id;el.classList.toggle("plain",plain);el.classList.toggle("nolead",nol);if(nol&&OPENIG==="lead")setTimeout(igLeave);
   // the lead's igloo: every card not seated in another igloo
   var away={};Object.keys(IGSEATS).forEach(function(t){IGSEATS[t].forEach(function(x){igNos(x).forEach(function(n){away[n]=1})})});
   var lnos=items().filter(function(it){return it.state!=="done"&&!away[it.no]}).map(function(it){return it.no}),lrs=(G[lt]||{rooms:l.id?[l]:[]}).rooms,lst=igStats(lrs,lnos,my);
   setHtml($("igleadout"),plain?"":bigOut("lead",l,lst,winStems(lrs)));
   // the same igloos for the 3D view (3d/office3d.js draws them on its own ground)
-  IGLIST=plain?[]:[{key:"lead",lead:true,label:l.folder||l.name||"팀장 방",name:l.name||"",project:l.project||"",chips:lst.chips,lit:lst.lit,tip:roomTip(l)}];
-  setHtml($("igleaddl"),plain?"":esc((l.folder||l.name||"팀장 방")+" · 팀장 있음"));
+  IGLIST=plain||nol?[]:[{key:"lead",lead:true,label:l.folder||l.name||"팀장 방",name:l.name||"",project:l.project||"",chips:lst.chips,lit:lst.lit,tip:roomTip(l)}];
+  setHtml($("igleaddl"),plain||nol?"":esc((l.folder||l.name||"팀장 방")+" · 팀장 있음"));
   // the other igloos: the lead's project first, then by name
   var ks=Object.keys(IGBIG).sort(function(a,b){var A=G[a].rooms[0],B=G[b].rooms[0],h=homeProject();return ((B.project===h)-(A.project===h))||String(A.project).localeCompare(B.project)||String(A.name).localeCompare(B.name)});
-  setHtml($("ighead"),ks.length?"다른 이글루":"");
+  setHtml($("ighead"),ks.length?(nol?"이글루":"다른 이글루"):"");
   setHtml($("igtown"),ks.map(function(t){var g=G[t],top=g.rooms.filter(function(r){return r.id===t})[0]||g.rooms[0],xs=IGSEATS[t]||[],nos=[];xs.forEach(function(x){nos=nos.concat(igNos(x))});
     var st=igStats(g.rooms,nos,my),open=OPENIG===t,plateT=top.folder||top.name,
       // inside: its seats, then a card for each room with a window open and no seat, else a quiet line

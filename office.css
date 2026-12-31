@@ -732,3 +732,5 @@ html[data-theme="dark"] .iglab .cnt span.k{color:#1F1300}
 .igcover.gone{opacity:0;transform:translateY(-40px)}
 @media (prefers-reduced-motion:reduce){.smoke circle{display:none}.smk-still{display:inline}.igdoor .warm,.igdoor .tip{transition:none}
   .igdoor.flash{animation:none;box-shadow:0 0 0 6px color-mix(in srgb,var(--ds-color-focus-ring) 45%,transparent)}.igcover{display:none}}
+/* no managing session open: the lead's igloo leaves its place empty, so the other igloos stay where they were (office.js igDraw) */
+#iglead.nolead{visibility:hidden}
