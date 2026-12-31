@@ -411,8 +411,18 @@ function clock(){var t=hour(),big=S*(window.devicePixelRatio||1)>80?"@2x":"";if(
 var SHINE=null,SHINES={};
 function isle(){var t=TIME;if(SHINE&&SHINE.dataset.time!==t){SHINE.pause();SHINE.remove();SHINE=null}if(!ON||!J||!t||RM.matches){if(SHINE)SHINE.pause();return}if(SHINE){glow();return}
   (SHINES[t]||(SHINES[t]=fetch(ART+"isle-"+t+".mp4").then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return URL.createObjectURL(b)}))).then(function(u){if(TIME!==t||SHINE||!ON)return;var v=SHINE=el("video","o3lt",BASE);area(v,ISLE);v.dataset.time=t;v.muted=v.loop=v.playsInline=true;v.setAttribute("aria-hidden","true");v.addEventListener("playing",function(){v.classList.add("on")});v.src=u;glow()},function(){delete SHINES[t]})}
-function glow(){if(!SHINE)return;var on=ON&&INSIDE&&!document.hidden&&!RM.matches&&X+ISLE.x*S<VW&&X+(ISLE.x+ISLE.w)*S>0&&Y+ISLE.y*S<VH&&Y+(ISLE.y+ISLE.h)*S>0;if(!on)SHINE.pause();else if(SHINE.paused){var p=SHINE.play();if(p)p.catch(function(){})}}
-RM.addEventListener("change",function(){if(SHINE&&RM.matches){SHINE.pause();SHINE.remove();SHINE=null}else isle()});
+function glow(){star();if(!SHINE)return;var on=ON&&INSIDE&&!document.hidden&&!RM.matches&&X+ISLE.x*S<VW&&X+(ISLE.x+ISLE.w)*S>0&&Y+ISLE.y*S<VH&&Y+(ISLE.y+ISLE.h)*S>0;if(!on)SHINE.pause();else if(SHINE.paused){var p=SHINE.play();if(p)p.catch(function(){})}}
+// the dancer on the stage (star-<day|night>.webp): a grid of STAR.n frames drawn through
+// the plan's camera, feet at STAR.x, STAR.y (metres of the frame). No picture, no dancer. Still while out of sight; one
+// held frame with reduced motion
+var STAR={x:39.799,y:11.205,ax:2.068,ay:3.002,w:4.078,h:4.049,fw:568,fh:564,n:67,col:10,fps:20},STARS={},DANCE=null,STARF=0,START=0;
+function star(){if(!ON||!J||!TIME){STARF&&cancelAnimationFrame(STARF);STARF=0;return}var t=TIME==="night"?"night":"day",i=STARS[t];
+  if(!i){i=STARS[t]=new Image();i.onload=function(){i.ok=true;star()};i.src=ART+"star-"+t+".webp"}if(!i.ok)return;
+  if(!DANCE){DANCE=el("canvas","o3st",BASE);DANCE.width=STAR.fw;DANCE.height=STAR.fh;DANCE.setAttribute("aria-hidden","true");area(DANCE,{x:STAR.x-STAR.ax,y:STAR.y-STAR.ay,w:STAR.w,h:STAR.h})}
+  if(DANCE.dataset.t!==t){DANCE.dataset.t=t;DANCE.f=-1}var x=X+(STAR.x-STAR.ax)*S,y=Y+(STAR.y-STAR.ay)*S,on=INSIDE&&!document.hidden&&x<VW&&x+STAR.w*S>0&&y<VH&&y+STAR.h*S>0;
+  if(!on||RM.matches){if(STARF)cancelAnimationFrame(STARF);STARF=0;if(on)step3(0);return}if(!STARF)STARF=requestAnimationFrame(function go(n){STARF=requestAnimationFrame(go);if(!START)START=n;step3(Math.floor((n-START)/1000*STAR.fps)%STAR.n)})}
+function step3(f){var i=STARS[DANCE.dataset.t],g=DANCE.getContext("2d");if(DANCE.f===f)return;DANCE.f=f;g.clearRect(0,0,STAR.fw,STAR.fh);g.drawImage(i,f%STAR.col*STAR.fw,Math.floor(f/STAR.col)*STAR.fh,STAR.fw,STAR.fh,0,0,STAR.fw,STAR.fh)}
+RM.addEventListener("change",function(){if(SHINE&&RM.matches){SHINE.pause();SHINE.remove();SHINE=null}else isle();star()});
 
 /* ---------- moving about: one transform while it moves, the true size when it stops ---------- */
 var S=64,X=0,Y=0,S0=0,G=1,T=0,VW=0,VH=0,TOUCHED=false;

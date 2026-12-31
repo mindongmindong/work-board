@@ -24,6 +24,7 @@
 /* the island's lights lie on the ground's picture; soft edges, so no line shows where the two meet */
 .o3lt{position:absolute;z-index:1;opacity:0;pointer-events:none;object-fit:fill;transition:opacity .8s;-webkit-mask:linear-gradient(90deg,transparent,#000 6%),linear-gradient(0deg,transparent,#000 6%);-webkit-mask-composite:source-in;mask:linear-gradient(90deg,transparent,#000 6%),linear-gradient(0deg,transparent,#000 6%);mask-composite:intersect}
 .o3lt.on{opacity:1}
+.o3st{position:absolute;z-index:2;pointer-events:none}
 .o3s{position:absolute}
 .o3p,.o3t{isolation:isolate}
 .o3h{position:absolute;width:var(--cell);height:var(--cellh);transform:translate(-50%,-50%)}
