@@ -525,19 +525,18 @@ function sessInfo(no){var sid=no.slice(2),d=SESS[sid],L=window.LIVE||{},R=L.room
   R.forEach(function(r){(r.sessions||[]).forEach(function(s){if(s.sid===sid)hit={r:r,s:s}})});
   var top=hit?R.filter(function(x){return x.id===hit.r.top})[0]||hit.r:null,ok=d?d.ok!==false&&d.listed!==false:!!hit,can=d&&d.ok?!!d.can:!!(hit&&hit.s.term);
   // the same name as the 2D desk and the 3D tag (BoardSessTitle, kinds.js): live.json's title first, the server's second
-  return {sid:sid,listed:ok,loaded:!!d,read:!!(d&&d.read),readWhy:(d&&d.readWhy)||"",msgs:(d&&d.msgs)||[],title:BoardSessTitle(hit&&hit.s.title?hit.s:{title:d&&d.title})||"세션",
+  return {sid:sid,listed:ok,loaded:!!d,read:!!(d&&d.read),readWhy:(d&&d.readWhy)||"",onlyTools:!!(d&&d.onlyTools),msgs:(d&&d.msgs)||[],title:BoardSessTitle(hit&&hit.s.title?hit.s:{title:d&&d.title})||"세션",
     state:(d&&d.state)||(hit&&hit.s.state)||"",room:(d&&d.room)||roomLab(hit&&hit.r),igloo:(d&&d.igloo)||roomLab(top),mgr:!!(hit&&hit.s.who==="manager"),
     can:ok&&can,why:!ok?(d&&d.why)||"지금 목록에 없는 세션입니다":can?"":(d&&d.why)||"Orca 창이 없는 세션이라 보낼 수 없습니다"}}
 function sessPeng(I){var K=window.BoardKinds,st=K&&K.lookStem&&I.room?K.lookStem(I.room):"";return st?K.artBase()+st+"-work.png":"art/penguin/p1-work.png"}
 function sessAv(I){return '<span class="av pg" aria-hidden="true" style="background-image:url('+e(sessPeng(I))+')"></span>'}
 function sessWord(I){return SSW[I.state]||"쉬는 중"}
-function norm(s){return String(s||"").replace(/\s+/g," ").trim()}
 // a line Orca read has no time (orca agent read): it shows none, and no day line; its name (BoardSessIds) keeps 더 보기 on
 // that one line while lines come and go around it
 function sessHtml(I){var ids=BoardSessIds(I.msgs,I.sid),list=I.msgs.map(function(m,i){return {r:m.r,t:m.t,at:m.at,id:ids[i]}}),h="",prev="";
   SPEND.forEach(function(p){if(p.sid===I.sid)list.push({r:"u",t:p.t,at:p.at,id:p.cid,p:p})});
-  var gone=!I.listed&&I.loaded?'<div class="chat-empty sgone" role="note">'+e(I.why)+"</div>":I.loaded&&!I.read&&I.readWhy?'<div class="chat-empty sgone" role="note">'+e(I.readWhy)+"</div>":"";
-  if(!list.length)return sessAns()+'<div class="chat-empty">'+(!I.listed?e(I.why):!I.loaded?"이 세션의 대화를 불러오는 중입니다.":!I.read?e(I.readWhy||"이 세션의 대화 기록을 찾지 못했습니다."):"이 세션에서 주고받은 말이 아직 없습니다.")+(I.can?"<br>아래에 쓰면 이 세션의 Orca 창으로 갑니다.":"")+"</div>";
+  var gone=!I.listed&&I.loaded?'<div class="chat-empty sgone" role="note">'+e(I.why)+"</div>":I.loaded&&I.readWhy?'<div class="chat-empty sgone" role="note">'+e(I.readWhy)+"</div>":"";
+  if(!list.length)return sessAns()+'<div class="chat-empty">'+(!I.listed?e(I.why):!I.loaded?"이 세션의 대화를 불러오는 중입니다.":!I.read?e(I.readWhy||"이 세션의 대화 기록을 찾지 못했습니다."):I.onlyTools?"이 세션의 최근 기록 100개는 모두 도구 실행이라 보일 말이 없습니다. 그 앞의 말은 Orca 에서 보세요.":"이 세션에서 주고받은 말이 아직 없습니다.")+(I.can?"<br>아래에 쓰면 이 세션의 Orca 창으로 갑니다.":"")+"</div>";
   list.forEach(function(x){var at=x.at||"",tm=at?'<time>'+e(hhmm(at))+'</time>':"",lab=at?" "+hhmm(at):"";
     if(at&&(!prev||day(prev)!==day(at)))h+='<div class="chat-day" role="separator">'+e(dayName(at))+"</div>";if(at)prev=at;
     if(x.r==="u"){var p=x.p,stt=!p?"":p.state==="sending"?'<div class="st">보내는 중</div>':p.state==="failed"?'<div class="st bad">'+(p.unknown?"갔는지 확인하지 못했습니다":"보내지 못했습니다")+'<button type="button" class="cb ghost sm" data-sretry="'+e(p.cid)+'">다시 보내기</button></div>':'<div class="st">'+(sessLate(p)?"보냄 · 기록에 아직 없음":"보냄")+"</div>",
@@ -555,13 +554,9 @@ function sessAns(){return PEND.filter(function(p){return p.from===CONV&&p.answer
     (bad?'<button type="button" class="cb ghost sm" data-retry="'+e(p.cid)+'" data-no="'+p.no+'">다시 보내기</button>':"")+"</div>"}).join("")}
 // a sent line the session's record does not show a minute after it went: still shown, said plainly, no spinner
 function sessLate(p){return p.state==="sent"&&Date.now()-p.sent>60000}
-// the record writes the person's words as Claude Code got them: spaces may differ, a picture path may turn into [Image #N]
-function sessSeen(m,p){if(m.r!=="u"||Date.parse(m.at)<p.sent-120000)return false;var a=norm(m.t),b=norm(p.t);
-  if(!b)return (p.pics||[]).some(function(u){return a.indexOf(u.split("/").pop())>=0})||/\[Image #\d+\]/.test(a);
-  return a===b||a.indexOf(b.slice(0,60))===0||(b.indexOf(a)===0&&a.length>=Math.min(20,b.length))}
 var sessN={};
 function drawSess(force){var I=sessInfo(CONV),z=I.msgs[I.msgs.length-1],mine=SPEND.filter(function(p){return p.sid===I.sid}),
-    sig="S"+CONV+"|"+[I.msgs.length,z?z.at+z.t.length:"",I.state,I.listed,I.read,I.loaded,I.title,mine.map(function(p){return p.cid+p.state+(sessLate(p)?"L":"")}).join(","),PEND.filter(function(p){return p.from===CONV}).map(function(p){return p.cid+p.state}).join(","),JSON.stringify(EXP)].join("/");
+    sig="S"+CONV+"|"+[I.msgs.length,z?z.at+z.t.length:"",BoardSessIds(I.msgs,I.sid).join(","),I.readWhy,I.onlyTools,I.state,I.listed,I.read,I.loaded,I.title,mine.map(function(p){return p.cid+p.state+(sessLate(p)?"L":"")}).join(","),PEND.filter(function(p){return p.from===CONV}).map(function(p){return p.cid+p.state}).join(","),JSON.stringify(EXP)].join("/");
   if(sig===lastSig&&!force)return;var same=lastSig.split("|")[0]===sig.split("|")[0],n=I.msgs.length+mine.length,grew=same&&n>(sessN[CONV]||0);lastSig=sig;sessN[CONV]=n;
   var stick=nearBottom(),top=LOG.scrollTop;LOG.innerHTML=sessHtml(I);fitHv(LOG);
   [].forEach.call(LOG.querySelectorAll(".msg.me .fold"),function(b){var t=b.previousElementSibling;b.hidden=!(EXP[b.dataset.fold]||t.scrollHeight>t.clientHeight+2)});
@@ -585,11 +580,22 @@ function sessBox(I){if(REPLY){
   $("chTo").innerHTML='받는 사람 <span class="to-wk"><i style="background-image:url('+e(sessPeng(I))+')"></i><b title="'+e(I.title)+'">'+e(I.title)+'</b></span><span class="tp">Orca 창</span><button type="button" class="x" id="chToX" aria-label="세션 방 닫고 전체로" title="세션 방 닫고 전체로">×</button>';
   TA.disabled=!I.can;$("chAttach").disabled=!I.can;TA.setAttribute("aria-label",I.title+" 세션에 보낼 말");
   TA.placeholder=I.can?I.title+" 세션에 보낼 말을 쓰세요":I.why;if(!I.can)hint(I.why,true)}
-function sessPoll(){if(DEMO||document.hidden||!OPEN||MODE!=="conv"||!isSess(CONV))return;var no=CONV,sid=no.slice(2);
-  getLive("session-talk?id="+encodeURIComponent(sid)).then(function(j){if(!j)return;if(!j.title&&SESS[sid]&&SESS[sid].title)j.title=SESS[sid].title;SESS[sid]=j;
-    // a sent line leaves once the session's own record shows it (loose match: sessSeen); unmatched it stays, marked late
-    SPEND=SPEND.filter(function(p){if(p.sid!==sid||p.state!=="sent")return true;return !(j.msgs||[]).some(function(m){return sessSeen(m,p)})});
-    if(CONV===no){drawSess();drawHead(drawList());canSend()}})}
+// one read at a time (a slow Orca answers in up to 8 seconds): a poll while one runs asks again once it is back
+var SPOLL=0;
+function sessPoll(){if(DEMO||document.hidden||!OPEN||MODE!=="conv"||!isSess(CONV))return;if(SPOLL){SPOLL=2;return}SPOLL=1;var no=CONV,sid=no.slice(2);
+  getLive("session-talk?id="+encodeURIComponent(sid)).then(function(j){var again=SPOLL===2;SPOLL=0;
+    if(j){var old=SESS[sid],fresh=!!j.read;if(!j.title&&old&&old.title)j.title=old.title;
+      // a read that failed keeps the talk the room showed; the reason shows under it (readWhy)
+      if(!j.read&&j.listed!==false&&old&&old.read){j.msgs=old.msgs;j.onlyTools=old.onlyTools;j.read=true}
+      SESS[sid]=j;
+      // a sent line leaves once the session's own record shows it after the record it went on (BoardSessSettle); one
+      // sent before any record was read takes this one as its record; unmatched it stays, marked late
+      if(fresh){var mine=SPEND.filter(function(p){return p.sid===sid&&(p.state==="sent"||p.state==="sending")});
+        mine.forEach(function(p){if(!p.base)p.base=(j.msgs||[]).slice()});
+        var shown=BoardSessSettle(j.msgs,mine.filter(function(p){return p.state==="sent"}));
+        SPEND=SPEND.filter(function(p){return shown.indexOf(p.cid)<0})}
+      if(CONV===no){drawSess();drawHead(drawList());canSend()}}
+    if(again)sessPoll()})}
 setInterval(sessPoll,3000);
 function sessPost(p){p.state="sending";drawSess();
   fetch("session-say",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id:p.sid,text:p.t,pics:p.pics||[]})}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})
@@ -598,7 +604,7 @@ function sessSend(v){var I=sessInfo(CONV);if(!I.can||(!v&&!PICS.length)||PICS.so
   if(PICS.some(function(x){return x.html})){hint("세션에는 그림만 보낼 수 있습니다. HTML 은 빼고 보내세요.",true);return}
   if(v.length>4000){hint("글이 너무 깁니다. 4,000자 안으로 나눠서 보내세요.",true);return} // the server cuts nothing: it refuses (413, review 218 #4)
   // pictures go up first (POST /upload); the server adds their full paths to the words, so the session can open them
-  var p={cid:cid(),sid:I.sid,t:v,at:localIso(),state:"sending",pics:PICS.map(function(x){return x.url}),prev:PICS.map(function(x){return x.preview||x.url})};
+  var d=SESS[I.sid],p={cid:cid(),sid:I.sid,t:v,at:localIso(),state:"sending",base:d&&d.read?(d.msgs||[]).slice():null,pics:PICS.map(function(x){return x.url}),prev:PICS.map(function(x){return x.preview||x.url})};
   SPEND.push(p);TA.value="";DRAFT[CONV]="";PICS=[];drawPics();grow();toBottom(true);sessPost(p);TA.focus()}
 function drawConv(force){if(isSess(CONV))return drawSess(force);var list=convList(),sig=CONV+"/"+FILT+"|"+(liveOn()?"L":"T")+wkSig()+"|"+JSON.stringify(list.map(function(x){return [x.cid||x.id,x.state||"",x.fail?1:0,(x.body||x.subject||"").length]}))+"|"+JSON.stringify(EXP)+JSON.stringify(MAILX)+JSON.stringify(MIDX)+JSON.stringify(DONE)+"|"+items().length;
   if(sig===lastSig&&!force)return;var grew=lastSig&&sig.split("|")[0]===lastSig.split("|")[0]&&list.length>(lastCount[CONV]||0);

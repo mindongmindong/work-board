@@ -2560,7 +2560,7 @@ SESS_N = 30  # the words a room shows
 SESS_READ_N = 100  # the entries asked of Orca (its most): a tool call is an entry too, and a busy session makes many
 SESS_WAIT = 8  # seconds a room waits for Orca: a slow Orca stops that room only, never the board
 SESS_FRESH = 2  # a read this young answers a room that asked while it ran
-SESS_READS = {}  # orca session id → [lock, (read at, (messages or None, why))]: memory only, the words go in no file
+SESS_READS = {}  # orca session id → [lock, (read at, (messages or None, why, entries read))]: memory only, the words go in no file
 SESS_HUNG = f"Orca 가 {SESS_WAIT}초 안에 답하지 않아 대화를 읽지 못했습니다 · Orca 가 켜져 있는지 확인하세요"
 SESS_REFUSED = "Orca 가 이 세션의 대화를 주지 않았습니다 · Orca 에서 이 세션을 직접 여세요"
 SESS_MAX = 4000  # the longest words a session room types into a window
@@ -2585,15 +2585,16 @@ def human_part(p):
 
 
 def session_read(oid):
-    """(messages oldest first, "") of what the session said, as its room draws them ({r, t, at}; Orca gives an entry no
-    time); (None, why) when Orca cannot tell. Tools, errors and what no person typed stay out. One read of a session at a
+    """(messages oldest first, "", entries read) of what the session said, as its room draws them ({r, t, at}; Orca gives
+    an entry no time); (None, why, 0) when Orca cannot tell. Orca gives the last SESS_READ_N entries at most and no way
+    further back, so a session busy with tools for that long shows no words (the room says so: onlyTools). Tools, errors and what no person typed stay out. One read of a session at a
     time: a room asking while Orca is still on it waits for that read and gets its answer."""
     with LOCK:
         if len(SESS_READS) > 50:
             SESS_READS.clear()
         box = SESS_READS.setdefault(oid, [threading.Lock(), None])
     if not box[0].acquire(timeout=SESS_WAIT + 1):
-        return box[1][1] if box[1] else (None, SESS_HUNG)
+        return box[1][1] if box[1] else (None, SESS_HUNG, 0)
     try:
         if box[1] and time.time() - box[1][0] < SESS_FRESH:
             return box[1][1]
@@ -2601,11 +2602,11 @@ def session_read(oid):
             out = subprocess.run([ORCA, "agent", "read", oid, "--limit", str(SESS_READ_N), "--json"], capture_output=True, text=True, timeout=SESS_WAIT, env=ENV)
             d = json.loads(out.stdout)
             entries = d["result"]["entries"] if d.get("ok") is not False else None
-            ans = (talk_of(entries)[-SESS_N:], "") if isinstance(entries, list) else (None, SESS_REFUSED)
+            ans = (talk_of(entries)[-SESS_N:], "", len(entries)) if isinstance(entries, list) else (None, SESS_REFUSED, 0)
         except subprocess.TimeoutExpired:
-            ans = (None, SESS_HUNG)
+            ans = (None, SESS_HUNG, 0)
         except Exception:
-            ans = (None, SESS_REFUSED)
+            ans = (None, SESS_REFUSED, 0)
         box[1] = (time.time(), ans)
         return ans
     finally:
@@ -2659,15 +2660,13 @@ def session_talk(oid):
     can = a.get("kind") == "terminal" and bool(a.get("paneKey"))  # the window itself is found when words go (session_term)
     out = {"ok": True, "listed": True, "id": oid, "title": a.get("title") or "", "state": a.get("state") or "", "room": room, "igloo": igloo,
            "can": can, "why": "" if can else "Orca 창이 없는 세션이라 보낼 수 없습니다", "msgs": [], "read": False}
-    msgs, why = session_read(oid)
+    msgs, why, n = session_read(oid)
     if msgs is not None:
-        out["msgs"], out["read"] = msgs, True
+        out["msgs"], out["read"], out["onlyTools"] = msgs, True, not msgs and n > 0
     else:
-        out["readWhy"] = why  # the room says it where its talk would be
-        if not can or why == SESS_HUNG:
-            # the box under it says so too; an Orca that does not answer would not take the words either. One that only
-            # refuses the read still takes them: the box stays open.
-            out["can"], out["why"] = False, why
+        # the room says why where its talk would be, under the talk it showed; the box stays as it was (words being
+        # written keep their place): sending asks Orca itself and says when it did not go
+        out["readWhy"] = why
     return out
 
 
