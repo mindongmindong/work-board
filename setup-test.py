@@ -32,6 +32,12 @@ if k == "agent show":  # a session's agent runs in its window until the test say
     # the place carries Orca's pane key, never a terminal handle; "moved": the session now runs in another window
     place = ag and dict({k: v for k, v in ag.items() if k != "terminalHandle"}, paneKey=s.get("moved", {}).get(oid, ag.get("paneKey")))
     ok({"orcaSessionId": oid, "places": [] if not ag or oid in s.get("ended", []) else [place]})
+if k == "agent read":  # what a session said, newest last; "reads" holds each session's entries, a file "slow-read" makes Orca slow
+    oid = a[2].replace("orca_session_id:", "")
+    if os.path.exists(d + "/slow-read"): __import__("time").sleep(float(open(d + "/slow-read").read() or 1.5))
+    if oid not in s.get("reads", {}): bad()
+    n = int(opt("--limit") or 20); open(d + "/read-limit", "w").write(str(n))
+    ok({"orcaSessionId": oid, "kind": "chat", "entries": s["reads"][oid][-n:], "state": "done"})
 if k == "terminal list": ok({"terminals": s.get("terms", [])})
 if k == "terminal send":
     open(d + "/typed", "a").write(json.dumps(a, ensure_ascii=False) + "\n")
@@ -1538,6 +1544,59 @@ class Terminal(New):
         self.assertIn("term_t1", log)
         self.assertNotIn("안녕하세요", log)
         self.assertIn(self.ask("/type.log")[0].status, (403, 404))  # nor is it served (review 218, second #6)
+
+    def test_session_room_reads_the_talk_orca_keeps(self):
+        """A session room shows what the session said, read from Orca (`orca agent read`), for a chat session too, which
+        leaves no transcript the board can find; tools and errors stay out. A slow or failing Orca stops only that room,
+        which says why; the words are kept in no file."""
+        oid, gone, now = "eeee1111-2222-3333-4444-555566667777", "ffff1111-2222-3333-4444-555566667777", int(time.time() * 1000)
+        agents = json.load(open(os.path.join(self.fake, "orca.json")))["agents"]
+        self.orca(agents=agents + [{"orcaSessionId": oid, "kind": "chat", "worktreeId": "r::" + self.proj,
+                                    "workspace": "w", "title": "채팅", "updatedAt": now, "state": "done"}],
+                  reads={oid: [{"kind": "message", "role": "user", "text": "<system-reminder>x</system-reminder>표를 고쳐 주세요"},
+                               {"kind": "tool", "name": "Bash", "state": "completed"},
+                               {"kind": "error", "text": "API Error"},
+                               {"kind": "message", "role": "assistant", "text": "고쳤습니다 보라색펭귄"}],
+                         gone: [{"kind": "message", "role": "assistant", "text": "끝난 세션의 말"}]})
+        self.orca_board([])
+        for _ in range(100):
+            r, out = self.ask("/session-talk?id=" + oid)
+            if r.status == 200 and json.loads(out).get("listed"):
+                break
+            time.sleep(0.1)
+        d = json.loads(out)
+        self.assertTrue(d["read"], out)
+        self.assertEqual([(m["r"], m["t"]) for m in d["msgs"]], [("u", "표를 고쳐 주세요"), ("a", "고쳤습니다 보라색펭귄")])
+        self.assertEqual(open(os.path.join(self.fake, "read-limit")).read(), "100")
+        # a session gone from the list: its past talk, nothing to send
+        d = json.loads(self.ask("/session-talk?id=" + gone)[1])
+        self.assertEqual((d["listed"], d["can"], [m["t"] for m in d["msgs"]]), (False, False, ["끝난 세션의 말"]))
+        # Orca refuses: the room says why, nothing to send meanwhile
+        self.orca(reads={})
+        time.sleep(2.1)  # a read younger than two seconds answers again
+        d = json.loads(self.ask("/session-talk?id=" + oid)[1])
+        self.assertEqual((d["read"], d["msgs"], d["can"]), (False, [], False), d)
+        self.assertIn("Orca", d["why"])
+        # Orca hangs: that room answers within its limit, the rest of the board at once
+        self.orca(reads={oid: [{"kind": "message", "role": "assistant", "text": "늦은 말"}]})
+        open(os.path.join(self.fake, "slow-read"), "w").write("30")
+        time.sleep(2.1)
+        t0, box = time.time(), {}
+        th = __import__("threading").Thread(target=lambda: box.update(d=json.loads(self.ask("/session-talk?id=" + oid)[1])))
+        th.start()
+        time.sleep(0.5)
+        t1 = time.time()
+        self.assertEqual(self.ask("/status.json")[0].status, 200)
+        self.assertLess(time.time() - t1, 2)
+        th.join(20)
+        self.assertFalse(th.is_alive(), "세션 방이 Orca 를 끝없이 기다림")
+        self.assertLess(time.time() - t0, 15)
+        self.assertEqual((box["d"]["read"], box["d"]["can"]), (False, False), box)
+        self.assertIn("Orca", box["d"]["why"])
+        os.remove(os.path.join(self.fake, "slow-read"))
+        # the words live in no file of the board
+        hit = subprocess.run(["grep", "-rl", "--exclude=setup-test.py", "보라색펭귄", self.board], capture_output=True, text=True).stdout
+        self.assertEqual(hit, "", hit)
 
     def test_session_window_named_in_the_list_must_be_the_one_checked(self):
         """Review 218 (second) #1: a window the list names for a session (an older list) that is not the window Orca shows

@@ -2552,14 +2552,17 @@ def worker_live(dispatch):
 
 # ---------- a session's own talk for its room in the chat (GET /session-talk?id=<orca session id>, POST /session-say) ----------
 # (local, user 12-31) A penguin that is an Orca session without a card (an igloo's guest, an igloo's 관리 세션) opens a room
-# of its own: its recent words and the person's, read from its Claude transcript, and a box that types into its Orca window.
-# Orca links its session id to Claude's own session id in agent-hooks/agent-identities.db (provider_links); the
-# transcript is <projects root>/<folder>/<claude session id>.jsonl. Only a session `orca agent list` names now is read or
-# typed into, and only on the person's press (do_POST: local, the board page's own origin, JSON).
-ORCA_IDS = os.path.expanduser("~/Library/Application Support/orca/agent-hooks/agent-identities.db")
-SESS_FILE = {}  # orca session id → (checked at, transcript path or None)
-SESS_TALK = {}  # transcript path → ((mtime, size), messages)
-SESS_N = 30
+# of its own: its recent words and the person's, read from Orca (`orca agent read`: a chat's history and a terminal agent's
+# own transcript alike; a chat session leaves no transcript Orca links to it, 01-01), and a box that types into its Orca
+# window. Only a session `orca agent list` names now is typed into, and only on the person's press (do_POST: local, the
+# board page's own origin, JSON); what it said is read for the board page of this account only (do_GET).
+SESS_N = 30  # the words a room shows
+SESS_READ_N = 100  # the entries asked of Orca (its most): a tool call is an entry too, and a busy session makes many
+SESS_WAIT = 8  # seconds a room waits for Orca: a slow Orca stops that room only, never the board
+SESS_FRESH = 2  # a read this young answers a room that asked while it ran
+SESS_READS = {}  # orca session id → [lock, (read at, (messages or None, why))]: memory only, the words go in no file
+SESS_HUNG = f"Orca 가 {SESS_WAIT}초 안에 답하지 않아 대화를 읽지 못했습니다 · Orca 가 켜져 있는지 확인하세요"
+SESS_REFUSED = "Orca 가 이 세션의 대화를 주지 않았습니다 · Orca 에서 이 세션을 직접 여세요"
 SESS_MAX = 4000  # the longest words a session room types into a window
 
 
@@ -2567,57 +2570,6 @@ def listed_agent(oid):
     if not re.fullmatch(r"[0-9a-f-]{8,64}", oid or ""):
         return None
     return next((a for a in AGENTS_RAW if a.get("orcaSessionId") == oid), None)
-
-
-def claude_ids(oid):
-    """The Claude session ids Orca linked to this Orca session (a resume or /clear adds one)."""
-    import sqlite3
-    try:
-        c = sqlite3.connect("file:" + urllib.parse.quote(ORCA_IDS) + "?mode=ro", uri=True, timeout=2)
-        try:
-            rows = c.execute("SELECT provider_session_id FROM provider_links WHERE orca_session_id = ? AND agent = 'claude'", (oid,)).fetchall()
-        finally:
-            c.close()
-    except Exception:
-        return []
-    return [r[0] for r in rows if re.fullmatch(r"[0-9A-Za-z-]{8,64}", r[0] or "")]
-
-
-def session_file(oid):
-    hit = SESS_FILE.get(oid)
-    if hit and time.time() - hit[0] < 30 and (hit[1] is None or os.path.exists(hit[1])):
-        return hit[1]
-    roots = projects_roots() + [os.path.expanduser("~/.claude/projects")]
-    best = None
-    for pid in claude_ids(oid):
-        for r in roots:
-            for f in _glob.glob(os.path.join(_glob.escape(r), "*", pid + ".jsonl")):
-                try:
-                    m = os.path.getmtime(f)
-                except OSError:
-                    continue
-                if not best or m > best[1]:
-                    best = (f, m)
-    SESS_FILE[oid] = (time.time(), best[0] if best else None)
-    if len(SESS_FILE) > 200:
-        SESS_FILE.clear()
-    return best[0] if best else None
-
-
-def talk_text(o):
-    """('u' | 'a', text, message id) for a person's prompt or the model's words; None for tools, results and notices."""
-    if o.get("isSidechain") or o.get("isMeta"):
-        return None
-    msg = o.get("message") or {}
-    c = msg.get("content")
-    if o.get("type") == "assistant":
-        t = "\n\n".join(b.get("text", "") for b in c or [] if isinstance(b, dict) and b.get("type") == "text").strip()
-        return ("a", t, msg.get("id") or "") if t else None
-    if not is_prompt(o):
-        return None
-    parts = [c] if isinstance(c, str) else [b.get("text", "") for b in c or [] if isinstance(b, dict) and b.get("type") == "text"]
-    t = "\n\n".join(human_part(p) for p in parts if p.strip() and not re.match(r"\s*<[a-z-]+>", p)).strip()
-    return ("u", t, "") if t and not NOT_HUMAN.match(t) else None
 
 
 # A user line that no person typed: Orca's mail notice, a worker brief from the coordinator, Claude Code's own notices.
@@ -2632,63 +2584,48 @@ def human_part(p):
     return re.sub(r"</?pasted_content[^>]*>", "", p).strip()
 
 
-def talk_lines(lines, out):
-    for ln in lines:
-        if '"text"' not in ln and '"content":"' not in ln:
-            continue
+def session_read(oid):
+    """(messages oldest first, "") of what the session said, as its room draws them ({r, t, at}; Orca gives an entry no
+    time); (None, why) when Orca cannot tell. Tools, errors and what no person typed stay out. One read of a session at a
+    time: a room asking while Orca is still on it waits for that read and gets its answer."""
+    with LOCK:
+        if len(SESS_READS) > 50:
+            SESS_READS.clear()
+        box = SESS_READS.setdefault(oid, [threading.Lock(), None])
+    if not box[0].acquire(timeout=SESS_WAIT + 1):
+        return box[1][1] if box[1] else (None, SESS_HUNG)
+    try:
+        if box[1] and time.time() - box[1][0] < SESS_FRESH:
+            return box[1][1]
         try:
-            o = json.loads(ln)
+            out = subprocess.run([ORCA, "agent", "read", oid, "--limit", str(SESS_READ_N), "--json"], capture_output=True, text=True, timeout=SESS_WAIT, env=ENV)
+            d = json.loads(out.stdout)
+            entries = d["result"]["entries"] if d.get("ok") is not False else None
+            ans = (talk_of(entries)[-SESS_N:], "") if isinstance(entries, list) else (None, SESS_REFUSED)
+        except subprocess.TimeoutExpired:
+            ans = (None, SESS_HUNG)
         except Exception:
+            ans = (None, SESS_REFUSED)
+        box[1] = (time.time(), ans)
+        return ans
+    finally:
+        box[0].release()
+
+
+def talk_of(entries):
+    out = []
+    for e in entries:
+        if not isinstance(e, dict) or e.get("kind") != "message" or e.get("role") not in ("user", "assistant"):
             continue
-        x = talk_text(o)
-        if not x:
-            continue
-        r, t, mid = x
-        if r == "a" and out and out[-1]["r"] == "a" and mid and out[-1].get("mid") == mid:
-            out[-1]["t"] = (out[-1]["t"] + "\n\n" + t)[:8000]  # one answer written as several lines of the file
-            continue
-        out.append({"r": r, "t": t[:8000], "at": o.get("timestamp") or "", "mid": mid})
+        t = str(e.get("text") or "")
+        if e["role"] == "user":
+            t = human_part(t)
+            if NOT_HUMAN.match(t):
+                continue
+        t = t.strip()
+        if t:
+            out.append({"r": "u" if e["role"] == "user" else "a", "t": t[:8000], "at": ""})
     return out
-
-
-def session_talk_of(f):
-    """The last SESS_N words of the transcript, oldest first. The first read goes back from the end, 8 MB at a time, until
-    it has SESS_N words or 256 MB (a long session's file passes 1 GB); later reads parse only what was added."""
-    try:
-        st = os.stat(f)
-    except OSError:
-        return None
-    with LOCK:
-        hit = SESS_TALK.get(f)
-    try:
-        with open(f, "rb") as fh:
-            if hit and hit[0] <= st.st_size and hit[2] == st.st_ino:
-                if hit[0] == st.st_size:
-                    return [{k: v for k, v in m.items() if k != "mid"} for m in hit[1]]
-                fh.seek(hit[0])
-                data = fh.read(st.st_size - hit[0])
-                cut = data.rfind(b"\n") + 1  # a line still being written waits for the next read
-                out = talk_lines(data[:cut].decode("utf-8", "replace").splitlines(), [dict(m) for m in hit[1]])[-SESS_N:]
-                end = hit[0] + cut
-            else:
-                end = st.st_size
-                pos, tail, out = end, b"", []
-                while pos > 0 and len(out) < SESS_N and end - pos < 256 * 1024 * 1024:
-                    n = min(8 * 1024 * 1024, pos)
-                    pos -= n
-                    fh.seek(pos)
-                    buf = fh.read(n) + tail
-                    k = buf.find(b"\n") if pos > 0 else -1
-                    tail, body = (buf[:k + 1], buf[k + 1:]) if k >= 0 else (b"", buf)  # the first line may be cut in half
-                    out = talk_lines(body.decode("utf-8", "replace").splitlines(), []) + out
-                out = out[-SESS_N:]
-    except OSError:
-        return None
-    with LOCK:
-        if len(SESS_TALK) > 20:
-            SESS_TALK.clear()
-        SESS_TALK[f] = (end, out, st.st_ino)
-    return [{k: v for k, v in m.items() if k != "mid"} for m in out]
 
 
 def session_place(oid):
@@ -2712,8 +2649,7 @@ def session_talk(oid):
     a = listed_agent(oid)
     if not a:
         # gone from the list: its past talk stays readable, nothing is typed into it
-        f = session_file(oid) if re.fullmatch(r"[0-9a-f-]{8,64}", oid or "") else None
-        msgs = session_talk_of(f) if f else None
+        msgs = session_read(oid)[0] if re.fullmatch(r"[0-9a-f-]{8,64}", oid or "") else None
         if msgs is None:
             return {"ok": False, "why": "지금 목록에 없는 세션입니다"}
         return {"ok": True, "listed": False, "id": oid, "title": SESS_SEEN.get(oid, ""), "state": "", "room": "", "igloo": "",
@@ -2723,10 +2659,13 @@ def session_talk(oid):
     can = a.get("kind") == "terminal" and bool(a.get("paneKey"))  # the window itself is found when words go (session_term)
     out = {"ok": True, "listed": True, "id": oid, "title": a.get("title") or "", "state": a.get("state") or "", "room": room, "igloo": igloo,
            "can": can, "why": "" if can else "Orca 창이 없는 세션이라 보낼 수 없습니다", "msgs": [], "read": False}
-    f = session_file(oid)
-    msgs = session_talk_of(f) if f else None
+    msgs, why = session_read(oid)
     if msgs is not None:
         out["msgs"], out["read"] = msgs, True
+    elif not can or why == SESS_HUNG:
+        # the room shows why under it (the page shows `why` where nothing can be sent); an Orca that does not answer
+        # would not take the words either. One that only refuses the read still takes them: the box stays open.
+        out["can"], out["why"] = False, why
     return out
 
 
