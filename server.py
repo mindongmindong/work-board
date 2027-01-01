@@ -9,10 +9,12 @@ import base64
 import datetime
 import errno
 import hashlib
+import hmac
 import html as _html
 import json
 import os
 import re
+import secrets
 import shlex
 import socket
 import subprocess
@@ -113,10 +115,10 @@ def reload_links():
     RUN, LEAD_LOG, CFG["lead"] = c["run"], c["lead_log"], c["lead"]
 
 
-def sh_json(*cmd):
-    """A command's JSON answer; None when it fails, hangs for a minute or answers {"ok": false, "error": ...}."""
+def sh_json(*cmd, wait=60):
+    """A command's JSON answer; None when it fails, hangs past wait (seconds) or answers {"ok": false, "error": ...}."""
     try:
-        out = json.loads(subprocess.run(cmd, capture_output=True, text=True, timeout=60, env=ENV).stdout)
+        out = json.loads(subprocess.run(cmd, capture_output=True, text=True, timeout=wait, env=ENV).stdout)
     except Exception:
         return None
     return None if isinstance(out, dict) and out.get("ok") is False else out
@@ -883,6 +885,10 @@ def collect():
         live["usage"] = usage()
     if not PLAIN:
         chats = collect_chats()
+        if chats is not None:  # an Orca that did not list its agents is not asked again this round
+            read_automations()
+            if accounts_on():
+                accounts_get(fresh=True)
         if chats is not None:
             live["chats"] = [{k: v for k, v in c.items() if k != "at"} for c in chats]
             try:
@@ -1080,6 +1086,9 @@ def sync_notes():
             write_json(FEED, feed)
 
 
+MAIL_KIND = {"worker_done": "끝냄", "escalation": "알림", "handoff": "지시", "status": "소식", "question": "질문"}
+
+
 def sync_mail():
     if PLAIN:
         return  # plain agents write their reports straight onto the card (POST /agent)
@@ -1121,7 +1130,7 @@ def sync_mail():
             lst = feed.setdefault(str(it["no"]), [])
             if any(x["id"] == m["id"] for x in lst):
                 continue
-            kind = {"worker_done": "끝냄", "escalation": "알림", "handoff": "지시", "status": "소식", "question": "질문"}.get(m.get("type"), m.get("type"))
+            kind = MAIL_KIND.get(m.get("type"), m.get("type"))
             subj = orca_words(m.get("subject") or "")
             if subj.lower() in ("question", "re: question") or subj.startswith("Re:"):  # a bare 「Question」 says nothing: show the words
                 subj = " ".join((m.get("body") or "").split())[:80]
@@ -2616,19 +2625,267 @@ def session_read(oid):
 
 
 def talk_of(entries):
-    out = []
+    """The room's lines: the person's ("u"), the session's ("a"), Orca mail to the session ("m", one line a mail) and an
+    automation's prompt ("auto"); neither of the last two is the person's though Orca records them as a user's line."""
+    out, sender, autos = [], mail_sender(), dict(AUTOS["v"])
     for e in entries:
         if not isinstance(e, dict) or e.get("kind") != "message" or e.get("role") not in ("user", "assistant"):
             continue
         t = str(e.get("text") or "")
         if e["role"] == "user":
             t = human_part(t)
+            mail = mail_lines(t, sender)
+            if mail is not None:
+                out += mail
+                continue
             if NOT_HUMAN.match(t):
+                continue
+            name = autos.get(" ".join(t.split()))
+            if name is not None:
+                out.append({"r": "auto", "name": name[:80], "t": t.strip()[:8000], "at": ""})
                 continue
         t = t.strip()
         if t:
             out.append({"r": "u" if e["role"] == "user" else "a", "t": t[:8000], "at": ""})
     return out
+
+
+# Orca mail as it lands in an agent's talk: 「──── From: <HANDLE> (<handle>) [URGENT] (<type>) ────」 (a priority or
+# another mark in brackets, or none, before the type), 「Subject: …」, the words, 「[Payload: {…}]」 and 「[Reply: …]」
+# lines, a rule of 60, then Orca's notices for the agent ([Agent mail. …], [Orca: …]). The words may hold a rule of their
+# own, so a mail ends at its last rule of 60; what follows besides Orca's notices a person wrote.
+MAIL_HEAD = re.compile(r"^─{2,} From: (.*?) \(([^()\n]*)\)(?: \[[^\]\n]*\])* \(([\w-]+)\) ─{2,}[ \t]*$", re.M)
+MAIL_RULE = re.compile(r"^─{60}[ \t]*$", re.M)
+MAIL_NOTE = re.compile(r"\[(Payload|Reply|To give this worker|To answer|Agent mail)\b")
+MAIL_AFTER = re.compile(r"\[(Agent mail\.|Orca: )")
+BOARD_SAID = re.compile(r"^말: ", re.M)
+
+
+def mail_lines(t, sender):
+    """The lines of a user's line that holds Orca mail, a mail each; None when it holds none."""
+    heads = list(MAIL_HEAD.finditer(t))
+    if not heads:
+        return None
+    out = []
+
+    def person(words):
+        words = words.strip()
+        if words and not NOT_HUMAN.match(words):
+            out.append({"r": "u", "t": words[:8000], "at": ""})
+    person(t[:heads[0].start()])
+    for i, h in enumerate(heads):
+        block = t[h.end():heads[i + 1].start() if i + 1 < len(heads) else len(t)]
+        rule = ([None] + list(MAIL_RULE.finditer(block)))[-1]
+        after = block[rule.end():] if rule else ""
+        lines = (block[:rule.start()] if rule else block).strip("\n").split("\n")
+        subj = lines.pop(0)[8:].strip() if lines and lines[0].startswith("Subject:") else ""
+        if h.group(2).lower().startswith("board_"):  # the board's own mail: what the person said there
+            person(board_said("\n".join(lines), subj))
+        else:
+            out.append(mail_line(h, lines, subj, sender))
+        person("\n".join(ln for ln in after.split("\n") if not MAIL_AFTER.match(ln)))
+    return out
+
+
+def mail_line(h, lines, subj, sender):
+    payload, words = {}, []
+    for ln in lines:
+        if ln.startswith("[Payload: "):
+            try:
+                payload = json.loads(ln[10:].rstrip()[:-1])
+            except Exception:
+                pass
+        elif not MAIL_NOTE.match(ln):
+            words.append(ln)
+    body = "\n".join(words).strip()
+    return dict(sender(h.group(2), payload if isinstance(payload, dict) else {}), r="m", kind=MAIL_KIND.get(h.group(3), "메일"),
+                subject=orca_words(subj)[:300], t=(body or subj)[:8000], at="")
+
+
+def board_said(body, subj):
+    """What the person said in a mail the board sent for them (say_to_lead · say_to_worker · pick_to_lead): the 「말:」
+    words, without the pictures' lines and the rule for the agent after them; a pick without words is its subject."""
+    m = BOARD_SAID.search(body)
+    if not m:
+        return re.sub(r"^\[현황판\][^:]*: ?", "", subj)
+    words = body[m.end():].rsplit("\n\n", 1)[0].split("\n")
+    while words and re.match(r"(그림|HTML): ", words[-1]):
+        words.pop()
+    return "\n".join(words)
+
+
+def mail_sender():
+    """Who sent a mail, from its handle and payload: {"who", "no", "lead"}: the lead, a card's worker (by its dispatch),
+    else 「팀원」."""
+    lead = lead_handle().split(":")[-1].lower()
+    try:
+        items = json.load(open(STATUS)).get("items") or []
+    except Exception:
+        items = []
+    cards = {}
+    for it in items:
+        ds = it.get("dispatch") or []
+        for d in [ds] if isinstance(ds, str) else ds:
+            cards[d] = it
+
+    def who(handle, payload):
+        h = handle.lower()
+        if lead and lead in h:
+            return {"who": "팀장", "no": 0, "lead": True}
+        it = cards.get(payload.get("dispatchId") or (h[9:] if h.startswith("dispatch:") else ""))
+        name = worker_name(it) if it else ""
+        return {"who": "팀원 " + name if name else f"{it['no']}번 팀원" if it else "팀원", "no": it["no"] if it else 0, "lead": False}
+    return who
+
+
+AUTOS = {"v": []}  # (prompt with its spaces made one, name) of Orca's automations, read with the agents
+
+
+def read_automations():
+    d = sh_json(ORCA, "automations", "list", "--json", wait=8)
+    if d is not None:
+        r = d.get("result") or {}
+        AUTOS["v"] = [(" ".join(str(a.get("prompt")).split()), str(a.get("name") or "자동 실행")) for a in r.get("automations") or []
+                      if isinstance(a, dict) and len(str(a.get("prompt") or "").strip()) >= 8]
+
+
+# ---------- Claude accounts ----------
+# The top bar names the Claude account the lead and the workers use, and picks another (orca account list · select). Of
+# Orca's answer only each account's id, the part of its address before "@", its organization's name (「개인」 for one
+# named after an address), whether it must sign in again and which one is in use reach the page; none of it is written
+# to a file. On a switch, from here or in Orca, Orca lets each idle Claude chat go and starts it under the account in use
+# at its next turn; one amid a turn (or waiting on an answer, or with work in the background) goes on under the account
+# before until it is done. So at a switch the board notes, in memory, the chats amid a turn with the account before
+# (ACCT_SEEN), and forgets each when its turn ends. A terminal's Claude follows Orca's setting for a switch (keep it,
+# restart it, or ask), which the board cannot read: it is not counted.
+ACCT_WAIT = 8
+ACCT_PICK_WAIT = float(os.environ.get("BOARD_ACCT_WAIT") or 30)  # a test's shorter limit for a switch (seconds)
+ACCT_BUSY = ("working", "waiting", "blocked")
+ACCT_KEY = secrets.token_hex(16)  # the board page gets it with GET /accounts; a pick sends it back (X-Board-Key)
+ACCT = {"t": 0, "v": None}
+ACCT_SEEN = {}
+ACCT_READ, ACCT_PICK = threading.Lock(), threading.Lock()
+ACCT_ID = re.compile(r"[\w-]{1,80}")
+ACCT_HUNG = "Orca 가 답하지 않아 바꾸지 못했습니다. Orca 가 켜져 있는지 확인하세요."
+ACCT_REFUSED = "Orca 가 이 계정으로 바꾸지 않았습니다. Orca 의 계정 설정에서 이 계정을 확인하세요."
+ACCT_GONE = "이 계정은 Orca 의 계정 목록에 없습니다. 창을 닫고 다시 여세요."
+ACCT_SIGN = "이 계정은 로그인이 풀려 바꾸지 못합니다. Orca 의 계정 설정에서 다시 로그인하세요."
+
+
+def accounts_on():
+    return not PLAIN and os.path.isfile(ORCA) and os.access(ORCA, os.X_OK)
+
+
+def accounts_get(fresh=False):
+    """{"cur": id or "system", "rows": [{id, name, org, sign}]} of Orca's Claude accounts; None when Orca cannot tell. A
+    read that finds another account in use than the last one (a pick here or in Orca) notes the chats amid a turn with
+    the account before."""
+    with ACCT_READ:
+        if not fresh and ACCT["v"] and time.time() - ACCT["t"] < 15:
+            return ACCT["v"]
+        try:
+            out = subprocess.run([ORCA, "account", "list", "--agent", "claude", "--json"], capture_output=True, text=True, timeout=ACCT_WAIT, env=ENV)
+            r = json.loads(out.stdout)["result"]
+            rows = [{"id": a["id"], "name": str(a.get("email") or "").split("@")[0][:60], "org": acct_org(a.get("organizationName")), "sign": a.get("needsSignIn") is True}
+                    for a in r.get("accounts") or [] if isinstance(a, dict) and isinstance(a.get("id"), str) and ACCT_ID.fullmatch(a["id"]) and a["id"] != "system"]
+            act = r.get("activeAccountId")
+        except Exception:
+            return None
+        v = {"cur": act if any(x["id"] == act for x in rows) else "system", "rows": rows}
+        was = ACCT["v"]["cur"] if ACCT["v"] else None
+        acct_note(was if was and was != v["cur"] else None)
+        ACCT.update(t=time.time(), v=v)
+        return v
+
+
+def acct_org(name):
+    """An organization's name for the page: Claude names a personal one after its address (「<address>'s Organization」),
+    which stays in Orca."""
+    name = str(name or "")
+    return "개인" if "@" in name else name[:80]
+
+
+def acct_note(was):
+    """At a switch (was: the account before), each Claude chat amid a turn goes on under was; a noted one whose turn has
+    ended, or that is gone, is under the account in use."""
+    agents = list(AGENTS_RAW)
+    if not agents:
+        return  # Orca did not answer: nothing is known to have ended
+    busy = {a.get("orcaSessionId") for a in agents
+            if a.get("agent") == "claude" and a.get("kind") == "chat" and a.get("state") in ACCT_BUSY and a.get("orcaSessionId")}
+    if was:
+        for sid in busy:
+            ACCT_SEEN.setdefault(sid, was)
+    for sid in [x for x in list(ACCT_SEEN) if x not in busy]:
+        del ACCT_SEEN[sid]
+
+
+def acct_usage():
+    """{account id: {"seen", "win": {window: {"pct", "reset"}}}} of Claude from Orca's readings, a window whose reset has
+    passed too (the page says so); the Mac's own login is "default" there."""
+    try:
+        series = json.load(open(CFG["usage"])).get("series") or {}
+    except Exception:
+        return {}
+    out = {}
+    for key, v in series.items():
+        parts, pts = key.split("|"), (v or {}).get("points") or []
+        if len(parts) != 4 or parts[1] != "claude" or not pts:
+            continue
+        seen, pct, reset = (list(pts[-1]) + [None, None, None])[:3]
+        if not isinstance(pct, (int, float)):
+            continue
+        a = out.setdefault("system" if parts[2] == "default" else parts[2], {"seen": 0, "win": {}})
+        a["seen"] = max(a["seen"], seen or 0)
+        a["win"][parts[3]] = {"pct": round(pct), "reset": reset}
+    return out
+
+
+def accounts_view():
+    """What the page shows of the accounts: {"ok": False} on a board without them (plain, no Orca), {"ok": False,
+    "later": True} when Orca gave no list this time (late or stuck), which leaves the page as it was."""
+    if not accounts_on():
+        return {"ok": False}
+    v = accounts_get()
+    if not v:
+        return {"ok": False, "later": True}
+    lead, before = lead_handle().split(":")[-1], {}
+    for sid, acc in list(ACCT_SEEN.items()):
+        if acc != v["cur"]:
+            g = before.setdefault(acc, {"id": acc, "n": 0, "lead": False})
+            g["n"] += 1
+            g["lead"] = g["lead"] or sid == lead
+    use = acct_usage()
+    ids = {r["id"] for r in v["rows"]} | {"system"}
+    return {"ok": True, "key": ACCT_KEY, "cur": v["cur"], "rows": v["rows"] + [{"id": "system", "name": "", "org": "", "sign": False, "sys": True}],
+            "use": {k: u for k, u in use.items() if k in ids}, "before": sorted((g for g in before.values() if g["id"] in ids), key=lambda g: -g["n"])}
+
+
+def account_pick(aid):
+    """(status, answer) of picking the Claude account the lead and the workers use (an idle chat from its next turn,
+    one amid a turn after it)."""
+    with ACCT_PICK:
+        v = accounts_get(fresh=True)
+        if not v:
+            return 200, {"ok": False, "why": ACCT_HUNG}
+        row = next((r for r in v["rows"] if r["id"] == aid), None)
+        if aid != "system" and not row:
+            return 404, {"ok": False, "why": ACCT_GONE}
+        if row and row["sign"]:
+            return 200, {"ok": False, "why": ACCT_SIGN}
+        if aid != v["cur"]:
+            try:
+                subprocess.run([ORCA, "account", "select", "--agent", "claude", "--account", aid, "--json"], capture_output=True, text=True, timeout=ACCT_PICK_WAIT, env=ENV)
+            except OSError:
+                return 200, {"ok": False, "why": ACCT_HUNG}
+            except subprocess.TimeoutExpired:
+                pass  # Orca may have switched and answered late: the list tells
+            v = accounts_get(fresh=True)
+            if not v:
+                return 200, {"ok": False, "why": ACCT_HUNG}
+            if v["cur"] != aid:
+                return 200, {"ok": False, "why": ACCT_REFUSED}
+        return 200, accounts_view()
 
 
 def session_place(oid):
@@ -3385,6 +3642,12 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             q = {k: urllib.parse.unquote(v) for k, v in (x.partition("=")[::2] for x in self.path.partition("?")[2].split("&") if x)}
             return self.reply_json(200, session_talk(q.get("id", "")))
+        if name == "accounts":
+            # which Claude account the agents use: the board page only, a program of this account (as session-talk)
+            if not self.on_board_origin() or self.client_address[0] not in terminal.LOOPBACK or not terminal.caller(self.client_address, PORT):
+                self.send_error(403)
+                return
+            return self.reply_json(200, accounts_view())
         if name == "people":
             return self.reply_json(200, people())
         if name == "decisions":  # the decision pages of the features folder (decision_pages), for the 결정함
@@ -3576,6 +3839,20 @@ class Handler(SimpleHTTPRequestHandler):
             if "Headless" not in (self.headers.get("User-Agent") or ""):  # an agent's own check is not the person
                 note_opened(hrefs)
             self.reply_json(200, {"ok": True})
+            return
+        if self.path == "/account-select":
+            # the board page itself (Origin, write_ok) holding this run's key, which only GET /accounts gives: another
+            # site cannot read it, and a local tool without the page has no Origin
+            if self.headers.get("Origin") != "http://" + BOARD or not hmac.compare_digest(str(self.headers.get("X-Board-Key") or ""), ACCT_KEY) or not accounts_on():
+                self.send_error(403)
+                return
+            try:
+                aid = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))["id"]
+                assert isinstance(aid, str) and ACCT_ID.fullmatch(aid)
+            except Exception:
+                self.send_error(400)
+                return
+            self.reply_json(*account_pick(aid))
             return
         if self.path == "/session-say":
             try:

@@ -51,7 +51,7 @@ function mailTo(x){var t=String(x.dir||"").split(" → ")[1];return t?"→ "+t:"
 var IC=function(d,s){return '<svg width="'+(s||16)+'" height="'+(s||16)+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+"</svg>"};
 var ICON={back:IC('<path d="M15 6l-6 6 6 6"/>'),x:IC('<path d="M6 6l12 12M18 6L6 18"/>'),right:IC('<path d="M9 6l6 6-6 6"/>'),plus:IC('<path d="M12 5v14M5 12h14"/>'),
   up:IC('<path d="M12 19V5M6 11l6-6 6 6"/>'),down:IC('<path d="M12 5v14M6 13l6 6 6-6"/>'),ok:IC('<circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>'),
-  toLeft:IC('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15M17 12h-4M14.5 9.5L12.5 12l2 2.5"/>'),toRight:IC('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15M7 12h4M9.5 9.5l2 2.5-2 2.5"/>'),list:IC('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>')};
+  toLeft:IC('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M9.5 4.5v15M17 12h-4M14.5 9.5L12.5 12l2 2.5"/>'),toRight:IC('<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M14.5 4.5v15M7 12h4M9.5 9.5l2 2.5-2 2.5"/>'),list:IC('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>'),clock:IC('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',14)};
 var root=document.createElement("aside");root.className="chat";root.setAttribute("aria-label","팀장과 대화");
 root.innerHTML='<button type="button" class="chat-tab" id="chTab" aria-controls="chPanel" aria-expanded="false">대화<span class="cnt" id="chTabN" hidden></span></button>'+
  '<div class="chat-panel" id="chPanel">'+
@@ -533,7 +533,7 @@ function sessAv(I){return '<span class="av pg" aria-hidden="true" style="backgro
 function sessWord(I){return SSW[I.state]||"쉬는 중"}
 // a line Orca read has no time (orca agent read): it shows none, and no day line; its name (BoardSessIds) keeps 더 보기 on
 // that one line while lines come and go around it
-function sessHtml(I){var ids=BoardSessIds(I.msgs,I.sid),list=I.msgs.map(function(m,i){return {r:m.r,t:m.t,at:m.at,id:ids[i]}}),h="",prev="";
+function sessHtml(I){var ids=BoardSessIds(I.msgs,I.sid),list=I.msgs.map(function(m,i){return {r:m.r,t:m.t,at:m.at,id:ids[i],m:m}}),h="",prev="";
   SPEND.forEach(function(p){if(p.sid===I.sid)list.push({r:"u",t:p.t,at:p.at,id:p.cid,p:p})});
   var gone=!I.listed&&I.loaded?'<div class="chat-empty sgone" role="note">'+e(I.why)+"</div>":I.loaded&&I.readWhy?'<div class="chat-empty sgone" role="note">'+e(I.readWhy)+"</div>":"";
   if(!list.length)return sessAns()+'<div class="chat-empty">'+(!I.listed?e(I.why):!I.loaded?"이 세션의 대화를 불러오는 중입니다.":!I.read?e(I.readWhy||"이 세션의 대화 기록을 찾지 못했습니다."):I.noWords?"최근 기록에 보일 말이 없습니다.":"이 세션에서 주고받은 말이 아직 없습니다.")+(I.can?"<br>아래에 쓰면 이 세션의 Orca 창으로 갑니다.":"")+"</div>";
@@ -543,6 +543,13 @@ function sessHtml(I){var ids=BoardSessIds(I.msgs,I.sid),list=I.msgs.map(function
         pics=p&&p.prev&&p.prev.length?'<div class="pics">'+p.prev.map(function(u,i){return '<img src="'+e(u)+'" alt="보낸 그림 '+(i+1)+'">'}).join("")+"</div>":"";
       h+='<div class="grp me"><div class="src">'+avatar("me")+'<span class="sr">나</span>'+tm+'</div><div class="msg me msgf'+(p&&p.state==="sending"?" sending":p&&p.state==="failed"?" failed":"")+'" tabindex="-1" data-id="'+e(x.id)+'" aria-label="'+e("세션에 간 말"+lab)+'">'+
         (x.t?'<div class="bub"><div class="bt'+(EXP[x.id]?"":" clip")+'">'+e(x.t)+'</div><button type="button" class="fold msgf" tabindex="-1" data-fold="'+e(x.id)+'" aria-expanded="'+!!EXP[x.id]+'" hidden>'+(EXP[x.id]?"접기":"더 보기")+"</button></div>":"")+pics+stt+"</div></div>";return}
+    // mail to the session and an automation's prompt: Orca records them as a user's line, but no person wrote them.
+    // One row each as the card room's mail list; the row opens to the whole words
+    if(x.r==="m"||x.r==="auto"){var m=x.m,auto=x.r==="auto",o=!!EXP[x.id],done=!auto&&m.kind==="끝냄",subj=auto?x.t:m.subject||x.t,more=auto?"":x.t!==subj?x.t:"";
+      h+='<div class="grp'+(auto?" sys":"")+'"><div class="src">'+(auto?'<span class="av sysav" aria-hidden="true">'+ICON.clock+'</span>':m.lead?avatar("lead"):avatar("mail",m.who,m.no))+
+        '<span class="who">'+e(auto?"자동 실행":m.who)+'</span><span class="to">'+e(auto?m.name:I.title+"에게")+'</span>'+tm+'</div><div class="wl">'+
+        '<button type="button" class="wr msgf'+(done?" done":"")+'" data-fold="'+e(x.id)+'" aria-expanded="'+o+'" tabindex="-1"><span class="ar">'+(done?ICON.ok:ICON.right)+'</span><span class="s"><b>'+e(auto?"실행":m.kind)+'</b>'+e(clean(subj))+'</span></button>'+
+        (o?'<div class="wb">'+e(auto?x.t:subj+(more?"\n"+more:""))+'</div>':'')+'</div></div>';return}
     var html=md(x.t);
     h+='<div class="grp"><div class="src">'+sessAv(I)+'<span class="who" title="'+e(I.title)+'">'+e(I.title)+'</span>'+tm+'</div><div class="msg lead msgf" tabindex="-1" data-id="'+e(x.id)+'" aria-label="'+e(I.title+" 말"+lab)+'"><div class="md">'+html+"</div>"+hvLinks(html)+"</div></div>"});
   if(I.state==="working")h+='<div class="grp"><div class="src">'+sessAv(I)+'<span class="who">'+e(I.title)+'</span></div><div class="shim" role="status">일하는 중</div></div>';

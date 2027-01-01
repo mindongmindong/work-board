@@ -44,6 +44,17 @@ if k == "terminal send":
     if os.path.exists(d + "/slow-type"): __import__("time").sleep(float(open(d + "/slow-type").read() or 1.5))
     ok({"send": {"accepted": True, "prompt": {"stages": ["input_accepted"]}}})
 if k == "orchestration inbox": ok({"messages": []})
+if k == "automations list": ok({"automations": s.get("automations", []), "items": [], "orphanCount": 0})
+if a[0] == "account":  # Claude accounts: "accounts", "active"; every call is kept (argv) in the file "account-calls"
+    open(d + "/account-calls", "a").write(json.dumps(a) + "\n")
+    if a[1] == "list":
+        if os.path.exists(d + "/hang-list"): bad()  # Orca late or stuck: no list this time
+        ok({"accounts": s.get("accounts", []), "activeAccountId": s.get("active"), "activeAccountIdsByRuntime": {"host": s.get("active"), "wsl": {}},
+            "systemDefaultHome": "/h", "systemDefaultEmail": "own@example.com", "systemDefaultOrganizationUuid": "u"})
+    if os.path.exists(d + "/refuse-select"): bad()  # Orca keeps the account it has
+    s["active"] = None if opt("--account") == "system" else opt("--account"); json.dump(s, open(d + "/orca.json", "w"))
+    if os.path.exists(d + "/slow-select"): __import__("time").sleep(float(open(d + "/slow-select").read() or 1.5))  # switched, but answers late
+    ok({})
 ok({})
 '''
 FAKE_LAUNCHCTL = r'''#!/usr/bin/env python3
@@ -1165,7 +1176,7 @@ class Terminal(New):
                 self.assertFalse(js("JSON.stringify(document.getElementById('todo').hidden)"), "한 사무실인데 「확인할 것」 판이 없음")
 
     def test_office_3d_stage_follows_config(self):
-        """Card 225: config "stage": false leaves the 3D room's dancer and the island's moving lights out, their pictures not
+        """Config "stage": false leaves the 3D room's dancer and the island's moving lights out, their pictures not
         even fetched, from the first drawing on; without it both are there as before."""
         ab = shutil.which("agent-browser", path="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
         if not ab:
@@ -1514,9 +1525,9 @@ class Terminal(New):
         both(pick("A", "c3", "b", "이름은?"), pick("B", "c4", "b", "이름은?"))
         self.assertEqual(len(sent()), 2, sent())
 
-    def orca_board(self, items, **env):
+    def orca_board(self, items, on=None, **env):
         self.env.update(env)
-        self.start({"agents": "orca", "orca": os.path.join(self.dir, "bin", "orca"), "lead": "orca_session_id:lead-1111", "run": "run_a"})
+        self.start(dict({"agents": "orca", "orca": os.path.join(self.dir, "bin", "orca"), "lead": "orca_session_id:lead-1111", "run": "run_a"}, **(on or {})))
         json.dump({"items": items}, open(os.path.join(self.board, "status.json"), "w"))
         me, js = f"http://127.0.0.1:{self.port}", "application/json"
         def say(b):
@@ -1576,6 +1587,214 @@ class Terminal(New):
         self.assertIn("term_t1", log)
         self.assertNotIn("안녕하세요", log)
         self.assertIn(self.ask("/type.log")[0].status, (403, 404))  # nor is it served (review 218, second #6)
+
+    def test_session_room_mail_and_automation_are_not_mine(self):
+        """Mail Orca put into a session and an automation's prompt are recorded as a user's line, but no person
+        wrote them: each mail its own line with its sender and kind, the prompt a line of its automation."""
+        oid, now = "eeee1111-2222-3333-4444-555566667777", int(time.time() * 1000)
+        plan = "평일 오후 4시 계획 시간이다. 오늘 한 일을 바탕으로 스스로 계획을 세운다."
+        rule = "─" * 60
+        two = (f"──── From: STRUCTWORKER_AB (dispatch:ctx_1) (worker_done) ────\nSubject: 조사 끝 · 빈 자리 셋\n빈 자리 셋을 찾았습니다.\n"
+               f'[Payload: {{"taskId":"t","dispatchId":"ctx_1"}}]\n[To give this worker more work: x]\n{rule}\n\n[Agent mail. Status never wakes]\n'
+               f"──── From: ORCA_SESSION_ID:LEAD-1111 (orca_session_id:lead-1111) (question) ────\nSubject: 색도 바꿀까요?\n지금 회색입니다.\n"
+               f"[Reply: orca orchestration reply --id m --body '...']\n{rule}")
+        agents = json.load(open(os.path.join(self.fake, "orca.json")))["agents"]
+        self.orca(agents=agents + [{"orcaSessionId": oid, "kind": "chat", "worktreeId": "r::" + self.proj, "workspace": "w", "title": "시안", "updatedAt": now, "state": "done"}],
+                  automations=[{"id": "au1", "name": "평일 오후 계획", "prompt": plan + "\n"}],
+                  reads={oid: [{"kind": "message", "role": "user", "text": "표 머리 글씨를 줄여 주세요"}, {"kind": "message", "role": "user", "text": two},
+                               {"kind": "message", "role": "user", "text": "  " + plan}, {"kind": "message", "role": "assistant", "text": "줄였습니다"}]})
+        self.orca_board([{"no": 5, "title": "자리 표", "state": "run", "dispatch": ["ctx_1"], "workers": ["조사"]}])
+        for _ in range(100):
+            r, out = self.ask("/session-talk?id=" + oid)
+            if r.status == 200 and json.loads(out).get("listed") and json.loads(out).get("read"):
+                break
+            time.sleep(0.1)
+        got = [(m["r"], m.get("who") or m.get("name"), m.get("kind"), m.get("subject"), m["t"]) for m in json.loads(out)["msgs"]]
+        self.assertEqual(got, [("u", None, None, None, "표 머리 글씨를 줄여 주세요"), ("m", "팀원 조사", "끝냄", "조사 끝 · 빈 자리 셋", "빈 자리 셋을 찾았습니다."),
+                               ("m", "팀장", "질문", "색도 바꿀까요?", "지금 회색입니다."), ("auto", "평일 오후 계획", None, None, plan), ("a", None, None, None, "줄였습니다")], out)
+
+    def test_session_room_mail_keeps_every_word(self):
+        """A mail ends at its last rule of 60, so a rule in its words stays in them and words a
+        person wrote after it are the person's; [URGENT] · [HIGH] stand before the kind; the board's own mail is what the
+        person said on the board (its 「말:」), the person's line."""
+        oid, now, rule = "eeee1111-2222-3333-4444-555566667777", int(time.time() * 1000), "─" * 60
+        one = (f"──── From: STRUCTWORKER_AB (dispatch:ctx_1) [URGENT] (escalation) ────\nSubject: 막힘\n위 단계\n{'─' * 20}\n{rule}\n아래 단계\n"
+               f'[Payload: {{"dispatchId":"ctx_1"}}]\n{rule}\n\n[Agent mail. Status never wakes]\n[Orca: this mail did not come from x]\n\n이것도 봐 주세요\n')
+        two = (f"──── From: BOARD_7050 (board_7050) [HIGH] (handoff) ────\nSubject: [현황판] 5번: 색을 바꿔\n"
+               f"현황판에서 사용자가 보냄 · 5번 「자리 표」 방 → 5번 팀원\n단추: 고쳐 주세요\n말: 색을 바꿔\n둘째 줄\n그림: /x/a.png\n\n현황판 카드 방에서 사용자가 보낸 말입니다.\n"
+               f"{rule}\n\n[Agent mail. Status never wakes]")
+        agents = json.load(open(os.path.join(self.fake, "orca.json")))["agents"]
+        self.orca(agents=agents + [{"orcaSessionId": oid, "kind": "chat", "worktreeId": "r::" + self.proj, "workspace": "w", "title": "시안", "updatedAt": now, "state": "done"}],
+                  reads={oid: [{"kind": "message", "role": "user", "text": one}, {"kind": "message", "role": "user", "text": two}]})
+        self.orca_board([{"no": 5, "title": "자리 표", "state": "run", "dispatch": ["ctx_1"], "workers": ["조사"]}])
+        for _ in range(100):
+            r, out = self.ask("/session-talk?id=" + oid)
+            if r.status == 200 and json.loads(out).get("listed") and json.loads(out).get("read"):
+                break
+            time.sleep(0.1)
+        got = [(m["r"], m.get("who"), m.get("kind"), m.get("subject"), m["t"]) for m in json.loads(out)["msgs"]]
+        self.assertEqual(got, [("m", "팀원 조사", "알림", "막힘", f"위 단계\n{'─' * 20}\n{rule}\n아래 단계"), ("u", None, None, None, "이것도 봐 주세요"),
+                               ("u", None, None, None, "색을 바꿔\n둘째 줄")], out)
+
+    A3 = "cccc1111-2222-3333-4444-555566667777"
+
+    def accounts_board(self, env=None, **on):
+        """An Orca board with three Claude accounts (the first in use; the second's organization named after its address,
+        a personal one; the third to sign in again), two Claude sessions at work and one idle, and readings: the first's
+        5 hours full, the second's Fable week full, the Mac's own login's week read long ago."""
+        a1, a2 = "aaaa1111-2222-3333-4444-555566667777", "bbbb1111-2222-3333-4444-555566667777"
+        now = int(time.time() * 1000)
+        usage = os.path.join(self.dir, "readings.json")
+        json.dump({"series": {f"local|claude|{a1}|session": {"windowMinutes": 300, "points": [[time.time() - 60, 100, time.time() + 3600]]},
+                              f"local|claude|{a2}|fableWeekly": {"windowMinutes": 10080, "points": [[time.time() - 60, 100, time.time() + 86400 * 3]]},
+                              "local|claude|default|weekly": {"windowMinutes": 10080, "points": [[time.time() - 86400 * 9, 40, time.time() - 86400 * 2]]}}}, open(usage, "w"))
+        self.orca(accounts=[{"id": a1, "email": "first@example.com", "organizationName": "예시 회사", "authMethod": "subscription-oauth", "home": "/h/1"},
+                            {"id": a2, "email": "second@example.com", "organizationName": "second@example.com's Organization", "authMethod": "subscription-oauth", "home": "/h/2"},
+                            {"id": self.A3, "email": "third@example.com", "organizationName": "예시 회사", "authMethod": "subscription-oauth", "home": "/h/3", "needsSignIn": True}], active=a1,
+                  agents=[{"orcaSessionId": i, "agent": "claude", "kind": "chat", "worktreeId": "r::" + self.proj, "workspace": "w", "title": t, "updatedAt": now, "state": st}
+                          for i, t, st in (("lead-1111", "팀장 창", "working"), ("work-2222", "로그인 고침", "waiting"), ("idle-3333", "쉬는 창", "done"))])
+        self.orca_board([], on=dict({"usage": usage}, **on), **(env or {}))
+        return a1, a2
+
+    def test_accounts_picked_only_by_the_board_page(self):
+        """The board names the Claude account the agents use and picks another, from its own page only
+        (Origin and this run's key), an account of Orca's list only, the command as a list of words; no address leaves."""
+        a1, a2 = self.accounts_board(env={"BOARD_ACCT_WAIT": "1"})
+        me, js = f"http://127.0.0.1:{self.port}", "application/json"
+        calls = lambda: [json.loads(l) for l in open(os.path.join(self.fake, "account-calls"))] if os.path.exists(os.path.join(self.fake, "account-calls")) else []
+        for _ in range(100):  # the first round has read the agents and the account in use
+            d = json.loads(self.ask("/accounts")[1])
+            if d.get("ok") and any(c[:2] == ["account", "list"] for c in calls()):
+                break
+            time.sleep(0.1)
+        # an organization named after an address is a personal one, and the address stays in Orca; one to sign in again
+        self.assertEqual((d["cur"], [(r["id"], r["name"], r["org"], bool(r.get("sign"))) for r in d["rows"]]),
+                         (a1, [(a1, "first", "예시 회사", False), (a2, "second", "개인", False), (self.A3, "third", "예시 회사", True), ("system", "", "", False)]), d)
+        self.assertEqual((d["use"][a1]["win"]["session"]["pct"], list(d["use"][a2]["win"]), list(d["use"]["system"]["win"])), (100, ["fableWeekly"], ["weekly"]))
+        self.assertEqual(self.ask("/accounts", host="localhost")[0].status, 403)
+        key = d["key"]
+        post = lambda b, **h: self.ask("/account-select", data=json.dumps(b).encode(), **dict({"Origin": me, "Content_Type": js, "X_Board_Key": key}, **h))
+        # another site, a local tool without the page (no Origin), the page without the key or with another
+        for h in ({"Origin": "https://evil.example"}, {"X_Board_Key": ""}, {"X_Board_Key": "0" * 32}):
+            self.assertEqual(post({"id": a2}, **h)[0].status, 403, h)
+        self.assertEqual(self.ask("/account-select", data=json.dumps({"id": a2}).encode(), Content_Type=js, X_Board_Key=key)[0].status, 403)
+        # an id Orca does not list, and one no list could hold: refused before any select
+        self.assertEqual(post({"id": "dddd1111-2222-3333-4444-555566667777"})[0].status, 404)
+        self.assertEqual(post({"id": "x; rm -rf ~"})[0].status, 400)
+        # one Orca would not switch to until it is signed in again
+        d = json.loads(post({"id": self.A3})[1])
+        self.assertEqual((d["ok"], "다시 로그인" in d["why"]), (False, True), d)
+        self.assertFalse([c for c in calls() if c[1] == "select"])
+        r, out = post({"id": a2})
+        d = json.loads(out)
+        self.assertEqual((r.status, d["ok"], d["cur"]), (200, True, a2), out)
+        self.assertEqual([c for c in calls() if c[1] == "select"], [["account", "select", "--agent", "claude", "--account", a2, "--json"]])
+        # the sessions amid a turn go on under the account before until it ends: the lead and one worker, not the idle one
+        self.assertEqual(d["before"], [{"id": a1, "n": 2, "lead": True}])
+        agents = json.load(open(os.path.join(self.fake, "orca.json")))["agents"]
+        self.orca(agents=[dict(a, state="done") if a["orcaSessionId"] == "work-2222" else a for a in agents])
+        json.dump({"items": [{"no": 1, "title": "깨우기", "state": "run", "dispatch": ["ctx_wake"]}]}, open(os.path.join(self.board, "status.json"), "w"))  # a new worker wakes the round
+        for _ in range(100):  # the worker's turn ended: Orca starts it under the account in use next time
+            d = json.loads(self.ask("/accounts")[1])
+            if d["before"] == [{"id": a1, "n": 1, "lead": True}]:
+                break
+            time.sleep(0.1)
+        self.assertEqual(d["before"], [{"id": a1, "n": 1, "lead": True}])
+        # Orca switched but answered after the board's limit: the list it reads then tells, not the limit
+        open(os.path.join(self.fake, "slow-select"), "w").write("9")
+        d = json.loads(post({"id": "system"})[1])
+        self.assertEqual((d["ok"], d.get("cur")), (True, "system"), d)
+        os.remove(os.path.join(self.fake, "slow-select"))
+        # Orca refuses: said, the account stays
+        open(os.path.join(self.fake, "refuse-select"), "w").close()
+        d = json.loads(post({"id": a2})[1])
+        self.assertEqual((d["ok"], "바꾸지 않았습니다" in d["why"]), (False, True), d)
+        self.assertEqual(json.loads(self.ask("/accounts")[1])["cur"], "system")
+        # no address in what the page got or in any file of the board
+        for n in os.listdir(self.board):
+            f = os.path.join(self.board, n)
+            if os.path.isfile(f) and not os.path.exists(os.path.join(SRC, n)):  # what the board wrote, not its code
+                self.assertNotIn(b"example.com", open(f, "rb").read(), n)
+        self.assertNotIn("example.com", json.dumps(json.loads(self.ask("/accounts")[1])))
+        # a plain board, or none of Orca: nothing of accounts
+        self.start_again({})
+        self.assertEqual(json.loads(self.ask("/accounts")[1]), {"ok": False})
+
+    def test_accounts_unread_is_not_off(self):
+        """An Orca that gives no list this time is not a board without accounts: the answer says it could not read
+        ("later"), so the page keeps what it showed; plain stays plain."""
+        open(os.path.join(self.fake, "hang-list"), "w").close()
+        self.accounts_board()
+        self.assertEqual(json.loads(self.ask("/accounts")[1]), {"ok": False, "later": True})
+        self.start_again({})
+        self.assertEqual(json.loads(self.ask("/accounts")[1]), {"ok": False})
+
+    def test_accounts_in_the_top_bar(self):
+        """In a real page (agent-browser): the account in use named in the top bar, full (한도 참); the list with
+        what the board last read of each and, before a pick, what it does to the agents at work; a pick, after which the
+        sessions still amid a turn under the account before show; a refusal under its row, and none when the list read
+        after shows the pick made. A plain board keeps the top bar as it was."""
+        ab = shutil.which("agent-browser", path="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
+        if not ab:
+            self.skipTest("agent-browser 없음")
+        a1, a2 = self.accounts_board()
+        sess = f"wbacc-{self.port}"
+        run = lambda *a: subprocess.run([ab, "--session", sess, *a], capture_output=True, text=True, timeout=60).stdout.strip()
+        js = lambda code: json.loads(json.loads(run("eval", code) or "null") or "null")
+        self.addCleanup(run, "close")
+        run("set", "viewport", "1440", "900")
+        run("open", f"http://127.0.0.1:{self.port}/")
+        def wait(code, what, n=40):
+            for _ in range(n):
+                got = js(code)
+                if got:
+                    return got
+                time.sleep(0.25)
+            self.fail(what + " " + json.dumps(js("JSON.stringify(document.getElementById('usew').outerHTML.slice(0,3000))"), ensure_ascii=False))
+        top = "JSON.stringify(document.getElementById('use').innerText.replace(/\\s+/g,' ').trim())"
+        wait("JSON.stringify(!!document.querySelector('#use .ua'))", "위 막대에 계정 이름이 없음")
+        self.assertRegex(js(top), r"^Claude first 5시간 100% 한도 참 \d\d:\d\d 다시 참$")
+        run("eval", "document.getElementById('use').click();document.querySelector('[data-acc-open]').click();1")
+        rows = js("JSON.stringify([].map.call(document.querySelectorAll('#usepop .arow'),function(b){return [b.getAttribute('aria-checked'),b.querySelector('.a1').textContent,b.querySelector('.as').innerText.replace(/\\s+/g,' ').trim()]}))")
+        self.assertEqual([r[:2] for r in rows], [["true", "first"], ["false", "second"], ["false", "third"], ["false", "이 맥의 기본 로그인"]], rows)
+        self.assertRegex(rows[0][2], r"^한도 참 ?\d\d:\d\d 다시 참$")
+        # the Fable week alone full is that line's, not 「한도 참」; one to sign in again cannot be picked
+        self.assertEqual((rows[1][2], rows[2][2], rows[3][2]), ("Fable 주간 100% · 1분 전", "다시 로그인 필요", "9일 전 읽음 · 그 뒤 다시 참"))
+        self.assertTrue(js("JSON.stringify(document.querySelector('#usepop .arow[data-acc=\"" + self.A3 + "\"]').disabled)"))
+        # before a pick: what a pick does to the agents at work
+        self.assertEqual(js("JSON.stringify(document.querySelector('#usepop .anote').textContent)"), "일하는 중인 팀장과 팀원은 하던 차례를 마친 뒤 새 계정으로 바뀝니다.")
+        run("eval", "document.querySelector('#usepop .arow[data-acc=\"" + a2 + "\"]').click();1")
+        wait("JSON.stringify(/아직 전 계정으로 일하는 중 2/.test(document.getElementById('use').innerText))", "바꾼 뒤 위 막대 표시가 없음")
+        self.assertNotIn("한도 참", js(top))
+        pop = js("JSON.stringify([].map.call(document.querySelectorAll('#usepop .acc'),function(s){return s.querySelector('h3').textContent+' / '+s.querySelector('.an').innerText.replace(/\\s+/g,' ')}))")
+        self.assertEqual(pop, ["팀장과 팀원이 쓸 계정 / second 개인", "아직 전 계정으로 일하는 중 2 / first 팀장 · 팀원 1"])
+        fable = js("JSON.stringify(document.querySelector('#usepop .acc .urow').innerText.replace(/\\s+/g,' ').trim())")
+        self.assertRegex(fable, r"^Fable 주간 100% 한도 참 ")
+        self.assertFalse(js("JSON.stringify(document.getElementById('usepop').hidden)"), "바꾼 뒤 창이 닫힘")
+        # a read that fails keeps what the page showed
+        run("eval", "window.__f=window.fetch;window.fetch=function(u,o){return u==='accounts'?Promise.reject(new Error('x')):window.__f(u,o)};loadAcc();1")
+        time.sleep(0.5)
+        self.assertTrue(js("JSON.stringify(!!document.querySelector('#use .ua'))"), "읽기 한 번 실패로 계정 표시가 사라짐")
+        # nor when the board says Orca could not be read this time
+        run("eval", "window.fetch=function(u,o){return u==='accounts'?Promise.resolve(new Response('{\"ok\":false,\"later\":true}')):window.__f(u,o)};loadAcc();1")
+        time.sleep(0.5)
+        self.assertTrue(js("JSON.stringify(!!document.querySelector('#use .ua'))"), "Orca 를 이번에 못 읽었는데 계정 표시가 사라짐")
+        # the board said it failed, but Orca switched: the list read after says so and the failure goes
+        run("eval", "window.fetch=function(u,o){return u==='account-select'?window.__f(u,o).then(function(){return new Response('{\"ok\":false,\"why\":\"x\"}')}):window.__f(u,o)};1")
+        run("eval", "document.querySelector('[data-acc-open]').click();document.querySelector('#usepop .arow[data-acc=\"system\"]').click();1")
+        wait("JSON.stringify(ACCS.cur==='system'&&!document.querySelector('#usepop .aerr'))", "바뀌었는데 실패 문구가 남음")
+        run("eval", "window.fetch=window.__f;1")
+        open(os.path.join(self.fake, "refuse-select"), "w").close()
+        run("eval", "document.querySelector('[data-acc-open]').click();document.querySelector('#usepop .arow[data-acc=\"" + a2 + "\"]').click();1")
+        err = wait("JSON.stringify((document.querySelector('#usepop .aerr')||{}).innerText||'')", "실패 까닭이 없음")
+        self.assertIn("바꾸지 않았습니다", err)
+        self.assertEqual(js("JSON.stringify(document.querySelector('#usepop .aerr').previousElementSibling.dataset.acc)"), a2)
+        self.assertEqual(js("JSON.stringify(document.querySelector('#usepop .arow[aria-checked=true]').dataset.acc)"), "system")
+        # a plain board: the top bar as before (the busiest account's use, no name, no list)
+        self.start_again({"usage": os.path.join(self.dir, "readings.json")})
+        run("open", f"http://127.0.0.1:{self.port}/")
+        wait("JSON.stringify(!document.getElementById('usew').hidden&&/5시간/.test(document.getElementById('use').innerText))", "plain 에서 사용량이 안 보임")
+        self.assertFalse(js("JSON.stringify(!!document.querySelector('#use .ua')||document.getElementById('usew').classList.contains('acc'))"))
 
     def test_session_room_reads_the_talk_orca_keeps(self):
         """A session room shows what the session said, read from Orca (`orca agent read`), for a chat session too, which

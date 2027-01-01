@@ -77,6 +77,36 @@ html[data-theme="dark"] .uc .ln{stroke:var(--ds-color-brand-500)}
 html[data-theme="dark"] .uc :is(.dot,.hd){fill:var(--ds-color-brand-500)}
 .uempty{font-size:13px;line-height:18px;color:var(--ds-color-text-subtle);padding:8px 0}
 .usepop p{margin:0;font-size:13px;line-height:18px;color:var(--ds-color-text-subtle)}
+/* the Claude account the agents use: its name in the top bar, the list to pick another in the popover */
+.use .ua{color:var(--ds-color-text-strong);font-weight:500}
+.use .sep{width:1px;height:14px;background:var(--ds-color-border-subtle)}
+.usepop .acc{display:flex;flex-direction:column;gap:4px}
+.usepop .acc+.acc{border-top:1px solid var(--ds-color-border-subtlest);padding-top:12px}
+.usepop .ah{display:flex;align-items:center;gap:8px;min-height:28px}
+.usepop .ah h3{flex:1;margin:0}
+.usepop .an{display:flex;align-items:baseline;gap:8px;font-size:14px;line-height:20px;margin-bottom:4px}
+.usepop .an b{font-weight:600;color:var(--ds-color-text-strong)}
+.usepop .an span{font-size:13px;color:var(--ds-color-text-subtle)}
+.usepop .none{font-size:13px;line-height:18px;color:var(--ds-color-text-subtlest);height:28px;display:flex;align-items:center}
+.al{display:flex;flex-direction:column;margin:0 -12px}
+.arow{box-sizing:border-box;width:100%;display:flex;align-items:center;gap:12px;padding:8px 12px;border:0;background:none;border-radius:var(--ds-shape-radius-100);font:inherit;text-align:left;cursor:pointer;color:var(--ds-color-text-strong)}
+.arow:hover{background:var(--ds-color-fill-subtle-hover)}
+.arow[aria-checked=true]{background:var(--ds-color-bg-neutral-subtle)}
+.arow:disabled{opacity:.45;cursor:default}
+.arow .rd{flex:none;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--ds-color-border-strong);box-sizing:border-box}
+.arow[aria-checked=true] .rd{border:5px solid var(--ds-color-fill-brand)}
+.arow .ax{flex:1;min-width:0;display:flex;flex-direction:column}
+.arow .a1{font-size:13px;line-height:18px;font-weight:500}
+.arow .a2{font-size:12px;line-height:16px;color:var(--ds-color-text-subtle)}
+.arow .as{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--ds-color-text-subtle);font-variant-numeric:tabular-nums}
+.arow .as .hot{color:var(--ds-color-text-warning);font-weight:600}
+.arow .spin{width:12px;height:12px;border-radius:50%;border:2px solid var(--ds-color-border-subtle);border-top-color:var(--ds-color-fill-brand);animation:accspin .8s linear infinite}
+@keyframes accspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.arow .spin{animation:none}}
+.aerr{display:flex;align-items:center;gap:8px;margin:0 12px 4px 40px;font-size:12px;line-height:16px;color:var(--ds-color-text-danger)}
+.aerr span{flex:1}
+.usepop .anote{margin:0 0 4px;font-size:12px;line-height:16px;color:var(--ds-color-text-subtle)}
+@media (max-width:1279px){.usew.acc .use :is(.pg,.ur,.sep){display:none}.usew.acc #usepop{right:auto;left:0}}
 .ib{width:32px;height:32px;border:0;background:none;border-radius:var(--ds-shape-radius-100);color:var(--ds-color-text-subtle);display:inline-flex;align-items:center;justify-content:center;cursor:pointer;flex:none;padding:0}
 .ib:hover{background:var(--ds-color-fill-subtle-hover)}
 /* 화면 밝기: one icon button (the picked one's icon) and a DS menu of three */
@@ -356,8 +386,9 @@ function drawTodo(){var T=BoardTodo(last?last.items.concat(AWAY):[]),A=T.filter(
     '<div class="uh"><h2>안 본 결과물 '+un+'개</h2><button type="button" class="b ghost sm" data-allseen>모두 본 것으로</button></div>'+U.map(function(u){var no=u.it.no,t=clean(u.it.title),l=u.l,n=clean(l.label||"보기");
       return '<a class="unl" href="'+esc(BoardKinds.link(l.href))+'" data-raw="'+esc(l.href)+'" data-no="'+no+'" target="_blank" rel="noopener" title="'+esc(n+"\n"+no+"번 "+t)+'"><span class="no">'+no+'</span><span class="ux"><span class="u1">'+esc(n)+'</span><span class="u2">'+esc(t)+'</span></span><span class="bd sm danger">안 봄</span></a>'}).join("");
   if(dp.dataset.h!==dh){dp.dataset.h=dh;dp.innerHTML=dh}if(up.dataset.h!==uh){up.dataset.h=uh;up.innerHTML=uh}}
-function drawUse(){var U=(LIVE&&LIVE.usage)||[],w=document.getElementById("usew");if(!U.length){w.hidden=true;return}w.hidden=false;
+function drawUse(){var U=(LIVE&&LIVE.usage)||[],w=document.getElementById("usew"),A=ACCS&&ACCS.ok&&ACCS.rows?ACCS:null;w.classList.toggle("acc",!!A);if(!A)document.getElementById("use").dataset.h=document.getElementById("usepop").dataset.h="";if(!U.length&&!A){w.hidden=true;return}w.hidden=false;
   var acc={},order=[];U.forEach(function(u){var k=u.tool+"|"+u.acct;if(!acc[k]){acc[k]={tool:u.tool,acct:u.acct,w:{}};order.push(k)}acc[k].w[u.win]=u});
+  if(A)return drawAcc(A,order.filter(function(k){return acc[k].tool!=="claude"}).map(function(k){return acc[k]}),U);
   var cl=order.map(function(k){return acc[k]}).filter(function(a){return a.tool==="claude"});
   var top=cl.slice().sort(function(a,b){return ((b.w.session||{}).pct||0)-((a.w.session||{}).pct||0)})[0],b=document.getElementById("use");USETOP=top;
   if(top){var se=top.w.session,wk=top.w.weekly;b.innerHTML='<span class="ul">Claude</span>'+(se?'<span class="ui">5시간'+bar(se.pct)+pctText(se.pct)+'</span>':'')+(wk?'<span class="ui">주간'+bar(wk.pct)+pctText(wk.pct)+'</span>':'')+(se&&se.reset?'<span class="ur">'+resetAt(se.reset)+' 다시 참</span>':'');
@@ -371,6 +402,60 @@ function drawUse(){var U=(LIVE&&LIVE.usage)||[],w=document.getElementById("usew"
   document.getElementById("usepop").innerHTML='<h2>사용량</h2>'+blocks+'<section class="uchart"><h3>오늘 Claude 5시간 사용률</h3><div id="useChart" class="uc"></div></section>'+
     '<p>'+(seen?hm(seen*1000)+'에 읽음. ':'')+'Orca 창에서 Claude를 쓸 때마다 새로 읽습니다. 80%를 넘으면 노란 막대로 보입니다.</p>';
   if(!document.getElementById("usepop").hidden)loadUseChart()}
+// Claude accounts (GET /accounts, server.py): which one the agents use, the others from the readings
+// the board kept, and the sessions still on the one before a pick. Nothing of it when Orca does not say (plain, no Orca)
+var ACCS=null,ACCOPEN=false,ACCBUSY="",ACCERR=null;
+function loadAcc(){return fetch("accounts",{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null}).then(function(j){if(ACCBUSY||!j||j.later)return;ACCS=j.ok?j:null;drawUse()})}  // a read that fails, here or Orca's, keeps what was shown
+function accRow(A,id){return A.rows.filter(function(r){return r.id===id})[0]||{id:id,name:"",org:""}}
+function accName(r){return r.sys?"이 맥의 기본 로그인":r.name||"이름 없는 계정"}
+function accOrg(r){return r.sys?"Claude 에 직접 로그인한 계정":r.org||""}
+// the windows of an account still true (their reset not passed), by window
+function accWins(A,id){var u=A.use[id],now=Date.now()/1000,o={};if(u)Object.keys(u.win).forEach(function(k){var x=u.win[k];if(!x.reset||x.reset>now)o[k]=x});return o}
+// 「한도 참」 is the 5 hours or the week; the Fable week alone full says so on its own line
+function accFull(W){return ["session","weekly"].map(function(k){return W[k]}).filter(function(x){return x&&x.pct>=100})[0]}
+function ago(sec){var m=Math.max(0,Math.round((Date.now()/1000-sec)/60));return m<60?Math.max(1,m)+"분 전":m<1440?Math.round(m/60)+"시간 전":Math.round(m/1440)+"일 전"}
+function accRows(W){return ["session","weekly","fableWeekly"].filter(function(k){return W[k]}).map(function(k){var u=W[k];
+  return '<div class="urow"><span class="uw">'+USEWIN[k]+'</span>'+bar(u.pct,"md")+pctText(u.pct)+(u.pct>=100?'<span class="bd sm warning">한도 참</span>':'')+'<span class="ux">'+(u.reset?esc(resetAt(u.reset))+' 다시 참':'')+'</span></div>'}).join("")}
+// a row's right side: what the board last read of that account
+function accSide(A,r){var u=A.use[r.id],W=accWins(A,r.id),f=accFull(W),h=function(p){return '<span class="'+(p>=80?"hot":"")+'">'+p+'%</span>'};
+  if(r.sign)return "다시 로그인 필요";if(!u)return "읽은 적 없음";if(f)return '<span class="bd sm warning">한도 참</span>'+(f.reset?esc(resetAt(f.reset))+' 다시 참':'');
+  if(!Object.keys(W).length)return esc(ago(u.seen))+" 읽음 · 그 뒤 다시 참";
+  if(W.session&&W.weekly)return '5시간 '+h(W.session.pct)+' · 주간 '+h(W.weekly.pct);
+  var k=W.session?"session":W.weekly?"weekly":Object.keys(W)[0];return esc(USEWIN[k]||k)+' '+h(W[k].pct)+' · '+esc(ago(u.seen))}
+function accWho(g){var w=g.n-(g.lead?1:0);return (g.lead?"팀장":"")+(g.lead&&w?" · ":"")+(w?"팀원 "+w:"")}
+function drawAcc(A,rest,U){var b=document.getElementById("use"),p=document.getElementById("usepop"),cur=accRow(A,A.cur),W=accWins(A,A.cur),f=accFull(W),se=W.session,wk=W.weekly,B=A.before||[];
+  USETOP={acct:A.cur==="system"?"default":A.cur};
+  var nb=B.reduce(function(n,g){return n+g.n},0),bn=B.length?accName(accRow(A,B[0].id)):"",
+    badge=nb?'<span class="bd sm" title="'+esc(B.map(function(g){return "아직 "+accName(accRow(A,g.id))+" 계정으로 일하는 중: "+accWho(g)}).join("\n"))+'">아직 전 계정으로 일하는 중 '+nb+'</span>':"",
+    top='<span class="ul">Claude</span><span class="ua">'+esc(accName(cur))+'</span><span class="sep"></span>'+(se||wk?(se?'<span class="ui">5시간'+bar(se.pct)+pctText(se.pct)+'</span>':'')+(wk?'<span class="ui">주간'+bar(wk.pct)+pctText(wk.pct)+'</span>':'')+
+      (f?'<span class="bd sm warning">한도 참</span>':'')+((f||se||{}).reset?'<span class="ur">'+esc(resetAt((f||se).reset))+' 다시 참</span>':''):'<span class="ur">아직 읽은 값 없음</span>')+badge;
+  if(b.dataset.h!==top){b.dataset.h=top;b.innerHTML=top}
+  b.setAttribute("aria-label","Claude 계정 "+accName(cur)+" 사용량: 5시간 "+(se?se.pct:"-")+"%, 주간 "+(wk?wk.pct:"-")+"%"+(f?", 한도 참":"")+(nb?", 아직 전 계정으로 일하는 중 "+nb:""));
+  var head='<div class="ah"><h3>팀장과 팀원이 쓸 계정</h3>',h;
+  if(ACCOPEN)h='<section class="acc">'+head+'<button type="button" class="b ghost sm" data-acc-close>닫기</button></div><p class="anote">일하는 중인 팀장과 팀원은 하던 차례를 마친 뒤 새 계정으로 바뀝니다.</p><div class="al" role="radiogroup" aria-label="팀장과 팀원이 쓸 계정">'+
+    A.rows.map(function(r){var on=r.id===A.cur,busy=ACCBUSY===r.id;
+      return '<button type="button" class="arow" role="radio" aria-checked="'+on+'" data-acc="'+esc(r.id)+'"'+((ACCBUSY&&!busy)||(r.sign&&!on)?' disabled':'')+'><span class="rd"></span><span class="ax"><span class="a1">'+esc(accName(r))+'</span><span class="a2">'+esc(accOrg(r))+'</span></span>'+
+        '<span class="as">'+(busy?'<span class="spin" aria-hidden="true"></span>바꾸는 중':accSide(A,r))+'</span>'+(on?'<span class="bd sm">지금 씀</span>':'')+'</button>'+
+        (ACCERR&&ACCERR.id===r.id?'<div class="aerr" role="alert"><span>'+esc(ACCERR.why)+'</span><button type="button" class="b ghost sm" data-acc="'+esc(r.id)+'">다시 시도</button></div>':'')}).join("")+'</div></section>';
+  else h='<section class="acc">'+head+'<button type="button" class="b out sm" data-acc-open>바꾸기</button></div><div class="an"><b>'+esc(accName(cur))+'</b><span>'+esc(accOrg(cur))+'</span></div>'+(accRows(W)||'<div class="none">아직 읽은 값 없음</div>')+'</section>'+
+    B.map(function(g){var r=accRow(A,g.id);return '<section class="acc"><div class="ah"><h3>아직 전 계정으로 일하는 중 '+g.n+'</h3></div><div class="an"><b>'+esc(accName(r))+'</b><span>'+esc(accWho(g))+'</span></div>'+(accRows(accWins(A,g.id))||'<div class="none">아직 읽은 값 없음</div>')+'</section>'}).join("");
+  // another tool's use (Codex) stays as before, under the Claude accounts
+  h+=rest.map(function(a){var rows=["session","weekly","fableWeekly"].filter(function(x){return a.w[x]}).map(function(x){var u=a.w[x];
+      return '<div class="urow"><span class="uw">'+USEWIN[x]+'</span>'+bar(u.pct,"md")+pctText(u.pct)+'<span class="ux">'+(u.reset?esc(resetAt(u.reset))+' 다시 참':'')+'</span></div>'}).join("");
+    return '<section class="uacc"><h3>'+esc(USETOOL[a.tool]||a.tool)+'</h3>'+rows+'</section>'}).join("");
+  var seen=U.reduce(function(m,u){return Math.max(m,u.seen||0)},0),ph='<h2>사용량</h2>'+h+'<section class="uchart"><h3>오늘 Claude 5시간 사용률</h3><div id="useChart" class="uc"></div></section>'+
+    '<p>'+(seen?hm(seen*1000)+'에 읽음. ':'')+'Orca 창에서 Claude를 쓸 때마다 새로 읽습니다. 80%를 넘으면 노란 막대로 보입니다.</p>';
+  if(p.dataset.h!==ph){var fo=document.activeElement&&p.contains(document.activeElement)?document.activeElement.getAttribute("data-acc")||(document.activeElement.hasAttribute("data-acc-open")?"open":document.activeElement.hasAttribute("data-acc-close")?"close":""):null;
+    p.dataset.h=ph;p.innerHTML=ph;if(!p.hidden)loadUseChart();
+    if(fo!==null){var t=fo==="open"?p.querySelector("[data-acc-open]"):fo==="close"?p.querySelector("[data-acc-close]"):p.querySelector('.arow[data-acc="'+CSS.escape(fo)+'"]');if(t)t.focus()}}}
+// a pick: the row says 「바꾸는 중」 and the others wait; a refusal shows under the row, the account in use stays
+function accPick(id){var A=ACCS;if(!A||ACCBUSY||accRow(A,id).sign)return;ACCBUSY=id;ACCERR=null;drawUse();
+  fetch("account-select",{method:"POST",headers:{"Content-Type":"application/json","X-Board-Key":A.key},body:JSON.stringify({id:id})})
+    .then(function(r){return r.json().catch(function(){return null})}).catch(function(){return null}).then(function(j){ACCBUSY="";
+      if(j&&j.ok&&j.rows){ACCS=j;ACCOPEN=false}else ACCERR={id:id,why:j&&j.why||"현황판 서버가 답하지 않아 바꾸지 못했습니다. 현황판이 켜져 있는지 확인하세요."};
+      drawUse();var p=document.getElementById("usepop"),t=ACCOPEN?p.querySelector(".aerr button"):p.querySelector("[data-acc-open]");if(t)t.focus();
+      // a failure the board saw (a late or lost answer) may still be a switch Orca made: the list read after tells
+      if(ACCERR)loadAcc().then(function(){if(ACCERR&&ACCS&&ACCS.cur===ACCERR.id){ACCERR=null;ACCOPEN=false;drawUse()}})})}
 function loadUseChart(){getJSON("usage-history.json").then(function(h){USEHIST=h||{};drawUseChart()})}
 // one series, one axis: 0–100% up, today's hours across; a reset shows as a drop. Hover: a crosshair and the value.
 function drawUseChart(){var el=document.getElementById("useChart");if(!el)return;var k=USETOP?"claude|"+USETOP.acct+"|session":"",pts=((USEHIST||{})[k]||[]).filter(function(p){return p[0]*1000>=Date.now()-864e5});
@@ -405,8 +490,13 @@ function drawUseChart(){var el=document.getElementById("useChart");if(!el)return
   ["click","auxclick"].forEach(function(ev){document.addEventListener(ev,function(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a||!last||(ev==="auxclick"&&e.button!==1))return;
     var h=a.getAttribute("href");if(unseenList().some(function(u){return u.l.href===h||BoardKinds.link(u.l.href)===h})){BoardOpened.mark([h]);setTimeout(function(){render(last)},0)}},true)})})();
 (function(){var b=document.getElementById("use"),p=document.getElementById("usepop");
-  function shut(){p.hidden=true;b.setAttribute("aria-expanded","false")}
-  b.addEventListener("click",function(e){e.stopPropagation();p.hidden=!p.hidden;b.setAttribute("aria-expanded",String(!p.hidden));if(!p.hidden)loadUseChart()});
+  function shut(){p.hidden=true;b.setAttribute("aria-expanded","false");if(ACCOPEN||ACCERR){ACCOPEN=false;ACCERR=null;drawUse()}}
+  b.addEventListener("click",function(e){e.stopPropagation();p.hidden=!p.hidden;b.setAttribute("aria-expanded",String(!p.hidden));if(!p.hidden){loadUseChart();loadAcc()}});
+  // the popover draws itself again on a pick: a click inside must not reach the page's 「click outside closes」
+  p.addEventListener("click",function(e){var t=e.target.closest("[data-acc],[data-acc-open],[data-acc-close]");e.stopPropagation();if(!t)return;
+    if(t.hasAttribute("data-acc-open")){ACCOPEN=true;ACCERR=null;drawUse();var r=p.querySelector('.arow[aria-checked="true"]')||p.querySelector(".arow");if(r)r.focus();return}
+    if(t.hasAttribute("data-acc-close")){ACCOPEN=false;ACCERR=null;drawUse();var o=p.querySelector("[data-acc-open]");if(o)o.focus();return}
+    var id=t.getAttribute("data-acc");if(ACCS&&id===ACCS.cur&&!ACCERR)return;accPick(id)});
   document.addEventListener("click",function(e){if(!p.hidden&&!p.contains(e.target))shut()});
   document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!p.hidden){shut();b.focus()}})})();
 BoardSound.mount(document.getElementById("snd"),document.getElementById("sndpop"));
@@ -509,7 +599,7 @@ function load(){if(dragNo!==null)return;Promise.all([getJSON("live.json"),getJSO
 function officeDraw(){var ob=document.getElementById("obox"),w=null;try{w=ob.src&&ob.contentWindow}catch(e){}if(!w||!w.boardLoad)return null;var p=w.boardLoad();return VIEW==="office"?p:null}
 var SND=Promise.resolve();
 function soundAfter(p,d){var t=Promise.race([Promise.resolve(p).catch(function(){}),new Promise(function(r){setTimeout(r,1500)})]);SND=SND.then(function(){return t}).then(function(){BoardSound.check(d)}).catch(function(){})}
-showView();load();setInterval(load,30000);
+showView();load();setInterval(load,30000);loadAcc();setInterval(function(){if(!document.hidden)loadAcc()},60000);
 // changes reach the board within a second through the server's event line; the 30 s reload stays as a fallback
 try{new EventSource("events").onmessage=function(){load()}}catch(e){}
 </script>
