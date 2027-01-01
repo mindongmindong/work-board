@@ -525,7 +525,7 @@ function sessInfo(no){var sid=no.slice(2),d=SESS[sid],L=window.LIVE||{},R=L.room
   R.forEach(function(r){(r.sessions||[]).forEach(function(s){if(s.sid===sid)hit={r:r,s:s}})});
   var top=hit?R.filter(function(x){return x.id===hit.r.top})[0]||hit.r:null,ok=d?d.ok!==false&&d.listed!==false:!!hit,can=d&&d.ok?!!d.can:!!(hit&&hit.s.term);
   // the same name as the 2D desk and the 3D tag (BoardSessTitle, kinds.js): live.json's title first, the server's second
-  return {sid:sid,listed:ok,loaded:!!d,read:!!(d&&d.read),readWhy:(d&&d.readWhy)||"",onlyTools:!!(d&&d.onlyTools),msgs:(d&&d.msgs)||[],title:BoardSessTitle(hit&&hit.s.title?hit.s:{title:d&&d.title})||"세션",
+  return {sid:sid,listed:ok,loaded:!!d,read:!!(d&&d.read),readWhy:(d&&d.readWhy)||"",noWords:!!(d&&d.noWords),msgs:(d&&d.msgs)||[],title:BoardSessTitle(hit&&hit.s.title?hit.s:{title:d&&d.title})||"세션",
     state:(d&&d.state)||(hit&&hit.s.state)||"",room:(d&&d.room)||roomLab(hit&&hit.r),igloo:(d&&d.igloo)||roomLab(top),mgr:!!(hit&&hit.s.who==="manager"),
     can:ok&&can,why:!ok?(d&&d.why)||"지금 목록에 없는 세션입니다":can?"":(d&&d.why)||"Orca 창이 없는 세션이라 보낼 수 없습니다"}}
 function sessPeng(I){var K=window.BoardKinds,st=K&&K.lookStem&&I.room?K.lookStem(I.room):"";return st?K.artBase()+st+"-work.png":"art/penguin/p1-work.png"}
@@ -536,7 +536,7 @@ function sessWord(I){return SSW[I.state]||"쉬는 중"}
 function sessHtml(I){var ids=BoardSessIds(I.msgs,I.sid),list=I.msgs.map(function(m,i){return {r:m.r,t:m.t,at:m.at,id:ids[i]}}),h="",prev="";
   SPEND.forEach(function(p){if(p.sid===I.sid)list.push({r:"u",t:p.t,at:p.at,id:p.cid,p:p})});
   var gone=!I.listed&&I.loaded?'<div class="chat-empty sgone" role="note">'+e(I.why)+"</div>":I.loaded&&I.readWhy?'<div class="chat-empty sgone" role="note">'+e(I.readWhy)+"</div>":"";
-  if(!list.length)return sessAns()+'<div class="chat-empty">'+(!I.listed?e(I.why):!I.loaded?"이 세션의 대화를 불러오는 중입니다.":!I.read?e(I.readWhy||"이 세션의 대화 기록을 찾지 못했습니다."):I.onlyTools?"이 세션의 최근 기록 100개는 모두 도구 실행이라 보일 말이 없습니다. 그 앞의 말은 Orca 에서 보세요.":"이 세션에서 주고받은 말이 아직 없습니다.")+(I.can?"<br>아래에 쓰면 이 세션의 Orca 창으로 갑니다.":"")+"</div>";
+  if(!list.length)return sessAns()+'<div class="chat-empty">'+(!I.listed?e(I.why):!I.loaded?"이 세션의 대화를 불러오는 중입니다.":!I.read?e(I.readWhy||"이 세션의 대화 기록을 찾지 못했습니다."):I.noWords?"최근 기록에 보일 말이 없습니다.":"이 세션에서 주고받은 말이 아직 없습니다.")+(I.can?"<br>아래에 쓰면 이 세션의 Orca 창으로 갑니다.":"")+"</div>";
   list.forEach(function(x){var at=x.at||"",tm=at?'<time>'+e(hhmm(at))+'</time>':"",lab=at?" "+hhmm(at):"";
     if(at&&(!prev||day(prev)!==day(at)))h+='<div class="chat-day" role="separator">'+e(dayName(at))+"</div>";if(at)prev=at;
     if(x.r==="u"){var p=x.p,stt=!p?"":p.state==="sending"?'<div class="st">보내는 중</div>':p.state==="failed"?'<div class="st bad">'+(p.unknown?"갔는지 확인하지 못했습니다":"보내지 못했습니다")+'<button type="button" class="cb ghost sm" data-sretry="'+e(p.cid)+'">다시 보내기</button></div>':'<div class="st">'+(sessLate(p)?"보냄 · 기록에 아직 없음":"보냄")+"</div>",
@@ -556,7 +556,7 @@ function sessAns(){return PEND.filter(function(p){return p.from===CONV&&p.answer
 function sessLate(p){return p.state==="sent"&&Date.now()-p.sent>60000}
 var sessN={};
 function drawSess(force){var I=sessInfo(CONV),z=I.msgs[I.msgs.length-1],mine=SPEND.filter(function(p){return p.sid===I.sid}),
-    sig="S"+CONV+"|"+[I.msgs.length,z?z.at+z.t.length:"",BoardSessIds(I.msgs,I.sid).join(","),I.readWhy,I.onlyTools,I.state,I.listed,I.read,I.loaded,I.title,mine.map(function(p){return p.cid+p.state+(sessLate(p)?"L":"")}).join(","),PEND.filter(function(p){return p.from===CONV}).map(function(p){return p.cid+p.state}).join(","),JSON.stringify(EXP)].join("/");
+    sig="S"+CONV+"|"+[I.msgs.length,z?z.at+z.t.length:"",BoardSessIds(I.msgs,I.sid).join(","),I.readWhy,I.noWords,I.state,I.listed,I.read,I.loaded,I.title,mine.map(function(p){return p.cid+p.state+(sessLate(p)?"L":"")}).join(","),PEND.filter(function(p){return p.from===CONV}).map(function(p){return p.cid+p.state}).join(","),JSON.stringify(EXP)].join("/");
   if(sig===lastSig&&!force)return;var same=lastSig.split("|")[0]===sig.split("|")[0],n=I.msgs.length+mine.length,grew=same&&n>(sessN[CONV]||0);lastSig=sig;sessN[CONV]=n;
   var stick=nearBottom(),top=LOG.scrollTop;LOG.innerHTML=sessHtml(I);fitHv(LOG);
   [].forEach.call(LOG.querySelectorAll(".msg.me .fold"),function(b){var t=b.previousElementSibling;b.hidden=!(EXP[b.dataset.fold]||t.scrollHeight>t.clientHeight+2)});
@@ -586,13 +586,11 @@ function sessPoll(){if(DEMO||document.hidden||!OPEN||MODE!=="conv"||!isSess(CONV
   getLive("session-talk?id="+encodeURIComponent(sid)).then(function(j){var again=SPOLL===2;SPOLL=0;
     if(j){var old=SESS[sid],fresh=!!j.read;if(!j.title&&old&&old.title)j.title=old.title;
       // a read that failed keeps the talk the room showed; the reason shows under it (readWhy)
-      if(!j.read&&j.listed!==false&&old&&old.read){j.msgs=old.msgs;j.onlyTools=old.onlyTools;j.read=true}
+      if(!j.read&&j.listed!==false&&old&&old.read){j.msgs=old.msgs;j.noWords=old.noWords;j.read=true}
       SESS[sid]=j;
-      // a sent line leaves once the session's own record shows it after the record it went on (BoardSessSettle); one
-      // sent before any record was read takes this one as its record; unmatched it stays, marked late
-      if(fresh){var mine=SPEND.filter(function(p){return p.sid===sid&&(p.state==="sent"||p.state==="sending")});
-        mine.forEach(function(p){if(!p.base)p.base=(j.msgs||[]).slice()});
-        var shown=BoardSessSettle(j.msgs,mine.filter(function(p){return p.state==="sent"}));
+      // a sent line leaves once the session's own record shows it after the record it went on (BoardSessSettle);
+      // unmatched it stays, marked late
+      if(fresh){var shown=BoardSessSettle(j.msgs,SPEND.filter(function(p){return p.sid===sid}));
         SPEND=SPEND.filter(function(p){return shown.indexOf(p.cid)<0})}
       if(CONV===no){drawSess();drawHead(drawList());canSend()}}
     if(again)sessPoll()})}

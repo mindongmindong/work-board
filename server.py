@@ -2587,7 +2587,7 @@ def human_part(p):
 def session_read(oid):
     """(messages oldest first, "", entries read) of what the session said, as its room draws them ({r, t, at}; Orca gives
     an entry no time); (None, why, 0) when Orca cannot tell. Orca gives the last SESS_READ_N entries at most and no way
-    further back, so a session busy with tools for that long shows no words (the room says so: onlyTools). Tools, errors and what no person typed stay out. One read of a session at a
+    further back, so a session busy with tools for that long shows no words (the room says so: noWords). Tools, errors and what no person typed stay out. One read of a session at a
     time: a room asking while Orca is still on it waits for that read and gets its answer."""
     with LOCK:
         if len(SESS_READS) > 50:
@@ -2662,7 +2662,7 @@ def session_talk(oid):
            "can": can, "why": "" if can else "Orca 창이 없는 세션이라 보낼 수 없습니다", "msgs": [], "read": False}
     msgs, why, n = session_read(oid)
     if msgs is not None:
-        out["msgs"], out["read"], out["onlyTools"] = msgs, True, not msgs and n > 0
+        out["msgs"], out["read"], out["noWords"] = msgs, True, not msgs and n > 0
     else:
         # the room says why where its talk would be, under the talk it showed; the box stays as it was (words being
         # written keep their place): sending asks Orca itself and says when it did not go

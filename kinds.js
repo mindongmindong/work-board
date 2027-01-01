@@ -225,8 +225,7 @@ window.BoardSessIds=function(msgs,sid){var p="s"+String(sid||"").slice(0,8),seen
     var k=p+"-"+h.toString(36);seen[k]=(seen[k]||0)+1;return k+"-"+seen[k]})};
 /* which sent lines of a session room the session's record now shows (chat.js sessPoll), so they leave the room's own
    list. A line Orca read has no time, so a sent 「네」 would match an old 「네」 (review 222 #1): each sent line keeps the
-   record as it was when it went (base) and is matched only with the lines that came after it, in the order they were
-   sent, one record line each. A line's name (BoardSessIds) cannot tell this: its number moves when old lines leave. */
+   record as it was when it went (base) and is matched only with the lines that came after it, one record line each. A line's name (BoardSessIds) cannot tell this: its number moves when old lines leave. */
 window.BoardSessSeen=function(m,p){var n=function(s){return String(s||"").replace(/\s+/g," ").trim()};
   if(m.r!=="u"||(m.at&&Date.parse(m.at)<p.sent-120000))return false;var a=n(m.t),b=n(p.t);
   // the record writes the person's words as Claude Code got them: spaces may differ, a picture path may turn into [Image #N]
@@ -237,10 +236,14 @@ window.BoardSessSeen=function(m,p){var n=function(s){return String(s||"").replac
 window.BoardSessAfter=function(base,msgs){var b=base||[];
   for(var d=0;d<b.length;d++){var n=b.length-d,ok=n<=msgs.length;for(var i=0;i<n&&ok;i++)ok=b[d+i].r===msgs[i].r&&b[d+i].t===msgs[i].t;if(ok)return n}
   return 0};
-// pend: the room's sent lines in the order they went, each {cid, t, pics, sent, base}; the cids the record shows now.
-// A line after a matched one went later, so its base moves up to that record line (kept on the line for the next read).
-window.BoardSessSettle=function(msgs,pend){var shown=[],floor=0;msgs=msgs||[];
-  (pend||[]).forEach(function(p){var from=BoardSessAfter(p.base,msgs);
-    if(from<floor){p.base=msgs.slice(0,floor);from=floor}
-    for(var k=from;k<msgs.length;k++)if(BoardSessSeen(msgs[k],p)){shown.push(p.cid);floor=k+1;return}});
+// pend: the room's own lines in the order they went, each {cid, t, pics, sent, state, base}; the cids the record shows
+// now, each record line taken once (two lines may be written the other way round). A line still going (보내는 중) waits.
+// One that went before any record was read (base null) is looked for from the end of the first record it meets; every
+// sent line not found takes this record as its base, so the next read looks only at what comes after it.
+window.BoardSessSettle=function(msgs,pend){var shown=[],taken={};msgs=msgs||[];
+  var seen=function(k,p){return !taken[k]&&BoardSessSeen(msgs[k],p)&&(taken[k]=true)};
+  (pend||[]).forEach(function(p){if(p.state!=="sent")return;var k;
+    if(!p.base){for(k=msgs.length-1;k>=0;k--)if(seen(k,p))return shown.push(p.cid)}
+    else for(k=BoardSessAfter(p.base,msgs);k<msgs.length;k++)if(seen(k,p))return shown.push(p.cid);
+    p.base=msgs.slice()});
   return shown};

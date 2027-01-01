@@ -1574,11 +1574,11 @@ class Terminal(New):
         # a session gone from the list: its past talk, nothing to send
         d = json.loads(self.ask("/session-talk?id=" + gone)[1])
         self.assertEqual((d["listed"], d["can"], [m["t"] for m in d["msgs"]]), (False, False, ["끝난 세션의 말"]))
-        # the last hundred entries all tools: no words, and the room is told so (not 「주고받은 말이 아직 없습니다」)
+        # the last hundred entries all tools: no words, and the room says the recent record has none (not 「주고받은 말이 아직 없습니다」)
         self.orca(reads={oid: [{"kind": "tool", "name": "Bash", "state": "completed"}] * 100})
         time.sleep(2.1)  # a read younger than two seconds answers again
         d = json.loads(self.ask("/session-talk?id=" + oid)[1])
-        self.assertEqual((d["read"], d["msgs"], d["onlyTools"]), (True, [], True), d)
+        self.assertEqual((d["read"], d["msgs"], d["noWords"]), (True, [], True), d)
         # Orca refuses: the room says why where its talk would be, not 「기록을 찾지 못했습니다」
         self.orca(reads={})
         time.sleep(2.1)
@@ -1644,8 +1644,8 @@ class Terminal(New):
         # each step: the record read now; prints the cids still waiting after it (the room's own list, in order)
         code = ("global.window=global;global.location={href:'http://127.0.0.1:1/',origin:'http://127.0.0.1:1'};global.document={addEventListener(){},querySelectorAll(){return []},hidden:true};"
                 "const fs=require('fs');require('vm').runInThisContext(fs.readFileSync(process.argv[1],'utf8'));setTimeout(()=>process.exit(),50);"
-                "const cases=JSON.parse(process.argv[2]);console.log(JSON.stringify(cases.map(c=>{let pend=c.pend.map(p=>Object.assign({sent:Date.now(),base:c.base},p));"
-                "return c.reads.map(r=>{const shown=BoardSessSettle(r,pend);pend=pend.filter(p=>shown.indexOf(p.cid)<0);return pend.map(p=>p.cid)})})))")
+                "const cases=JSON.parse(process.argv[2]);console.log(JSON.stringify(cases.map(c=>{let pend=c.pend.map(p=>Object.assign({sent:Date.now(),base:c.base,state:'sent'},p));"
+                "return c.reads.map((r,i)=>{if(c.states)pend.forEach(p=>p.state=c.states[i]);const shown=BoardSessSettle(r,pend);pend=pend.filter(p=>shown.indexOf(p.cid)<0);return pend.map(p=>p.cid)})})))")
         u, a = (lambda t: {"r": "u", "t": t, "at": ""}), (lambda t: {"r": "a", "t": t, "at": ""})
         rec = [u("네"), a("좋아요")]
         old30 = [a("말 %d" % i) for i in range(29)] + [u("네")]
@@ -1659,11 +1659,20 @@ class Terminal(New):
              "reads": [[u("[Image #1]"), a("봤습니다")], [u("[Image #1]"), a("봤습니다"), u("[Image #1]")]]},
             # the window of the last 30 moved on (the oldest left) with no new line; then the line comes
             {"base": old30, "pend": [{"cid": "p1", "t": "네"}], "reads": [old30[2:], old30[3:] + [u("네")]]},
+            # sent before any record was read (the read failed): the first record has it, counted from its end
+            {"base": None, "pend": [{"cid": "p1", "t": "표를 고쳐 주세요"}], "reads": [rec + [u("표를 고쳐 주세요")]]},
+            # sent before any record was read: while it is still going (보내는 중) it keeps no base, so the record that
+            # already has it is not taken for its base (it would never leave, marked 「기록에 아직 없음」)
+            {"base": None, "states": ["sending", "sent"], "pend": [{"cid": "p1", "t": "표를 고쳐 주세요"}], "reads": [rec + [u("표를 고쳐 주세요")]] * 2},
+            # sent before any record was read, and the first record does not have it: that record is its base
+            {"base": None, "pend": [{"cid": "p1", "t": "표를 고쳐 주세요"}], "reads": [rec, rec, rec + [u("표를 고쳐 주세요")]]},
+            # two lines written the other way round: both found, each record line taken once
+            {"base": rec, "pend": [{"cid": "p1", "t": "가나다"}, {"cid": "p2", "t": "라마바"}], "reads": [rec + [u("라마바"), u("가나다")]]},
         ]
         out = subprocess.run([node, "-e", code, os.path.join(SRC, "kinds.js"), json.dumps(cases, ensure_ascii=False)], capture_output=True, text=True)
         got = json.loads(out.stdout or "null")
         self.assertIsNotNone(got, out.stderr)
-        self.assertEqual(got, [[["p1"], []], [["p2"], ["p2"], []], [["p1"], []], [["p1"], []]])
+        self.assertEqual(got, [[["p1"], []], [["p2"], ["p2"], []], [["p1"], []], [["p1"], []], [[]], [["p1"], []], [["p1"], ["p1"], []], [[]]])
 
     def test_session_window_named_in_the_list_must_be_the_one_checked(self):
         """Review 218 (second) #1: a window the list names for a session (an older list) that is not the window Orca shows
