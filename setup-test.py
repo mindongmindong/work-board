@@ -1164,6 +1164,38 @@ class Terminal(New):
                 self.assertTrue(js("JSON.stringify(BoardOffice.igRooms().some(function(r){return r.id==='Y'}))"), "관리 세션이 일하는 방이 빈방으로 보임")
                 self.assertFalse(js("JSON.stringify(document.getElementById('todo').hidden)"), "한 사무실인데 「확인할 것」 판이 없음")
 
+    def test_office_3d_stage_follows_config(self):
+        """Card 225: config "stage": false leaves the 3D room's dancer and the island's moving lights out, their pictures not
+        even fetched, from the first drawing on; without it both are there as before."""
+        ab = shutil.which("agent-browser", path="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
+        if not ab:
+            self.skipTest("agent-browser 없음")
+        look = ("JSON.stringify(window.Office3DIn&&Office3DIn.on()&&Office3DIn.time()?{got:performance.getEntriesByType('resource').map(function(r){return r.name})"
+                ".filter(function(n){return /\\/(star|isle)-/.test(n)}).map(function(n){return n.split('/').pop().split('-')[0]}),"
+                "drawn:[].map.call(document.querySelectorAll('.o3st,.o3lt'),function(x){return x.className.split(' ')[0]})}:null)")
+        for on, want in (({"stage": False}, []), ({}, ["isle", "star"])):
+            self.start_again(on) if getattr(self, "srv", None) else self.start(on)
+            sess = f"wbst-{self.port}-{len(want)}"
+            run = lambda *a: subprocess.run([ab, "--session", sess, *a], capture_output=True, text=True, timeout=60).stdout.strip()
+            self.addCleanup(run, "close")
+            run("set", "viewport", "1440", "900")
+            page = f"http://127.0.0.1:{self.port}/office.html"
+            run("open", page)
+            run("eval", "localStorage.setItem('officeDim','3d');1")
+            run("open", page)
+            seen = None
+            for _ in range(30):
+                time.sleep(0.5)
+                seen = json.loads(json.loads(run("eval", look) or "null") or "null")
+                if seen and (sorted(set(seen["got"])) == want if want else True) and (len(seen["drawn"]) == 2 if want else True):
+                    break
+            if not want:
+                time.sleep(2)  # the room is up: give a dancer or the lights time to show if they were going to
+                seen = json.loads(json.loads(run("eval", look) or "null") or "null")
+            self.assertIsNotNone(seen, "3D 가 안 열림")
+            self.assertEqual((sorted(set(seen["got"])), sorted(seen["drawn"])), (want, ["o3lt", "o3st"] if want else []), json.dumps(on))
+            run("close")
+
     def test_board_asks_only_under_their_heading(self):
         node = shutil.which("node", path="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
         if not node:

@@ -738,6 +738,9 @@ function drawTodo(){var el=$("todo");el.hidden=village();if(el.hidden){if(el.dat
 function igOuts(){return outs().filter(function(o){return inIg(o.no)})}
 // the 서류함 is kept unless config.json says "cabinet": false (a board that does not want it, README)
 function cabinetOn(){return !(LV&&LV.cabinet===false)}
+// the 3D room's dancer and island lights are kept unless config.json says "stage": false; not before live.json is in,
+// so neither shows for a moment and goes
+function stageOn(){return !!LV&&LV.stage!==false}
 // one office (config "village": false): no igloo village; every seat, card and room is in the lead's igloo, always open,
 // as the board was before the village (the 2D and the 3D view both); the default is the village
 function village(){return !(LV&&LV.village===false)}
@@ -994,7 +997,7 @@ else{setInterval(load,30000);load();window.boardLoad=load;if(parent===window||!/
 // for the 3D view (3d/office3d.js): the same data and the same ways to open a talk
 window.BoardOffice={sessionOf:sessionOf,selKey:function(){return SELNO},ready:function(){return !!D},desks:desks,seats:seats,seatLive:seatLive,memberOf:memberOf,clean:clean,rooms:rooms,homeRooms:function(){return homeRooms()},igRooms:igRooms,igMgr:function(){return igMgr(igOpenKey())},igOpen:igOpenKey,inIg:inIg,igloos:function(){return IGLIST},isles:function(){return ISLIST},igEnter:igEnter,igLeave:igLeave,
   igFocus:function(){if(!IGLATER||!OC)return;IGLATER=0;var e=OPENIG?igEl(OPENIG):null,box=e&&e.querySelector(".igin");if(box)OC.show(box,false);else if(rooms().length)OC.fit(true,false)},onFor:onFor,homeProject:homeProject,roomLabel:roomLabel,mine:mine,pages:dpages,outs:outs,READ:READ,
-  helpers:function(){return helpers()},machines:function(){return machines()},live:function(){return LV||{}},lead:function(){return LEADS},leadSel:leadSel,bossOn:bossOn,cabOn:cabOn,cabinetOn:cabinetOn,away:away,openPanel:openPanel,
+  helpers:function(){return helpers()},machines:function(){return machines()},live:function(){return LV||{}},lead:function(){return LEADS},leadSel:leadSel,bossOn:bossOn,cabOn:cabOn,cabinetOn:cabinetOn,stageOn:stageOn,away:away,openPanel:openPanel,
   // the seat of one person as the 2D office draws it: the 3D hover card is made of its words and buttons
   seatHtml:function(t,x){var z={lead:"leadzone",boss:"entry",cab:"cabzone"}[t],mg=t==="lead"&&igMgr(igOpenKey());if(mg)return mgrSeat(mg);return z?($(z)._h||"")+(t==="lead"?kids(helpers(),ART&&ART.lead):""):x.room?roomCard(x.room):x.jobs?workerSeat(x):cardSeat(x.one)},
   // what someone is doing now, in the words of the 2D card (its own title when there is nothing to say yet)

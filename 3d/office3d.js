@@ -452,16 +452,16 @@ function clock(){var t=hour(),big=S*(window.devicePixelRatio||1)>80?"@2x":"",cv=
   Object.keys(IMG).forEach(function(k){if(k!=="front"&&/@2x$/.test(k)!==!!big&&!/@2x$/.test(k)===!!big)IMG[k].old=1});for(var id in P){P[id].last="";img(P[id].look)}
   if(big)Object.keys(IMG).forEach(function(k){if(IMG[k].old&&k!=="front")setTimeout(function(){if(TIER===big)delete IMG[k]},5000)})}
 
-// the island's lights: fetched whole, so the loop never asks again; still while out of sight, and not at all with reduced motion
+// the island's lights (none with config "stage": false): fetched whole, so the loop never asks again; still while out of sight, and not at all with reduced motion
 var SHINE=null,SHINES={};
-function isle(){var t=TIME;if(SHINE&&SHINE.dataset.time!==t){SHINE.pause();SHINE.remove();SHINE=null}if(!ON||!J||!t||RM.matches){if(SHINE)SHINE.pause();return}if(SHINE){glow();return}
-  (SHINES[t]||(SHINES[t]=fetch(ART+"isle-"+t+".mp4").then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return URL.createObjectURL(b)}))).then(function(u){if(TIME!==t||SHINE||!ON)return;var v=SHINE=el("video","o3lt",BASE);area(v,ISLE);v.dataset.time=t;v.muted=v.loop=v.playsInline=true;v.setAttribute("aria-hidden","true");v.addEventListener("playing",function(){v.classList.add("on")});v.src=u;glow()},function(){delete SHINES[t]})}
+function isle(){var t=TIME,st=O.stageOn();if(SHINE&&(SHINE.dataset.time!==t||!st)){SHINE.pause();SHINE.remove();SHINE=null}if(!ON||!J||!t||!st||RM.matches){if(SHINE)SHINE.pause();star();return}if(SHINE){glow();return}
+  (SHINES[t]||(SHINES[t]=fetch(ART+"isle-"+t+".mp4").then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return URL.createObjectURL(b)}))).then(function(u){if(TIME!==t||SHINE||!ON||!O.stageOn())return;var v=SHINE=el("video","o3lt",BASE);area(v,ISLE);v.dataset.time=t;v.muted=v.loop=v.playsInline=true;v.setAttribute("aria-hidden","true");v.addEventListener("playing",function(){v.classList.add("on")});v.src=u;glow()},function(){delete SHINES[t]})}
 function glow(){star();if(!SHINE)return;var on=ON&&INSIDE&&!document.hidden&&!RM.matches&&X+ISLE.x*S<VW&&X+(ISLE.x+ISLE.w)*S>0&&Y+ISLE.y*S<VH&&Y+(ISLE.y+ISLE.h)*S>0;if(!on)SHINE.pause();else if(SHINE.paused){var p=SHINE.play();if(p)p.catch(function(){})}}
-// the dancer on the stage (star-<day|night>.webp): a grid of STAR.n frames drawn through
+// the dancer on the stage (star-<day|night>.webp; none with config "stage": false): a grid of STAR.n frames drawn through
 // the plan's camera, feet at STAR.x, STAR.y (metres of the frame). No picture, no dancer. Still while out of sight; one
 // held frame with reduced motion
 var STAR={x:39.799,y:11.205,ax:2.068,ay:3.002,w:4.078,h:4.049,fw:568,fh:564,n:67,col:10,fps:20},STARS={},DANCE=null,STARF=0,START=0;
-function star(){if(!ON||!J||!TIME){STARF&&cancelAnimationFrame(STARF);STARF=0;return}var t=TIME==="night"?"night":"day",i=STARS[t];
+function star(){if(!ON||!J||!TIME||!O.stageOn()){STARF&&cancelAnimationFrame(STARF);STARF=0;if(DANCE&&!O.stageOn()){DANCE.remove();DANCE=null}return}var t=TIME==="night"?"night":"day",i=STARS[t];
   if(!i){i=STARS[t]=new Image();i.onload=function(){i.ok=true;star()};i.src=ART+"star-"+t+".webp"}if(!i.ok)return;
   if(!DANCE){DANCE=el("canvas","o3st",BASE);DANCE.width=STAR.fw;DANCE.height=STAR.fh;DANCE.setAttribute("aria-hidden","true");area(DANCE,{x:STAR.x-STAR.ax,y:STAR.y-STAR.ay,w:STAR.w,h:STAR.h})}
   if(DANCE.dataset.t!==t){DANCE.dataset.t=t;DANCE.f=-1}var x=X+(STAR.x-STAR.ax)*S,y=Y+(STAR.y-STAR.ay)*S,on=INSIDE&&!document.hidden&&x<VW&&x+STAR.w*S>0&&y<VH&&y+STAR.h*S>0;
@@ -606,7 +606,7 @@ function show(on){keep(KEY,on?"3d":"2d");turn(on)}
 function turn(on){var was=ON;ON=on;seg.querySelectorAll("button").forEach(function(b){b.setAttribute("aria-pressed",String((b.dataset.dim==="3d")===on))});CVW.classList.toggle("on3d",on);ROOT.hidden=!on;
   if(!on){glow();shut();over3();clearInterval(CLOCK);CLOCK=0;POP="";POPUP.hidden=true;CVW.classList.remove("o3out");if(was){O.repaint();O.igFocus()}return}if(!was)O.repaint();
   load().then(function(){if(!ON||!J)return;VW=VH=0;VK=null;size();clock();update();isle();if(!CLOCK)CLOCK=setInterval(tick,125)})}
-function update(){if(!ON||!J||!O.ready())return;if(TIME)clock();percent();igloo();FOLK=folk();
+function update(){if(!ON||!J||!O.ready())return;if(TIME){clock();isle()}percent();igloo();FOLK=folk();
   if(!P.boss){var b=person("boss","boss");b.st="rest";take(b,boss);var l=person("lead","lead");l.st=O.lead().on?"work":"rest";take(l,lead);clock();img("boss");img("lead")}
   lead3();settle();village()}
 addEventListener("message",function(e){if(e.origin===location.origin&&e.data&&e.data.board==="sel"){SEL=e.data.open===false?-1:typeof e.data.no==="string"&&/^s:/.test(e.data.no)?e.data.no:+e.data.no||0;if(ON&&J){label();ties()}}});

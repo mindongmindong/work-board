@@ -61,6 +61,8 @@ def load_config():
         "terminal": c.get("terminal") is True,
         # the office's 서류함 (2D seat, 3D crate, tag and sheets); false leaves it out and the 3D room shows the pictures painted without it
         "cabinet": c.get("cabinet", True) is not False,
+        # the 3D room's stage: the dancing penguin and the island's moving lights (isle-*.mp4); false leaves both out
+        "stage": c.get("stage", True) is not False,
         # the office as an igloo village (one igloo per top worktree); false keeps one office with everyone in it (2D and 3D)
         "village": c.get("village", True) is not False,
         "terminal_cwd": os.path.expanduser(c.get("terminal_cwd") or "~"),
@@ -876,7 +878,7 @@ def collect_git(rooms, prs, items):
 
 
 def collect():
-    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"], "terminal": CFG["terminal"], "cabinet": CFG["cabinet"], "village": CFG["village"], "sound_files": sound_files(), "music_files": music_files()}
+    live = {"workers": [], "prs": [], "pipes": [], "chats": [], "ok": True, "envs": CFG["envs"], "agents": CFG["agents"], "play": CFG["play"], "sound": CFG["sound"], "terminal": CFG["terminal"], "cabinet": CFG["cabinet"], "stage": CFG["stage"], "village": CFG["village"], "sound_files": sound_files(), "music_files": music_files()}
     if CFG["usage"]:
         live["usage"] = usage()
     if not PLAIN:

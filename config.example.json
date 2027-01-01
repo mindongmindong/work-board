@@ -8,6 +8,7 @@
  "sound": true,
  "terminal": false,
  "cabinet": true,
+ "stage": true,
  "village": true,
  "terminal_cwd": "",
  "project": "~/work/my-project",
