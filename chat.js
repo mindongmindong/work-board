@@ -525,24 +525,27 @@ function sessInfo(no){var sid=no.slice(2),d=SESS[sid],L=window.LIVE||{},R=L.room
   R.forEach(function(r){(r.sessions||[]).forEach(function(s){if(s.sid===sid)hit={r:r,s:s}})});
   var top=hit?R.filter(function(x){return x.id===hit.r.top})[0]||hit.r:null,ok=d?d.ok!==false&&d.listed!==false:!!hit,can=d&&d.ok?!!d.can:!!(hit&&hit.s.term);
   // the same name as the 2D desk and the 3D tag (BoardSessTitle, kinds.js): live.json's title first, the server's second
-  return {sid:sid,listed:ok,loaded:!!d,read:!!(d&&d.read),msgs:(d&&d.msgs)||[],title:BoardSessTitle(hit&&hit.s.title?hit.s:{title:d&&d.title})||"세션",
+  return {sid:sid,listed:ok,loaded:!!d,read:!!(d&&d.read),readWhy:(d&&d.readWhy)||"",msgs:(d&&d.msgs)||[],title:BoardSessTitle(hit&&hit.s.title?hit.s:{title:d&&d.title})||"세션",
     state:(d&&d.state)||(hit&&hit.s.state)||"",room:(d&&d.room)||roomLab(hit&&hit.r),igloo:(d&&d.igloo)||roomLab(top),mgr:!!(hit&&hit.s.who==="manager"),
     can:ok&&can,why:!ok?(d&&d.why)||"지금 목록에 없는 세션입니다":can?"":(d&&d.why)||"Orca 창이 없는 세션이라 보낼 수 없습니다"}}
 function sessPeng(I){var K=window.BoardKinds,st=K&&K.lookStem&&I.room?K.lookStem(I.room):"";return st?K.artBase()+st+"-work.png":"art/penguin/p1-work.png"}
 function sessAv(I){return '<span class="av pg" aria-hidden="true" style="background-image:url('+e(sessPeng(I))+')"></span>'}
 function sessWord(I){return SSW[I.state]||"쉬는 중"}
 function norm(s){return String(s||"").replace(/\s+/g," ").trim()}
-function sessHtml(I){var list=I.msgs.map(function(m){return {r:m.r,t:m.t,at:m.at,id:"s"+I.sid.slice(0,8)+(m.at||"")+m.r}}),h="",prev=null;
+// a line Orca read has no time (orca agent read): it shows none, and no day line; its name (BoardSessIds) keeps 더 보기 on
+// that one line while lines come and go around it
+function sessHtml(I){var ids=BoardSessIds(I.msgs,I.sid),list=I.msgs.map(function(m,i){return {r:m.r,t:m.t,at:m.at,id:ids[i]}}),h="",prev="";
   SPEND.forEach(function(p){if(p.sid===I.sid)list.push({r:"u",t:p.t,at:p.at,id:p.cid,p:p})});
-  var gone=!I.listed&&I.loaded?'<div class="chat-empty sgone" role="note">'+e(I.why)+"</div>":"";
-  if(!list.length)return sessAns()+'<div class="chat-empty">'+(!I.listed?e(I.why):!I.loaded?"이 세션의 대화를 불러오는 중입니다.":!I.read?"이 세션의 대화 기록을 찾지 못했습니다.":"이 세션에서 주고받은 말이 아직 없습니다.")+(I.can?"<br>아래에 쓰면 이 세션의 Orca 창으로 갑니다.":"")+"</div>";
-  list.forEach(function(x){var at=x.at||localIso();if(!prev||day(prev.at||at)!==day(at))h+='<div class="chat-day" role="separator">'+e(dayName(at))+"</div>";prev={at:at};
+  var gone=!I.listed&&I.loaded?'<div class="chat-empty sgone" role="note">'+e(I.why)+"</div>":I.loaded&&!I.read&&I.readWhy?'<div class="chat-empty sgone" role="note">'+e(I.readWhy)+"</div>":"";
+  if(!list.length)return sessAns()+'<div class="chat-empty">'+(!I.listed?e(I.why):!I.loaded?"이 세션의 대화를 불러오는 중입니다.":!I.read?e(I.readWhy||"이 세션의 대화 기록을 찾지 못했습니다."):"이 세션에서 주고받은 말이 아직 없습니다.")+(I.can?"<br>아래에 쓰면 이 세션의 Orca 창으로 갑니다.":"")+"</div>";
+  list.forEach(function(x){var at=x.at||"",tm=at?'<time>'+e(hhmm(at))+'</time>':"",lab=at?" "+hhmm(at):"";
+    if(at&&(!prev||day(prev)!==day(at)))h+='<div class="chat-day" role="separator">'+e(dayName(at))+"</div>";if(at)prev=at;
     if(x.r==="u"){var p=x.p,stt=!p?"":p.state==="sending"?'<div class="st">보내는 중</div>':p.state==="failed"?'<div class="st bad">'+(p.unknown?"갔는지 확인하지 못했습니다":"보내지 못했습니다")+'<button type="button" class="cb ghost sm" data-sretry="'+e(p.cid)+'">다시 보내기</button></div>':'<div class="st">'+(sessLate(p)?"보냄 · 기록에 아직 없음":"보냄")+"</div>",
         pics=p&&p.prev&&p.prev.length?'<div class="pics">'+p.prev.map(function(u,i){return '<img src="'+e(u)+'" alt="보낸 그림 '+(i+1)+'">'}).join("")+"</div>":"";
-      h+='<div class="grp me"><div class="src">'+avatar("me")+'<span class="sr">나</span><time>'+e(hhmm(at))+'</time></div><div class="msg me msgf'+(p&&p.state==="sending"?" sending":p&&p.state==="failed"?" failed":"")+'" tabindex="-1" data-id="'+e(x.id)+'" aria-label="'+e("세션에 간 말 "+hhmm(at))+'">'+
+      h+='<div class="grp me"><div class="src">'+avatar("me")+'<span class="sr">나</span>'+tm+'</div><div class="msg me msgf'+(p&&p.state==="sending"?" sending":p&&p.state==="failed"?" failed":"")+'" tabindex="-1" data-id="'+e(x.id)+'" aria-label="'+e("세션에 간 말"+lab)+'">'+
         (x.t?'<div class="bub"><div class="bt'+(EXP[x.id]?"":" clip")+'">'+e(x.t)+'</div><button type="button" class="fold msgf" tabindex="-1" data-fold="'+e(x.id)+'" aria-expanded="'+!!EXP[x.id]+'" hidden>'+(EXP[x.id]?"접기":"더 보기")+"</button></div>":"")+pics+stt+"</div></div>";return}
     var html=md(x.t);
-    h+='<div class="grp"><div class="src">'+sessAv(I)+'<span class="who" title="'+e(I.title)+'">'+e(I.title)+'</span><time>'+e(hhmm(at))+'</time></div><div class="msg lead msgf" tabindex="-1" data-id="'+e(x.id)+'" aria-label="'+e(I.title+" 말 "+hhmm(at))+'"><div class="md">'+html+"</div>"+hvLinks(html)+"</div></div>"});
+    h+='<div class="grp"><div class="src">'+sessAv(I)+'<span class="who" title="'+e(I.title)+'">'+e(I.title)+'</span>'+tm+'</div><div class="msg lead msgf" tabindex="-1" data-id="'+e(x.id)+'" aria-label="'+e(I.title+" 말"+lab)+'"><div class="md">'+html+"</div>"+hvLinks(html)+"</div></div>"});
   if(I.state==="working")h+='<div class="grp"><div class="src">'+sessAv(I)+'<span class="who">'+e(I.title)+'</span></div><div class="shim" role="status">일하는 중</div></div>';
   return h+sessAns()+gone}
 // an answer written in this session's room goes to the 팀장 (sendNow): while it goes, and when it did not, the room says

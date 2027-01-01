@@ -216,3 +216,10 @@ window.BoardTodo=function(items){var K=BoardKinds,all=items||[],first=BoardFirst
     .sort(function(a,b){return (b.ask-a.ask)||(a.past-b.past)||(b.hold-a.hold)||(a.ask?first(a.it,b.it):a.at<b.at?1:a.at>b.at?-1:b.it.no-a.it.no)})};
 /* (user 12-31) the name of an Orca session's penguin: the same words on the 2D desk, the 3D tag and the chat room head */
 window.BoardSessTitle=function(s){return String(s&&s.title||"").replace(/\*\*/g,"").replace(/\bctx_[0-9a-f]+\b/g,"").replace(/\b(task|feat|fix)\/[\w.\-\/]+/g,"").replace(/\([0-9a-f]{7,40}\)/g,"").replace(/\b[0-9a-f]{7,40}\b/g,"").replace(/\(\s*[,·]?\s*\)/g,"").replace(/[ \t]{2,}/g," ").trim()};
+/* a name for each line of a session room (chat.js sessHtml; 더 보기 opens the line of that name). A line with a time is
+   named by it; a line Orca read has none (orca agent read), so it is named by its words and, among lines of the same
+   words, by its number: a line keeps its name while the room's last 30 lines move on, where a place number would pass
+   to the next line */
+window.BoardSessIds=function(msgs,sid){var p="s"+String(sid||"").slice(0,8),seen={};
+  return (msgs||[]).map(function(m){if(m.at)return p+m.at+m.r;var t=m.r+"\n"+(m.t||""),h=5381;for(var i=0;i<t.length;i++)h=((h*33)^t.charCodeAt(i))>>>0;
+    var k=p+"-"+h.toString(36);seen[k]=(seen[k]||0)+1;return k+"-"+seen[k]})};

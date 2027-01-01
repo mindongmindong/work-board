@@ -1550,9 +1550,12 @@ class Terminal(New):
         leaves no transcript the board can find; tools and errors stay out. A slow or failing Orca stops only that room,
         which says why; the words are kept in no file."""
         oid, gone, now = "eeee1111-2222-3333-4444-555566667777", "ffff1111-2222-3333-4444-555566667777", int(time.time() * 1000)
+        term = "abab1111-2222-3333-4444-555566667777"
         agents = json.load(open(os.path.join(self.fake, "orca.json")))["agents"]
         self.orca(agents=agents + [{"orcaSessionId": oid, "kind": "chat", "worktreeId": "r::" + self.proj,
-                                    "workspace": "w", "title": "채팅", "updatedAt": now, "state": "done"}],
+                                    "workspace": "w", "title": "채팅", "updatedAt": now, "state": "done"},
+                                   {"orcaSessionId": term, "kind": "terminal", "paneKey": "tA:l1", "worktreeId": "r::" + self.proj,
+                                    "workspace": "w", "title": "터미널", "updatedAt": now, "state": "done"}],
                   reads={oid: [{"kind": "message", "role": "user", "text": "<system-reminder>x</system-reminder>표를 고쳐 주세요"},
                                {"kind": "tool", "name": "Bash", "state": "completed"},
                                {"kind": "error", "text": "API Error"},
@@ -1577,6 +1580,11 @@ class Terminal(New):
         d = json.loads(self.ask("/session-talk?id=" + oid)[1])
         self.assertEqual((d["read"], d["msgs"], d["can"]), (False, [], False), d)
         self.assertIn("Orca", d["why"])
+        self.assertEqual(d["readWhy"], d["why"])  # said where the talk would be, not 「기록을 찾지 못했습니다」
+        # a terminal session whose read alone is refused: the reason where its talk would be, the box stays open
+        d = json.loads(self.ask("/session-talk?id=" + term)[1])
+        self.assertEqual((d["read"], d["can"], d["why"]), (False, True, ""), d)
+        self.assertIn("Orca", d["readWhy"])
         # Orca hangs: that room answers within its limit, the rest of the board at once
         self.orca(reads={oid: [{"kind": "message", "role": "assistant", "text": "늦은 말"}]})
         open(os.path.join(self.fake, "slow-read"), "w").write("30")
@@ -1591,12 +1599,33 @@ class Terminal(New):
         th.join(20)
         self.assertFalse(th.is_alive(), "세션 방이 Orca 를 끝없이 기다림")
         self.assertLess(time.time() - t0, 15)
-        self.assertEqual((box["d"]["read"], box["d"]["can"]), (False, False), box)
+        self.assertEqual((box["d"]["read"], box["d"]["can"], box["d"]["readWhy"]), (False, False, box["d"]["why"]), box)
         self.assertIn("Orca", box["d"]["why"])
         os.remove(os.path.join(self.fake, "slow-read"))
         # the words live in no file of the board
         hit = subprocess.run(["grep", "-rl", "--exclude=setup-test.py", "보라색펭귄", self.board], capture_output=True, text=True).stdout
         self.assertEqual(hit, "", hit)
+
+    def test_session_room_line_keeps_its_name_as_lines_come_and_go(self):
+        """A line Orca read has no time, so the room names it by its words (BoardSessIds, kinds.js): 더 보기 opens that one
+        line, and the same line keeps its name when lines are added before or after it or the oldest drop off."""
+        node = shutil.which("node", path="/opt/homebrew/bin:/usr/local/bin:" + os.environ.get("PATH", ""))
+        if not node:
+            self.skipTest("node 없음")
+        code = ("global.window=global;global.location={href:'http://127.0.0.1:1/',origin:'http://127.0.0.1:1'};global.document={addEventListener(){},querySelectorAll(){return []},hidden:true};"
+                "const fs=require('fs');require('vm').runInThisContext(fs.readFileSync(process.argv[1],'utf8'));setTimeout(()=>process.exit(),50);"
+                "console.log(JSON.stringify(JSON.parse(process.argv[2]).map(l=>BoardSessIds(l,'abcdef12-3333'))))")
+        m = lambda r, t, at="": {"r": r, "t": t, "at": at}
+        lines = [m("u", "긴 말 " * 50), m("a", "네"), m("u", "두 번째 긴 말"), m("a", "네")]
+        cases = [lines, [m("u", "앞에 온 말")] + lines, lines + [m("a", "새 답")], lines[1:] + [m("u", "또")], [m("u", "시각 있는 말", "2027-01-01T10:00:00")]]
+        out = subprocess.run([node, "-e", code, os.path.join(SRC, "kinds.js"), json.dumps(cases, ensure_ascii=False)], capture_output=True, text=True)
+        ids = json.loads(out.stdout or "null")
+        self.assertIsNotNone(ids, out.stderr)
+        self.assertEqual(len(set(ids[0])), 4, ids[0])  # 「네」 twice: two names
+        self.assertEqual(ids[1][1:], ids[0])  # a line before
+        self.assertEqual(ids[2][:4], ids[0])  # a line after
+        self.assertEqual(ids[3][:3], ids[0][1:])  # the oldest gone (the room keeps the last 30)
+        self.assertEqual(ids[4], ["sabcdef12" + "2027-01-01T10:00:00u"])  # a line with a time keeps the name it had
 
     def test_session_window_named_in_the_list_must_be_the_one_checked(self):
         """Review 218 (second) #1: a window the list names for a session (an older list) that is not the window Orca shows

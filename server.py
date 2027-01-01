@@ -2662,10 +2662,12 @@ def session_talk(oid):
     msgs, why = session_read(oid)
     if msgs is not None:
         out["msgs"], out["read"] = msgs, True
-    elif not can or why == SESS_HUNG:
-        # the room shows why under it (the page shows `why` where nothing can be sent); an Orca that does not answer
-        # would not take the words either. One that only refuses the read still takes them: the box stays open.
-        out["can"], out["why"] = False, why
+    else:
+        out["readWhy"] = why  # the room says it where its talk would be
+        if not can or why == SESS_HUNG:
+            # the box under it says so too; an Orca that does not answer would not take the words either. One that only
+            # refuses the read still takes them: the box stays open.
+            out["can"], out["why"] = False, why
     return out
 
 
